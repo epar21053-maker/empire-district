@@ -748,6 +748,19 @@ function footprintCenter(b){
  const t=TYPES[b.type],turn=rotationOf(b),w=turn%2?t.size[1]:t.size[0],d=turn%2?t.size[0]:t.size[1];
  return {x:b.x+(w-1)/2,z:b.z+(d-1)/2};
 }
+function roadAccess(building){
+ const p=footprintCenter(building);let nearest=Infinity;
+ for(const road of roads.values()){
+  const distance=Math.abs(p.x-road.x)+Math.abs(p.z-road.z);
+  if(distance<nearest)nearest=distance;
+  if(nearest===0)break;
+ }
+ return nearest<=3?Math.max(0,Math.round((1-nearest/4)*100)):0;
+}
+function trafficPressure(){
+ if(!roads.size)return 1;
+ return Math.max(0,Math.min(1,population()/Math.max(24,roads.size*13)));
+}
 function districtAttractiveness(building){
  const p=footprintCenter(building);let score=50;
  for(const other of buildings){
@@ -761,6 +774,8 @@ function districtAttractiveness(building){
   if(other.type==='police')score+=10*proximity;
   if(['workshop','warehouse','factory','plant'].includes(other.type))score-=({workshop:9,warehouse:7,factory:17,plant:13}[other.type])*proximity;
  }
+ score+=roadAccess(building)*.12;
+ score-=trafficPressure()*15;
  return Math.round(Math.max(0,Math.min(100,score)));
 }
 function commercialDemand(){
@@ -886,6 +901,7 @@ function updateObjectPanel(){
  if(t.pop>0){
   detail+=' Занятость жителей: '+Math.round(employmentRate()*100)+'%.';
   detail+=' Привлекательность района: '+districtAttractiveness(b)+'/100.';
+  detail+=' Доступность дорог: '+(roadAccess(b)>=75?'отличная':roadAccess(b)>=40?'средняя':roadAccess(b)>0?'низкая':'нет рядом')+'.';
   detail+=' Заселено: '+Math.round((b.residents||0))+'/'+t.pop+' жителей.';
  }else if(['cafe','shop','market'].includes(b.type))detail+=' Заполняемость спросом: '+Math.round(commercialDemand()*100)+'%.';
  else if(JOBS[b.type])detail+=' Рабочих мест: '+Math.round(JOBS[b.type]*(1+((b.level||1)-1)*.18))+'.';
@@ -1083,6 +1099,8 @@ function syncCityLife(){
 function advanceRoadAgent(agent,dt,walker=false){
  let movementScale=1;
  if(!walker){
+  const density=vehicles.length/Math.max(1,roads.size);
+  movementScale*=Math.max(.62,1-Math.max(0,density-.16)*.2);
   for(const other of vehicles){
    if(other===agent)continue;
    let gap=Infinity;
