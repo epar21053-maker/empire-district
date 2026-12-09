@@ -329,6 +329,7 @@ function makeBuilding(type,level=1,ghostMode=false){
  const op=ghostMode?.43:1;
  const M=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough,transparent:ghostMode,opacity:op,depthWrite:!ghostMode});
  const bodyMat=M(t.color),roofMat=M(t.style==='house'?0x65594d:0x4d5650),windowMat=M(0x35535b,.25),trim=M(0xd0c7b1);
+ bodyMat.color.offsetHSL(0,.14,.035);
  windowMat.name='cityWindow';windowMat.emissive.setHex(0xffb65c);windowMat.emissiveIntensity=ghostMode?0:.08;
  box(g,w,.12,d,0,.08,0,M(0x545e54));
  if(t.style==='parking'){
@@ -530,7 +531,7 @@ function buildConfirmed(){
 $('confirmBuild').addEventListener('click',buildConfirmed);
 $('cancelBuild').addEventListener('click',()=>{hideCandidate();showToast('Размещение отменено');});
 function renderBuildGrid(cat){
- if(cat!==category){selectedType=null;roadMode=false;buildMode=false;hideCandidate();if(ghost)ghost.visible=false;}
+ if(cat!==category){selectedType=null;roadMode=false;buildMode=false;hideCandidate();if(ghost)ghost.visible=false;$('rotateBuild').hidden=true;$('moveMode').classList.add('active');}
  category=cat;document.querySelectorAll('.category').forEach(el=>el.classList.toggle('active',el.dataset.category===cat));
  const grid=$('buildGrid');grid.innerHTML='';
  if(cat==='infrastructure'){
@@ -912,6 +913,7 @@ function clearCity(){
  for(const b of buildings)scene.remove(b.mesh);buildings=[];occupied.clear();
  for(const a of animations){scene.remove(a.mesh);if(a.scaffold){scene.remove(a.scaffold);disposeTree(a.scaffold);}}animations.length=0;
  for(const d of voxelDebris){scene.remove(d.mesh);d.mesh.material.dispose();}voxelDebris.length=0;
+ streetLights.length=0;
  for(const g of roadObjects.values()){scene.remove(g);disposeTree(g);}roadObjects.clear();roads.clear();
  for(const v of vehicles)scene.remove(v.mesh);vehicles.length=0;
  for(const p of pedestrians)scene.remove(p.mesh);pedestrians.length=0;
