@@ -427,10 +427,10 @@ function makeBuilding(type,level=1,ghostMode=false){
   const y=.27+(f+.46)*(bodyH/floors);
   for(let c=0;c<cols;c++){
    const x=-w*.34+c*(w*.68/Math.max(1,cols-1));
-   box(g,winW+.065,winH+.065,.035,x,y,d*.456,frame,false);
-   box(g,winW,winH,.018,x,y,d*.479,windowMat,false);
-   box(g,winW+.085,.035,.06,x,y-winH*.62,d*.47,trim,false);
-   box(g,.025,winH,.025,x,y,d*.492,glass,false);
+   // One clean frame, one glazed pane and one sill: fewer draw calls, same readable facade.
+   box(g,winW+.055,winH+.055,.028,x,y,d*.465,frame,false);
+   box(g,winW,winH,.016,x,y,d*.486,windowMat,false);
+   box(g,winW+.07,.028,.035,x,y-winH*.62,d*.47,trim,false);
    if(t.size[0]>1){const sideX=w*.458,sideZ=-d*.30+c*(d*.6/Math.max(1,cols-1));box(g,.035,winH+.065,winW+.065,sideX,y,sideZ,frame,false);box(g,.018,winH,winW,sideX+.012,y,sideZ,windowMat,false);}
    if(t.style==='office'||t.style==='tower'||t.style==='public'){
     box(g,winW+.11,.045,.18,x,y-winH*.68,d*.40,trim,false);
@@ -543,9 +543,9 @@ function makeBuilding(type,level=1,ghostMode=false){
   const floors=Math.max(2,Math.floor(bodyH/.52));
   for(let f=0;f<floors;f++)for(let side=0;side<2;side++){
    const x=-w*.29+side*w*.58,y=.32+(f+.5)*(bodyH/floors);
-   box(g,w*.27,.045,.30,x,y,d*.51,steel,false);
-   box(g,w*.27,.045,.035,x,y+.17,d*.66,accent,false);
-   for(let k=0;k<3;k++)box(g,.025,.17,.025,x-w*.12+k*w*.12,y+.085,d*.66,steel,false);
+   box(g,w*.27,.045,.25,x,y,d*.50,steel,false);
+   // Continuous low balcony guard replaces several tiny disconnected rails.
+   box(g,w*.25,.15,.035,x,y+.095,d*.585,accent,false);
   }
   if(type==='tower'){
    for(let i=0;i<4;i++)box(g,.055,bodyH*.88,.06,-w*.38+i*w*.25,.2+bodyH/2,d*.468,steel,false);
