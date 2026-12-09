@@ -26,7 +26,7 @@ A browser-based city-building simulator prototype.
 - Sedan, van, delivery vehicle, bus, truck, and police patrol vehicle types.
 - Pedestrians walk along sidewalks with walking animation.
 - Police station dispatches patrol cars.
-- Constructible parking lots with marked bays; cars arrive gradually, turn into a bay, and park aligned with the markings.
+- Constructible parking lots with marked bays; cars arrive gradually, turn into a bay, and park aligned with the markings, including when the lot is rotated.
 - Scaffolded building construction animation.
 - Voxel debris demolition effect.
 - Residential, commercial, industrial, public-service, and infrastructure buildings.
