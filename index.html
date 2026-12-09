@@ -172,7 +172,7 @@ const ICONS={
 };
 function iconSvg(type){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(ICONS[type]||ICONS.house)+'</svg>';}
 let money=18000,buildings=[],selectedType=null,candidate=null,selectedBuilding=null,category='residential',buildMode=false,gameRunning=false;
-let lastTick=performance.now(),lastSave=performance.now(),toastTimer=null,ghost=null,hoverOverlay=null,ghostCell=null;
+let lastTick=performance.now(),lastFrame=performance.now(),lastSave=performance.now(),toastTimer=null,ghost=null,hoverOverlay=null,ghostCell=null;
 let cameraAzimuth=Math.PI/4,cameraZoom=1.15,targetX=0,targetZ=0,goalTargetX=0,goalTargetZ=0;
 const occupied=new Map(),vehicles=[],pedestrians=[],activePointers=new Map();
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x84958a);scene.fog=new THREE.Fog(0x84958a,75,145);
@@ -187,7 +187,7 @@ const sun=new THREE.DirectionalLight(0xffe3bd,2.0);sun.position.set(-32,48,22);s
 const mats={ground:new THREE.MeshStandardMaterial({color:0x667d60,roughness:1}),road:new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),window:new THREE.MeshStandardMaterial({color:0x334f59,roughness:.26,metalness:.18}),metal:new THREE.MeshStandardMaterial({color:0x56605a,roughness:.7}),white:new THREE.MeshStandardMaterial({color:0xe1d7bd,roughness:.9})};
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,260),mats.ground);ground.rotation.x=-Math.PI/2;ground.position.y=-.55;ground.receiveShadow=true;scene.add(ground);
 const cityBase=new THREE.Mesh(new THREE.BoxGeometry(COUNT*TILE+.4,.5,COUNT*TILE+.4),new THREE.MeshStandardMaterial({color:0x5b6258,roughness:1}));cityBase.position.y=-.3;cityBase.receiveShadow=true;cityBase.castShadow=true;scene.add(cityBase);
-const cellGeometry=new THREE.BoxGeometry(TILE-.025,.1,TILE-.025);
+const cellGeometry=new THREE.BoxGeometry(TILE+.012,.1,TILE+.012);
 const cellMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
 const cellInstances=new THREE.InstancedMesh(cellGeometry,cellMaterial,COUNT*COUNT);cellInstances.receiveShadow=true;cellInstances.castShadow=false;scene.add(cellInstances);
 const dummy=new THREE.Object3D(),cellData=[];
@@ -314,7 +314,7 @@ function showGhostAt(x,z){
  if(!selectedType)return;const s=footprintCells(x,z,selectedType,rotated),check=candidateCheck(x,z),w=s.w,d=s.d;
  const p=cellPosition(x,z),cx=p.x+(w-1)*TILE/2,cz=p.z+(d-1)*TILE/2;
  ghost.visible=true;ghost.position.set(cx,.15,cz);ghost.rotation.y=rotated?Math.PI/2:0;ghost.scale.set(1,1,1);
- hoverOverlay.visible=true;hoverOverlay.position.set(cx,.145,cz);hoverOverlay.scale.set(w,d,1);
+ hoverOverlay.visible=true;hoverOverlay.position.set(cx,.145,cz);hoverOverlay.scale.set(w,1,d);
  hoverOverlay.material.color.set(check.valid?0x52d47e:0xf0645c);
  hoverOverlay.material.opacity=check.valid?.48:.58;
 }
@@ -538,11 +538,11 @@ $('pauseButton').addEventListener('click',()=>{$('pauseLayer').classList.add('sh
 $('resume').addEventListener('click',()=>$('pauseLayer').classList.remove('show'));
 $('toMenu').addEventListener('click',()=>{$('pauseLayer').classList.remove('show');saveGame(true);$('gameUI').classList.remove('active');$('menu').classList.remove('hidden');refreshContinue();});
 function loop(now){
- requestAnimationFrame(loop);const dt=Math.min(.05,(now-lastTick)/1000);
+ requestAnimationFrame(loop);const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
+ updateTraffic(dt);
  if(gameRunning){
   if(now-lastTick>=1000){money+=totalIncome()/60*((now-lastTick)/1000);lastTick=now;updateMetrics();}
   if(now-lastSave>30000)saveGame(true);
-  updateTraffic(dt);
  }
  updateCamera();animateBuildings(now);renderer.render(scene,camera);
 }
