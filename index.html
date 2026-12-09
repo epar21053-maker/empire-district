@@ -220,6 +220,51 @@ function roadNeighbours(x,z){return[{x:x-1,z},{x:x+1,z},{x,z:z-1},{x,z:z+1}].fil
 function box(g,w,h,d,x,y,z,mat,cast=true){
  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;g.add(m);return m;
 }
+function makeRoadSurface(x,z){
+ const p=cellPosition(x,z),g=new THREE.Group();g.position.set(p.x,0,p.z);
+ const west=roads.has(roadKey(x-1,z)),east=roads.has(roadKey(x+1,z)),north=roads.has(roadKey(x,z-1)),south=roads.has(roadKey(x,z+1));
+ const horizontal=west||east,vertical=north||south;
+ const asphalt=new THREE.MeshStandardMaterial({color:0x30383a,roughness:.96});
+ const sidewalk=new THREE.MeshStandardMaterial({color:0x85877d,roughness:1});
+ const curb=new THREE.MeshStandardMaterial({color:0xc2bda9,roughness:1});
+ const white=new THREE.MeshStandardMaterial({color:0xe6e1d2,roughness:.85});
+ const yellow=new THREE.MeshStandardMaterial({color:0xe0bd55,roughness:.9});
+ box(g,TILE,.1,TILE,0,.13,0,asphalt);
+ if(horizontal||!vertical){
+  box(g,TILE,.035,.16,0,.19,-.57,sidewalk);box(g,TILE,.035,.16,0,.19,.57,sidewalk);
+  box(g,TILE,.04,.035,0,.205,-.48,curb);box(g,TILE,.04,.035,0,.205,.48,curb);
+ }
+ if(vertical){
+  box(g,.16,.035,TILE,-.57,.19,0,sidewalk);box(g,.16,.035,TILE,.57,.19,0,sidewalk);
+  box(g,.035,.04,TILE,-.48,.205,0,curb);box(g,.035,.04,TILE,.48,.205,0,curb);
+ }
+ const markingH=new THREE.BoxGeometry(.52,.018,.035),markingV=new THREE.BoxGeometry(.035,.018,.52);
+ if(horizontal&&!(vertical)){
+  box(g,.48,.018,.035,0,.195,0,yellow,false);
+  box(g,TILE*.92,.014,.025,0,.196,-.405,white,false);box(g,TILE*.92,.014,.025,0,.196,.405,white,false);
+ }else if(vertical&&!(horizontal)){
+  box(g,.035,.018,.48,0,.195,0,yellow,false);
+  box(g,.025,.014,TILE*.92,-.405,.196,0,white,false);box(g,.025,.014,TILE*.92,.405,.196,0,white,false);
+ }else if(horizontal&&vertical){
+  // Intersection: broken centre lines stop before the crossing and crosswalks are painted on each approach.
+  const stripe=new THREE.BoxGeometry(.48,.018,.035);
+  for(const s of [-1,1]){box(g,.34,.018,.035,s*.49,.196,0,yellow,false);box(g,.035,.018,.34,0,.196,s*.49,yellow,false);}
+  const zebra=new THREE.MeshStandardMaterial({color:0xe5e2d5,roughness:1});
+  for(let i=0;i<4;i++){const o=-.24+i*.16;box(g,.055,.012,.2,o,.198,-.40,zebra,false);box(g,.055,.012,.2,o,.198,.40,zebra,false);box(g,.2,.012,.055,-.40,.198,o,zebra,false);box(g,.2,.012,.055,.40,.198,o,zebra,false);}
+ }else{
+  box(g,.045,.018,.045,0,.195,0,yellow,false);
+ }
+ g.userData={x,z};return g;
+}
+function rebuildRoadGraphics(){
+ for(const g of roadObjects.values())scene.remove(g);roadObjects.clear();
+ for(const item of roads.values()){const g=makeRoadSurface(item.x,item.z);scene.add(g);roadObjects.set(roadKey(item.x,item.z),g);}
+}
+function addRoadCell(x,z){
+ const key=roadKey(x,z);if(roads.has(key))return false;
+ if(occupied.has(key))return false;
+ roads.set(key,{x,z});return true;
+}
 function makeTree(parent,x,y,z,s=1){
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.055*s,.09*s,.48*s,7),new THREE.MeshStandardMaterial({color:0x72583e,roughness:1}));trunk.position.set(x,y+.24*s,z);trunk.castShadow=true;parent.add(trunk);
  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.34*s,1),new THREE.MeshStandardMaterial({color:0x315e38,roughness:1}));crown.position.set(x,y+.63*s,z);crown.castShadow=true;parent.add(crown);
@@ -230,6 +275,17 @@ function makeBuilding(type,level=1,ghostMode=false){
  const M=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough,transparent:ghostMode,opacity:op,depthWrite:!ghostMode});
  const bodyMat=M(t.color),roofMat=M(t.style==='house'?0x65594d:0x4d5650),windowMat=M(0x35535b,.25),trim=M(0xd0c7b1);
  box(g,w,.12,d,0,.08,0,M(0x545e54));
+ if(t.style==='parking'){
+  box(g,w-.1,.11,d-.1,0,.17,0,M(0x343e3e));
+  const paint=M(0xe9e5d6);
+  for(let i=0;i<4;i++){const x=-w*.36+i*w*.24;box(g,.025,.02,d*.76,x,.24,0,paint,false);}
+  box(g,w*.88,.025,.04,0,.24,-d*.38,paint,false);
+  for(const x of [-w*.25,0,w*.25]){
+   const car=makeCar('parked',false);car.scale.setScalar(.68);car.position.set(x,.22,-d*.10);g.add(car);
+  }
+  const sign=box(g,.08,.56,.08,w*.43,.48,d*.39,M(0x718c9b));box(g,.26,.12,.04,w*.43,.76,d*.39,M(0xdce5d9),false);
+  return g;
+ }
  if(t.style==='park'){
   box(g,w-.1,.1,d-.1,0,.17,0,M(0x52754b));
   const pathMat=M(0xb7ad94);box(g,w*.82,.035,.16,0,.24,0,pathMat);
@@ -271,9 +327,13 @@ function makeBuilding(type,level=1,ghostMode=false){
    for(let i=0;i<3;i++)box(g,.035,.08,d*.55,-w*.48+i*.13,.2+bodyH+.13,0,M(0x8b9b9d));
    if(t.style==='tower'){const antenna=new THREE.Mesh(new THREE.CylinderGeometry(.018,.035,.75,6),M(0x59645f));antenna.position.y=.2+bodyH+.53;g.add(antenna);}
   }
-  if(t.style==='public'){
-   box(g,w*.36,.42,.06,0,.4,d*.47,M(0xe4ddc9));
-   box(g,.12,.42,.07,0,.4,d*.51,M(0x4b6552));
+  if(t.style==='public'||t.style==='police'){
+   box(g,w*.36,.42,.06,0,.4,d*.47,M(t.style==='police'?0x37536b:0xe4ddc9));
+   box(g,.12,.42,.07,0,.4,d*.51,M(t.style==='police'?0xe2e6df:0x4b6552));
+   if(t.style==='police'){
+    box(g,.36,.065,.045,0,.68,d*.48,M(0x4775a0));
+    const beacon=new THREE.Mesh(new THREE.BoxGeometry(.25,.07,.10),M(0x263e58));beacon.position.set(0,.2+h+.18,0);g.add(beacon);
+   }
   }
  }
  return g;
@@ -288,10 +348,12 @@ function footprintCells(x,z,type,rotated=false){
  for(let dz=0;dz<d;dz++)for(let dx=0;dx<w;dx++){
   const cx=x+dx,cz=z+dz;
   if(cx<0||cz<0||cx>=COUNT||cz>=COUNT){valid=false;reason='Участок выходит за границы карты';continue;}
-  if(!isLot(cx,cz)){valid=false;reason='На этой клетке нельзя строить: дорога или тротуар';continue;}
+  if(!isLot(cx,cz)){valid=false;reason=roads.has(roadKey(cx,cz))?'На участке проходит дорога':'Часть участка уже занята';continue;}
   if(occupied.has(cx+','+cz)){valid=false;reason='Часть участка уже занята';continue;}
   cells.push({x:cx,z:cz});
  }
+ const roadAccess=cells.some(cell=>[{x:cell.x-1,z:cell.z},{x:cell.x+1,z:cell.z},{x:cell.x,z:cell.z-1},{x:cell.x,z:cell.z+1}].some(n=>roads.has(roadKey(n.x,n.z))));
+ if(valid&&!roadAccess){valid=false;reason='Участок должен примыкать к построенной дороге';}
  return{valid,reason,cells,w,d};
 }
 let rotated=false,hoverCell=null;
