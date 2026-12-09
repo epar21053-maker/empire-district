@@ -287,7 +287,7 @@ function makeRoadSurface(x,z){
  }else{
   box(g,.045,.018,.045,0,.195,0,yellow,false);
  }
- if((x*5+z*3)%7===0&&(horizontal||vertical)){
+ if((Math.abs(x*3+z*5)%4===0)&&(horizontal||vertical)){
   const side=horizontal?-.78:.78,lampMat=new THREE.MeshStandardMaterial({color:0x35434a,metalness:.55,roughness:.4}),glowMat=new THREE.MeshStandardMaterial({color:0xffd27b,emissive:0xffa52f,emissiveIntensity:.2});
   box(g,.045,1.08,.045,side,.72,0,lampMat,false);
   box(g,.22,.07,.16,side,1.28,0,lampMat,false);
@@ -367,8 +367,10 @@ function makeBuilding(type,level=1,ghostMode=false){
  }else{
   box(g,w*.96,.12,d*.94,0,.2+bodyH+.04,0,roofMat);
   if(t.style==='shop'||t.style==='market'){
-   box(g,w*.98,.13,.3,0,.55,d*.54,M(0xd0c0a3));
-   box(g,w*.3,.14,.035,0,.68,d*.71,M(0x42584d),false);
+   const signMat=M(0xffc45b);signMat.emissive.setHex(0xff9f24);signMat.emissiveIntensity=ghostMode?.05:.12;signMat.name='shopSign';
+   box(g,w*.98,.13,.3,0,.55,d*.54,signMat,false);
+   const signTrim=M(0xffe6a1);signTrim.emissive.setHex(0xffc45b);signTrim.emissiveIntensity=ghostMode?.02:.08;
+   box(g,w*.3,.14,.035,0,.68,d*.71,signTrim,false);
   }
   if(t.style==='industrial'||t.style==='factory'||t.style==='plant'){
    const pipeCount=t.style==='plant'?3:2;
@@ -795,7 +797,7 @@ function updateDayNight(now){
  scene.fog.near=260;scene.fog.far=430;
  for(const item of streetLights){item.light.intensity=night*.95;item.bulb.material.emissiveIntensity=.12+night*2.2;}
  if(Math.floor(now/500)!==Math.floor((now-16)/500)){
-  scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.name==='cityWindow')o.material.emissiveIntensity=.06+night*2.0;});
+  scene.traverse(o=>{if(!o.isMesh||!o.material)return;if(o.material.name==='cityWindow')o.material.emissiveIntensity=.06+night*2.0;else if(o.material.name==='shopSign')o.material.emissiveIntensity=.08+night*2.6;});
   const hours=Math.floor((now/10000+12)%24),minutes=Math.floor((now/10000*60)%60);
   dayClockText=String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0');
   const clock=$('dayClock');if(clock)clock.textContent=dayClockText;
