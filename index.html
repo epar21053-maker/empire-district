@@ -261,7 +261,7 @@ function addTrafficSignal(g,x,z){
   const head=new THREE.Mesh(new THREE.BoxGeometry(.14,.37,.13),housingMat);head.position.set(sx,.83,sz);g.add(head);
   const set=[];
   for(let i=0;i<3;i++){const bulb=new THREE.Mesh(new THREE.BoxGeometry(.075,.075,.025),[red,amber,green][i]);bulb.position.set(sx,.94-i*.105,sz+(sz>0?-.071:.071));g.add(bulb);set.push(bulb);}
-  lamps.push(set);
+  lamps.push({set,axis:sx!==0?'horizontal':'vertical'});
  }
  trafficSignals.push({x,z,lamps});
 }
@@ -270,12 +270,13 @@ function updateTrafficSignals(dt){
  const t=trafficSignalClock;
  const horizontal=t<7,vertical=t>=9&&t<16;
  for(const signal of trafficSignals){
-  for(const set of signal.lamps){
+  for(const lamp of signal.lamps){
+   const green=lamp.axis==='horizontal'?horizontal:vertical;
+   const amberPhase=lamp.axis==='horizontal'?(t>=7&&t<8):(t>=16&&t<17);
+   const active=[!green&&!amberPhase,amberPhase,green];
    for(let i=0;i<3;i++){
-    const active=i===0?!horizontal&&!vertical:i===1?(t>=7&&t<9)||(t>=16&&t<18):i===2?horizontal||vertical:false;
-    const axisGreen=i===2&&(horizontal||vertical);
-    set[i].material.emissiveIntensity=active?(i===1?.9:1.35):.035;
-    set[i].scale.setScalar(active?1.12:1);
+    lamp.set[i].material.emissiveIntensity=active[i]?(i===1?.9:1.35):.035;
+    lamp.set[i].scale.setScalar(active[i]?1.12:1);
    }
   }
  }
@@ -1459,9 +1460,8 @@ $('resume').addEventListener('click',()=>$('pauseLayer').classList.remove('show'
 $('toMenu').addEventListener('click',()=>{$('pauseLayer').classList.remove('show');saveGame(true);gameRunning=false;$('gameUI').classList.remove('active');$('menu').classList.remove('hidden');refreshContinue();});
 function loop(now){
  requestAnimationFrame(loop);const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
- updateTraffic(dt);updateParking(dt);
  const paused=$('pauseLayer').classList.contains('show');
- if(gameRunning&&!paused){
+ if(gameRunning&&!paused){updateTraffic(dt);updateParking(dt);
   if(now-lastTick>=1000){const elapsed=(now-lastTick)/1000;updatePopulation(elapsed);money+=totalIncome()/60*elapsed;lastTick=now;updateMetrics();}
   if(now-lastSave>30000)saveGame(true);
  }else lastTick=now;
