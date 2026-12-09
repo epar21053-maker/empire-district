@@ -719,8 +719,27 @@ function updateCandidatePanel(){
 }
 function hideCandidate(){candidate=null;roadStart=null;$('candidatePanel').classList.remove('show');clearRoadPreview();if(ghost)ghost.visible=false;if(hoverOverlay)hoverOverlay.visible=false;}
 function showToast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1900);}
-function totalIncome(){return buildings.reduce((sum,b)=>sum+TYPES[b.type].income*(1+(b.level-1)*.45),0);}
+const JOBS={cafe:8,shop:10,market:24,office:55,workshop:12,warehouse:16,factory:38,plant:14,school:12,clinic:10,police:8,parking:2,park:2};
 function population(){return buildings.reduce((sum,b)=>sum+TYPES[b.type].pop,0);}
+function jobCapacity(){return buildings.reduce((sum,b)=>sum+(JOBS[b.type]||0)*(1+((b.level||1)-1)*.18),0);}
+function employedResidents(){return Math.min(population(),jobCapacity());}
+function employmentRate(){const residents=population();return residents?employedResidents()/residents:0;}
+function commercialDemand(){
+ const residents=population(),capacity=buildings.reduce((sum,b)=>sum+({cafe:35,shop:55,market:150}[b.type]||0),0);
+ if(!capacity)return .25;
+ return Math.max(.22,Math.min(1.18,residents/Math.max(45,capacity)));
+}
+function buildingIncome(b){
+ const t=TYPES[b.type],base=t.income*(1+((b.level||1)-1)*.45);
+ if(['cafe','shop','market'].includes(b.type))return base*commercialDemand();
+ if(['workshop','warehouse','factory','plant','office'].includes(b.type)){
+  const jobs=jobCapacity(),workers=employedResidents();
+  return base*(jobs?Math.max(.3,Math.min(1,workers/Math.max(1,jobs))):.3);
+ }
+ if(t.pop>0)return base*(.35+.65*employmentRate());
+ return base;
+}
+function totalIncome(){return buildings.reduce((sum,b)=>sum+buildingIncome(b),0);}
 function updateMetrics(){
  $('money').textContent=moneyText(money);const inc=totalIncome();$('income').textContent=(inc>=0?'+':'−')+moneyText(Math.abs(inc));$('population').textContent=population().toLocaleString('ru-RU');
  if(candidate)updateCandidatePanel();if(selectedBuilding)updateObjectPanel();
@@ -820,8 +839,12 @@ function openObject(b){
  $('objectPanel').classList.add('show');updateObjectPanel();
 }
 function updateObjectPanel(){
- const b=selectedBuilding;if(!b)return;const t=TYPES[b.type],income=t.income*(1+(b.level-1)*.45);
- $('objectName').textContent=t.name;$('objectDesc').textContent=t.desc;$('objectIncome').textContent=moneyText(income);$('objectLevel').textContent=b.level;
+ const b=selectedBuilding;if(!b)return;const t=TYPES[b.type],income=buildingIncome(b);
+ let detail=t.desc;
+ if(t.pop>0)detail+=' Занятость жителей: '+Math.round(employmentRate()*100)+'%.';
+ else if(['cafe','shop','market'].includes(b.type))detail+=' Заполняемость спросом: '+Math.round(commercialDemand()*100)+'%.';
+ else if(JOBS[b.type])detail+=' Рабочих мест: '+Math.round(JOBS[b.type]*(1+((b.level||1)-1)*.18))+'.';
+ $('objectName').textContent=t.name;$('objectDesc').textContent=detail;$('objectIncome').textContent=moneyText(income);$('objectLevel').textContent=b.level;
  const cost=Math.floor(t.cost*(.75+b.level*.6));$('upgrade').textContent='Улучшить · '+moneyText(cost);$('upgrade').disabled=money<cost;
 }
 $('closeObject').addEventListener('click',()=>{$('objectPanel').classList.remove('show');selectedBuilding=null;});
