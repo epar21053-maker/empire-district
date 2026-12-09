@@ -273,14 +273,16 @@ function load(){
  }catch(e){console.warn('Could not load save',e);}
 }
 function updateCamera(){
- const radius=30/camera.zoom,az=cameraGoal.azimuth;
+ const radius=30,az=cameraGoal.azimuth;
  const cx=cameraTarget.x+Math.sin(az)*radius,cz=cameraTarget.z+Math.cos(az)*radius;
  const desired=new THREE.Vector3(cx, radius*.92, cz);
- camera.position.lerp(desired,.075);camera.lookAt(cameraTarget.x,0,cameraTarget.z);
+ camera.position.lerp(desired,.075);camera.zoom+=(cameraGoal.zoom-camera.zoom)*.09;
+ camera.updateProjectionMatrix();camera.lookAt(cameraTarget.x,0,cameraTarget.z);
 }
 function resize(){
- const w=innerWidth,h=innerHeight,aspect=w/h,view=aspect<1?15.7:20.8;
- camera.left=-view*aspect/2;camera.right=view*aspect/2;camera.top=view/2;camera.bottom=-view/2;camera.updateProjectionMatrix();renderer.setSize(w,h);
+ const w=innerWidth,h=innerHeight,aspect=w/h,viewWidth=aspect<.75?28:36,viewHeight=viewWidth/aspect;
+ camera.left=-viewWidth/2;camera.right=viewWidth/2;camera.top=viewHeight/2;camera.bottom=-viewHeight/2;
+ camera.updateProjectionMatrix();renderer.setSize(w,h);
 }
 let pointerDown=null,dragging=false,downPoint={x:0,y:0},lastPoint={x:0,y:0},dragMoved=false;
 const canvas=renderer.domElement;
@@ -344,7 +346,7 @@ function loop(now){
  if(now-lastTick>=1000){const mins=(now-lastTick)/60000;cash+=totalIncome()*mins;lastTick=now;refreshEconomy();}
  updateCamera();animateEffects(now);renderer.render(scene,camera);
 }
-load();refreshEconomy();resize();requestAnimationFrame(loop);addEventListener('resize',resize);
+load();refreshEconomy();resize();setBuildMode(true);requestAnimationFrame(loop);addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
 })();
 </script>
