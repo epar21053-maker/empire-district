@@ -248,7 +248,7 @@ $('upgrade').addEventListener('click',()=>{
 });
 $('closeObject').addEventListener('click',closeInspector);
 function setBuildMode(on){
- buildMode=on;ghost.visible=on;$('modePill').classList.toggle('show',on);$('cancelBuild').style.display=on?'block':'none';
+ buildMode=on;ghost.visible=on&&!!hoveredTile;$('modePill').classList.toggle('show',on);$('cancelBuild').style.display=on?'block':'none';
  $('dockHint').textContent=on?'Укажи свободную клетку':'Выбери здание';
 }
 function selectType(type){
