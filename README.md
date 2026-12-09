@@ -6,14 +6,14 @@ A browser-based city-building simulator prototype.
 
 - Replaced the uneven procedural heightmap with a **flat, continuous 420 × 420 landscape**.
 - Expanded the playable city grid from 45 × 45 to **75 × 75 cells**.
-- Reworked the grass palette with brighter, richer greens and a blue daytime sky.
+- Reworked the grass palette with vivid greens, a stronger blue daytime sky, and a much darker navy night.
 - Increased saturation of building paint and refreshed road/pavement colors.
 - Simplified map navigation: left mouse drag or one-finger swipe pans the fixed-angle map; mouse wheel and two-finger pinch zoom.
 - Added a dedicated **Map overview** button to exit road/building placement mode.
 - Added four-way 90° building rotation with an on-screen button or keyboard **R**; old saves remain compatible.
 - Added synthesized sound effects for building, road construction, rotation, and demolition, with a sound toggle.
-- Added an automatic 24-hour day/night cycle (one in-game day is four real minutes).
-- Added warm illuminated building windows and street lamps at night.
+- Added an automatic 24-hour day/night cycle (one in-game day is four real minutes), with saturated daylight, deep night, moonlight and night fog.
+- Rebuilt street lamps as sidewalk-mounted fixtures with bases, curved outreach arms, lantern housings and downward light. Windows glow warmly at night; night lighting now uses deep blue ambience and moonlight.
 - Added a clock to the top toolbar.
 
 ## City systems
@@ -27,6 +27,7 @@ A browser-based city-building simulator prototype.
 - Pedestrians walk along sidewalks with walking animation.
 - Police station dispatches patrol cars.
 - Constructible parking lots with marked bays; cars arrive gradually, turn into a bay, and park aligned with the markings, including when the lot is rotated.
+- More detailed building facades, framed windows, roof details, entrances, storefront awnings, layered trees, and improved vehicle bodywork.
 - Scaffolded building construction animation.
 - Voxel debris demolition effect.
 - Residential, commercial, industrial, public-service, and infrastructure buildings.
