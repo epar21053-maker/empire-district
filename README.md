@@ -14,7 +14,7 @@ A browser-based city-building simulator prototype.
 - Parking is a constructible, income-generating lot with marked bays and parked cars.
 - Demolition returns 40% of a building's base cost.
 - Residential, commercial, industrial, public-service, and infrastructure construction categories.
-- Sixteen procedural building types, built from Three.js geometry and custom SVG interface icons.
+- Seventeen procedural building types, built from Three.js geometry and custom SVG interface icons.
 - Multi-cell footprints, rotation with **R**, building inspection, and upgrades.
 - Smooth camera rotation, wheel and pinch zoom, and on-screen zoom controls.
 - Browser saves include both buildings and the player-built road network.
