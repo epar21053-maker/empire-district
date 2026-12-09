@@ -480,7 +480,7 @@ function makeBuilding(type,level=1,ghostMode=false){
   box(g,.24,.48,.06,0,.41,d*.46,M(0x3c3028),false);
   box(g,.34,.06,.10,0,.18+bodyH*.42,d*.48,trim,false);
   const chimney=box(g,.16,.34,.16,w*.28,.2+bodyH+.42,-d*.2,M(0x8a5140));
-  const porch=box(g,.56,.07,.40,0,.25,d*.57,roofMat,false);box(g,.045,.42,.045,-.23,.46,d*.66,trim,false);box(g,.045,.42,.045,.23,.46,d*.66,trim,false);
+  const porch=box(g,.56,.07,.30,0,.25,d*.43,roofMat,false);box(g,.045,.42,.045,-.23,.46,d*.47,trim,false);box(g,.045,.42,.045,.23,.46,d*.47,trim,false);
  }else{
   if(type!=='townhouse'&&type!=='warehouse'){
    box(g,w*.96,.15,d*.94,0,.2+bodyH+.04,0,roofMat);
@@ -488,7 +488,7 @@ function makeBuilding(type,level=1,ghostMode=false){
   }
   if(t.style==='shop'||t.style==='market'){
    const signPanel=M(0x263f43,.5),signFace=M(t.style==='market'?0xe2a84d:0x4b9d91,.45),awningA=M(0xe9e0c8),awningB=M(t.style==='market'?0xd35e3c:0x315e80);
-   box(g,w*.62,.18,.065,0,.72,d*.478,signPanel,false);box(g,w*.57,.115,.025,0,.73,d*.515,signFace,false);
+   box(g,w*.62,.18,.065,0,.72,d*.478,signPanel,false);box(g,w*.57,.115,.025,0,.73,d*.48,signFace,false);
    box(g,w*.92,.065,.14,0,.49,d*.425,awningA,false);
    for(let i=0;i<7;i++)box(g,w*.13,.07,.145,-w*.42+i*w*.14,.49,d*.425,awningB,false);
    for(let i=0;i<4;i++){const display=box(g,.12,.19,.035,-w*.30+i*w*.20,.33,d*.474,glass,false);}
@@ -571,7 +571,7 @@ function makeBuilding(type,level=1,ghostMode=false){
  }
  if(type==='market'){
   // Market gets a broad roof canopy and a glazed corner entrance.
-  box(g,w*.94,.075,.18,0,.48,d*.425,M(0xe4c27a),false);
+  box(g,w*.94,.075,.14,0,.48,d*.40,M(0xe4c27a),false);
   box(g,.065,.56,.065,-w*.43,.48,d*.43,steel,false);
   box(g,.065,.56,.065,w*.43,.48,d*.43,steel,false);
  }
@@ -581,9 +581,9 @@ function makeBuilding(type,level=1,ghostMode=false){
   const floors=Math.max(2,Math.floor(bodyH/.52));
   for(let f=0;f<floors;f++)for(let side=0;side<2;side++){
    const x=-w*.29+side*w*.58,y=.32+(f+.5)*(bodyH/floors);
-   box(g,w*.27,.045,.25,x,y,d*.50,steel,false);
-   // Continuous low balcony guard replaces several tiny disconnected rails.
-   box(g,w*.25,.15,.035,x,y+.095,d*.585,accent,false);
+   box(g,w*.27,.045,.25,x,y,d*.36,steel,false);
+   // Continuous low balcony guard stays within the reserved building footprint.
+   box(g,w*.25,.15,.035,x,y+.095,d*.47,accent,false);
   }
   if(type==='tower'){
    for(let i=0;i<4;i++)box(g,.055,bodyH*.88,.06,-w*.38+i*w*.25,.2+bodyH/2,d*.468,steel,false);
@@ -608,14 +608,14 @@ function makeBuilding(type,level=1,ghostMode=false){
  }
  if(type==='clinic'){
   // Clearly visible medical cross, not a generic glowing sign.
-  box(g,.38,.38,.07,0,.98,d*.505,red,false);
-  box(g,.12,.29,.035,0,.98,d*.55,accent,false);
-  box(g,.29,.12,.035,0,.98,d*.55,accent,false);
+  box(g,.38,.38,.07,0,.98,d*.46,red,false);
+  box(g,.12,.29,.035,0,.98,d*.46,accent,false);
+  box(g,.29,.12,.035,0,.98,d*.46,accent,false);
   box(g,w*.68,.09,.08,0,.22,d*.51,M(0xf1eee2),false);
  }
  if(type==='police'){
   // Patrol garage and blue service stripe make the station read as a civic facility.
-  box(g,w*.72,.055,.10,0,.28,d*.535,blue,false);
+  box(g,w*.72,.055,.08,0,.28,d*.46,blue,false);
   box(g,.48,.56,.035,0,.48,-d*.468,dark,false);
   for(let i=0;i<5;i++)box(g,.018,.48,.018,-.19+i*.095,.48,-d*.49,steel,false);
   box(g,.32,.10,.025,0,1.05,d*.47,M(0xf0f0df),false);
@@ -631,8 +631,8 @@ function makeBuilding(type,level=1,ghostMode=false){
   }
   if(type==='warehouse'){
    for(let i=0;i<2;i++){
-    const dock=box(g,.38,.16,.30,-w*.28+i*w*.56,.25,d*.63,M(0x858b7e),false);
-    box(g,.30,.035,.34,-w*.28+i*w*.56,.34,d*.70,steel,false);
+    const dock=box(g,.38,.16,.16,-w*.28+i*w*.56,.25,d*.43,M(0x858b7e),false);
+    box(g,.30,.035,.12,-w*.28+i*w*.56,.34,d*.45,steel,false);
    }
   }
  }
@@ -657,7 +657,7 @@ function makeBuilding(type,level=1,ghostMode=false){
  }
  if(type==='market'){
   // A broad entrance portal and glass frontage under the striped canopy.
-  box(g,w*.70,.56,.035,0,.49,d*.468,dark,false);
+  box(g,w*.70,.56,.035,0,.49,d*.45,dark,false);
   for(let i=0;i<5;i++)box(g,.025,.48,.018,-w*.30+i*w*.15,.49,d*.49,accent,false);
  }
  if(type==='parking'){
