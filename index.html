@@ -1151,7 +1151,7 @@ function makePedestrian(type='adult',addToScene=true){
   block(.085,.035,.11,new THREE.MeshStandardMaterial({color:0xd6c6a2,roughness:1}),0,.435,0);
  }
  g.userData.limbs=[leftLeg,rightLeg,leftArm,rightArm];g.userData.walkOffset=Math.random()*Math.PI*2;
- g.scale.setScalar(.72);
+ g.scale.setScalar(.54);
  if(addToScene)scene.add(g);return g;
 }
 function availableRoadNodes(){
@@ -1353,7 +1353,7 @@ function updateCamera(){
    const yaw=(Number.isFinite(spectatorAgent.visualYaw)?spectatorAgent.visualYaw:0)+spectatorYawOffset;
    const bob=Math.sin(performance.now()*.012+(spectatorAgent.mesh.userData.walkOffset||0))*.008;
    // Pedestrian feet are at the root; eyes sit just above the block head.
-   const eyeY=p.y+.405+bob;
+   const eyeY=p.y+.30+bob;
    const cp=Math.cos(spectatorPitch),sp=Math.sin(spectatorPitch);
    const lookDistance=12;
    spectatorCamera.position.set(p.x,eyeY,p.z);
