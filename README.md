@@ -2,35 +2,48 @@
 
 A browser-based city-building simulator prototype.
 
-## Current city systems
+## Latest update
+
+- Replaced the uneven procedural heightmap with a **flat, continuous 420 × 420 landscape**.
+- Expanded the playable city grid from 45 × 45 to **75 × 75 cells**.
+- Reworked the grass palette with brighter, richer greens and a blue daytime sky.
+- Increased saturation of building paint and refreshed road/pavement colors.
+- Added a free camera mode: left mouse drag or one-finger swipe pans the map; mouse wheel and two-finger pinch zoom.
+- Right mouse drag rotates the camera.
+- Added a dedicated **Map overview** button to exit road/building placement mode.
+- Added an on-screen rotate button for building placement; keyboard **R** still works.
+- Added synthesized sound effects for building, road construction, rotation, and demolition, with a sound toggle.
+- Added an automatic 24-hour day/night cycle (one in-game day is four real minutes).
+- Added warm illuminated building windows and street lamps at night.
+- Added a clock to the top toolbar.
+
+## City systems
 
 - Main menu with new-city and continue options.
-- Open 45 × 45 building grid with custom-built road network.
-- Procedurally generated rolling terrain, varied grass/dirt/rock tones, and tree clusters around the city.
-- Wider streets with sidewalks, curbs, lane markings, junctions, and pedestrian crossings.
-- Roads are laid by the player: choose a start and end cell, preview the route, then confirm construction.
+- Player-built road network; roads are not pre-placed.
 - Buildings need to connect to the road network.
-- City activity scales with the resident population: residents influence the number of civilian vehicles and pedestrians.
-- Multiple vehicle types: private cars, vans, delivery vehicles, buses, and trucks. Vehicles follow road connections and slow down to keep a safer following distance.
-- Pedestrians walk along sidewalks with walking animation and correct facing direction.
-- A police station dispatches patrol cars with flashing lights when the city has a connected road network.
-- Parking is a constructible lot with marked bays and parked cars.
-- Demolition returns 40% of a building's base cost and creates a short-lived voxel debris effect.
-- New buildings rise during a scaffolded construction animation.
-- Residential, commercial, industrial, public-service, and infrastructure construction categories.
-- Seventeen procedural building types built from Three.js geometry and custom SVG interface icons.
-- Multi-cell footprints, rotation with **R**, building inspection, and upgrades.
-- Smooth camera rotation, wheel and pinch zoom, and on-screen zoom controls.
-- Browser saves include both buildings and the player-built road network.
+- Wider streets, sidewalks, curbs, lane markings, junctions, and pedestrian crossings.
+- Population-driven civilian traffic and pedestrians.
+- Sedan, van, delivery vehicle, bus, truck, and police patrol vehicle types.
+- Pedestrians walk along sidewalks with walking animation.
+- Police station dispatches patrol cars.
+- Constructible parking lots with marked bays and parked cars.
+- Scaffolded building construction animation.
+- Voxel debris demolition effect.
+- Residential, commercial, industrial, public-service, and infrastructure buildings.
+- Multi-cell footprints, rotation, building inspection, upgrades, and demolition.
+- Browser saves include buildings and player-built roads.
 
 ## Controls
 
-- **Infrastructure → Road construction:** click a start cell, then an end cell to preview a street route. Confirm to pay and build it.
-- **Place a building:** choose a category and building, select a cell, check the green/red footprint preview, then confirm.
-- **Road access:** building footprints must touch a player-built road.
-- **Rotate:** press **R** while choosing a building.
-- **Demolish:** select a building and use the demolition button in its details panel.
-- **Camera:** drag to rotate, use the mouse wheel or pinch to zoom, or use the on-screen +/− controls.
+- **Overview mode:** drag with the left mouse button or swipe with one finger to move around the map.
+- **Zoom:** mouse wheel, on-screen +/− controls, or two-finger pinch.
+- **Rotate camera:** drag with the right mouse button.
+- **Build a road:** choose Infrastructure → Road construction, select start and end cells, then confirm.
+- **Place a building:** choose a category and building, select a cell, rotate with **R** or the on-screen button, then confirm.
+- **Inspect a building:** tap/click it in overview mode.
+- **Demolish:** select a building and use its details panel.
+- **Sound:** use the speaker button in the top toolbar.
 
 ## Run locally
 
@@ -38,10 +51,10 @@ Open `index.html` in a modern browser. An internet connection is required to loa
 
 ## Publish with GitHub Pages
 
-In repository **Settings → Pages**, choose **Deploy from a branch**, select **main** and **/(root)**, then save. GitHub Pages publishes the site at:
+In repository **Settings → Pages**, choose **Deploy from a branch**, select **main** and **/(root)**, then save.
 
 https://epar21053-maker.github.io/empire-district/
 
 ## Notes
 
-This is an evolving prototype. Traffic movement uses a lightweight road-graph model with basic spacing and population-based density; it is not a full traffic simulation yet. More advanced terrain sculpting, intersections/signals, zoning demand, public transport, services coverage, and detailed economic simulation can be developed next.
+This is an evolving prototype. The day/night cycle and audio are client-side effects; sound effects are synthesized with Web Audio and do not require external audio files.
