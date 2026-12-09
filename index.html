@@ -966,7 +966,13 @@ function pickNextRoad(current,previous){
  if(previous&&options.length>1)options=options.filter(p=>p.x!==previous.x||p.z!==previous.z);
  if(!options.length&&previous&&roads.has(roadKey(previous.x,previous.z)))return previous;
  if(!options.length)return null;
- return options[Math.floor(Math.random()*options.length)];
+ if(!previous||options.length===1)return options[0];
+ // Prefer continuing straight; turns remain possible, but traffic no longer jitters randomly at every junction.
+ const dx=current.x-previous.x,dz=current.z-previous.z;
+ const straight=options.find(p=>p.x-current.x===dx&&p.z-current.z===dz);
+ if(straight&&Math.random()<.78)return straight;
+ const turns=options.filter(p=>p!==straight);
+ return turns.length?turns[Math.floor(Math.random()*turns.length)]:straight;
 }
 function spawnRoadVehicle(kind){
  const nodes=availableRoadNodes();if(!nodes.length)return;
@@ -976,7 +982,11 @@ function spawnRoadVehicle(kind){
  const lane=dx>0?-.24:dx<0?.24:dz>0?.24:-.24;
  const progress=Math.random()*.72;
  for(const other of vehicles){
-  if(other.current.x===start.x&&other.current.z===start.z&&other.next.x===next.x&&other.next.z===next.z&&Math.abs(other.progress-progress)*TILE<2.1)return;
+  const sameDirection=other.current.x===start.x&&other.current.z===start.z&&other.next.x===next.x&&other.next.z===next.z;
+  const oppositeDirection=other.current.x===next.x&&other.current.z===next.z&&other.next.x===start.x&&other.next.z===start.z;
+  if(sameDirection&&Math.abs(other.progress-progress)*TILE<2.35)return;
+  // Opposing traffic uses separate lanes, but avoid spawning two cars nose-to-nose at the same junction.
+  if(oppositeDirection&&Math.abs((other.progress+progress)-1)*TILE<1.35)return;
  }
  vehicles.push({mesh,kind,current:{x:start.x,z:start.z},next,previous:null,progress,speed:kind==='bus'?.78:kind==='truck'?.68:kind==='police'?1.02:1.05,side:lane});
 }
@@ -1035,7 +1045,11 @@ function advanceRoadAgent(agent,dt,walker=false){
  const worldX=x+ox,worldZ=z+oz;
  agent.mesh.position.set(worldX,terrainHeightAt(worldX,worldZ)+(walker?.035:.13),worldZ);
  // Cars point along their local +X axis; pedestrians face local +Z.
- agent.mesh.rotation.y=walker?Math.atan2(dx,dz):-Math.atan2(dz,dx);
+ const desiredYaw=walker?Math.atan2(dx,dz):-Math.atan2(dz,dx);
+ if(!Number.isFinite(agent.visualYaw))agent.visualYaw=desiredYaw;
+ let yawDelta=((desiredYaw-agent.visualYaw+Math.PI*3)%(Math.PI*2))-Math.PI;
+ agent.visualYaw+=yawDelta*Math.min(1,dt*(walker?10:7.5));
+ agent.mesh.rotation.y=agent.visualYaw;
  if(walker&&agent.mesh.userData.limbs){
   const swing=Math.sin(performance.now()*.012+agent.mesh.userData.walkOffset)*.55;
   const [l,r,a,b]=agent.mesh.userData.limbs;l.rotation.x=swing;r.rotation.x=-swing;a.rotation.x=-swing*.6;b.rotation.x=swing*.6;
