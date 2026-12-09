@@ -8,10 +8,9 @@ A browser-based city-building simulator prototype.
 - Expanded the playable city grid from 45 × 45 to **75 × 75 cells**.
 - Reworked the grass palette with brighter, richer greens and a blue daytime sky.
 - Increased saturation of building paint and refreshed road/pavement colors.
-- Added a free camera mode: left mouse drag or one-finger swipe pans the map; mouse wheel and two-finger pinch zoom.
-- Right mouse drag rotates the camera.
+- Simplified map navigation: left mouse drag or one-finger swipe pans the fixed-angle map; mouse wheel and two-finger pinch zoom.
 - Added a dedicated **Map overview** button to exit road/building placement mode.
-- Added an on-screen rotate button for building placement; keyboard **R** still works.
+- Added four-way 90° building rotation with an on-screen button or keyboard **R**; old saves remain compatible.
 - Added synthesized sound effects for building, road construction, rotation, and demolition, with a sound toggle.
 - Added an automatic 24-hour day/night cycle (one in-game day is four real minutes).
 - Added warm illuminated building windows and street lamps at night.
@@ -27,7 +26,7 @@ A browser-based city-building simulator prototype.
 - Sedan, van, delivery vehicle, bus, truck, and police patrol vehicle types.
 - Pedestrians walk along sidewalks with walking animation.
 - Police station dispatches patrol cars.
-- Constructible parking lots with marked bays and parked cars.
+- Constructible parking lots with marked bays; cars arrive gradually, turn into a bay, and park aligned with the markings.
 - Scaffolded building construction animation.
 - Voxel debris demolition effect.
 - Residential, commercial, industrial, public-service, and infrastructure buildings.
@@ -38,9 +37,8 @@ A browser-based city-building simulator prototype.
 
 - **Overview mode:** drag with the left mouse button or swipe with one finger to move around the map.
 - **Zoom:** mouse wheel, on-screen +/− controls, or two-finger pinch.
-- **Rotate camera:** drag with the right mouse button.
 - **Build a road:** choose Infrastructure → Road construction, select start and end cells, then confirm.
-- **Place a building:** choose a category and building, select a cell, rotate with **R** or the on-screen button, then confirm.
+- **Place a building:** choose a category and building, select a cell, rotate through four directions with **R** or the on-screen button, then confirm.
 - **Inspect a building:** tap/click it in overview mode.
 - **Demolish:** select a building and use its details panel.
 - **Sound:** use the speaker button in the top toolbar.
