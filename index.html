@@ -476,6 +476,7 @@ function makeBuilding(type,level=1,ghostMode=false){
    }
   }
  }
+ const accent=M(0xe5d6b7),dark=M(0x273b3d,.65),steel=M(0x65736f,.48),red=M(0xc94335,.55),blue=M(0x286b9b,.48);
  // Stronger silhouettes for the smaller building families. These details deliberately
  // change rooflines, entrances and street frontage instead of merely adding windows.
  if(type==='townhouse'){
@@ -535,7 +536,7 @@ function makeBuilding(type,level=1,ghostMode=false){
   box(g,.08,.62,.08,w*.43,.48,d*.56,steel,false);
  }
  // Bespoke architectural signatures: each building type gets a recognizable silhouette and street-level detail.
- const accent=M(0xe5d6b7),dark=M(0x273b3d,.65),steel=M(0x65736f,.48),red=M(0xc94335,.55),blue=M(0x286b9b,.48);
+
  if(type==='apartment'||type==='tower'){
   const floors=Math.max(2,Math.floor(bodyH/.52));
   for(let f=0;f<floors;f++)for(let side=0;side<2;side++){
