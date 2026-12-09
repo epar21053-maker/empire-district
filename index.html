@@ -194,7 +194,7 @@ function iconSvg(type){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(IC
 let money=18000,buildings=[],selectedType=null,candidate=null,selectedBuilding=null,category='residential',buildMode=false,roadMode=false,roadStart=null,gameRunning=false,gameTimeMs=0;
 let lastTick=performance.now(),lastFrame=performance.now(),lastSave=performance.now(),toastTimer=null,ghost=null,hoverOverlay=null,ghostCell=null;
 let cameraAzimuth=Math.PI/4,cameraZoom=1.15,targetX=0,targetZ=0,goalTargetX=0,goalTargetZ=0;
-let spectatorActive=false,spectatorAgent=null,spectatorYaw=0,spectatorPitch=.04;
+let spectatorActive=false,spectatorAgent=null,spectatorYawOffset=0,spectatorPitch=.04;
 const occupied=new Map(),roads=new Map(),roadObjects=new Map(),vehicles=[],pedestrians=[],parkingArrivals=[],activePointers=new Map();
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x82c9f0);scene.fog=new THREE.Fog(0x82c9f0,260,430);
 const camera=new THREE.OrthographicCamera(-24,24,18,-18,.1,180);
@@ -937,7 +937,7 @@ function enterSpectator(){
  $('objectPanel').classList.remove('show');$('rotateBuild').hidden=true;
  document.querySelectorAll('.build-item').forEach(el=>el.classList.remove('active'));
  spectatorAgent=pedestrians[Math.floor(Math.random()*pedestrians.length)];
- spectatorYaw=Number.isFinite(spectatorAgent.visualYaw)?spectatorAgent.visualYaw:0;
+ spectatorYawOffset=0;
  spectatorPitch=.035;spectatorActive=true;spectatorAgent.mesh.visible=false;
  $('gameUI').classList.add('spectating');$('observeMode').classList.add('active');
  $('observeMode').textContent='Вернуться к карте';$('moveMode').classList.remove('active');
@@ -1308,11 +1308,12 @@ function updateCamera(){
  if(spectatorActive){
   if(!spectatorAgent||!pedestrians.includes(spectatorAgent)){
    if(!pedestrians.length)exitSpectator();
-   else{spectatorAgent=pedestrians[Math.floor(Math.random()*pedestrians.length)];spectatorYaw=Number.isFinite(spectatorAgent.visualYaw)?spectatorAgent.visualYaw:spectatorYaw;spectatorAgent.mesh.visible=false;}
+   else{spectatorAgent=pedestrians[Math.floor(Math.random()*pedestrians.length)];spectatorAgent.mesh.visible=false;}
   }
   if(spectatorActive&&spectatorAgent){
    const p=spectatorAgent.mesh.position,eyeY=p.y+1.02,dx=Math.sin(spectatorYaw),dz=Math.cos(spectatorYaw);
-   camera.position.set(p.x,eyeY,p.z);camera.lookAt(p.x+dx*8,eyeY+spectatorPitch*5,p.z+dz*8);return;
+   const yaw=(Number.isFinite(spectatorAgent.visualYaw)?spectatorAgent.visualYaw:0)+spectatorYawOffset;
+   camera.position.set(p.x,eyeY,p.z);camera.lookAt(p.x+Math.sin(yaw)*8,eyeY+spectatorPitch*5,p.z+Math.cos(yaw)*8);return;
   }
  }
  const radius=75,az=Math.PI/4,cx=goalTargetX+Math.sin(az)*radius,cz=goalTargetZ+Math.cos(az)*radius;
@@ -1379,7 +1380,7 @@ function pointerMove(e){
  if(spectatorActive&&active&&activePointers.size===1){
   const dx=e.clientX-active.x,dy=e.clientY-active.y;
   if(Math.abs(e.clientX-active.startX)+Math.abs(e.clientY-active.startY)>4)active.moved=true;
-  spectatorYaw-=dx*.0042;spectatorPitch=Math.max(-.18,Math.min(.22,spectatorPitch-dy*.0018));
+  spectatorYawOffset-=dx*.0042;spectatorPitch=Math.max(-.18,Math.min(.22,spectatorPitch-dy*.0018));
   active.x=e.clientX;active.y=e.clientY;return;
  }
  if(!active){
