@@ -1089,14 +1089,14 @@ function findRoadRoute(start,goal){
 function spawnCommuter(home,work,kind){
  const start=nearestBuildingRoad(home),goal=nearestBuildingRoad(work);
  const path=findRoadRoute(start,goal);if(!path||path.length<2)return false;
- const route=path.slice(1),returnRoute=path.slice(0,-1).reverse(),next=route.shift();
+ const routeIndex=0,next=path[1];
  const mesh=makeCar(kind,true),dx=next.x-start.x,dz=next.z-start.z;
- const lane=dx>0?-.24:dx<0?.24:dz>0?.24:-.24;
+ const lane=dx>0?-.24:dx<0?.24:dz>0?.24: -.24;
  const progress=Math.random()*.25;
  for(const other of vehicles){
   if(other.current.x===start.x&&other.current.z===start.z&&other.next.x===next.x&&other.next.z===next.z&&Math.abs(other.progress-progress)*TILE<2.35){scene.remove(mesh);return false;}
  }
- vehicles.push({mesh,kind,current:{x:start.x,z:start.z},next,previous:null,progress,speed:kind==='bus'?.78:kind==='truck'?.68:1.02,side:lane,route,returnRoute,commuter:true});
+ vehicles.push({mesh,kind,current:{x:start.x,z:start.z},next,previous:null,progress,speed:kind==='bus'?.78:kind==='truck'?.68:1.02,side:lane,commuter:true,routePath:path,routeIndex,routeDirection:1});
  return true;
 }
 function spawnRoadVehicle(kind){
@@ -1167,9 +1167,11 @@ function advanceRoadAgent(agent,dt,walker=false){
  let guard=0;
  while(agent.progress>=1&&guard++<4){
   agent.progress-=1;agent.previous=agent.current;agent.current=agent.next;
-  if(agent.commuter&&agent.route){
-   if(agent.route.length){agent.next=agent.route.shift();}
-   else{const swap=agent.returnRoute;agent.returnRoute=[...agent.route];agent.route=swap||[];agent.next=agent.route.shift()||agent.previous;}
+  if(agent.commuter&&agent.routePath){
+   agent.routeIndex+=agent.routeDirection;
+   if(agent.routeIndex>=agent.routePath.length-1){agent.routeIndex=agent.routePath.length-1;agent.routeDirection=-1;}
+   else if(agent.routeIndex<=0){agent.routeIndex=0;agent.routeDirection=1;}
+   agent.next=agent.routePath[agent.routeIndex+agent.routeDirection]||agent.previous;
   }else agent.next=pickNextRoad(agent.current,agent.previous);
   if(!agent.next){agent.next=agent.previous;agent.progress=0;break;}
  }
