@@ -214,7 +214,7 @@ function createCitySurface(){
 }
 createCitySurface();
 const roadPreviewGroup=new THREE.Group();scene.add(roadPreviewGroup);
-function clearRoadPreview(){while(roadPreviewGroup.children.length){const o=roadPreviewGroup.children.pop();roadPreviewGroup.remove(o);if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();}}
+function clearRoadPreview(){while(roadPreviewGroup.children.length){const o=roadPreviewGroup.children[0];roadPreviewGroup.remove(o);if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();}}
 function roadNeighbours(x,z){return[{x:x-1,z},{x:x+1,z},{x,z:z-1},{x,z:z+1}].filter(p=>roads.has(roadKey(p.x,p.z)));}
 
 function box(g,w,h,d,x,y,z,mat,cast=true){
@@ -256,8 +256,11 @@ function makeRoadSurface(x,z){
  }
  g.userData={x,z};return g;
 }
+function disposeTree(root){
+ root.traverse(obj=>{if(obj.geometry)obj.geometry.dispose();if(obj.material){if(Array.isArray(obj.material))obj.material.forEach(m=>m.dispose());else obj.material.dispose();}});
+}
 function rebuildRoadGraphics(){
- for(const g of roadObjects.values())scene.remove(g);roadObjects.clear();
+ for(const g of roadObjects.values()){scene.remove(g);disposeTree(g);}roadObjects.clear();
  for(const item of roads.values()){const g=makeRoadSurface(item.x,item.z);scene.add(g);roadObjects.set(roadKey(item.x,item.z),g);}
 }
 function addRoadCell(x,z){
@@ -395,10 +398,11 @@ function roadPathCheck(path){
 }
 function drawRoadPreview(path){
  clearRoadPreview();
- const check=roadPathCheck(path),mat=new THREE.MeshBasicMaterial({color:check.valid?0x45d57b:0xe75d54,transparent:true,opacity:.48,depthWrite:false});
+ const check=roadPathCheck(path);
  for(const p of path){
   if(p.x<0||p.z<0||p.x>=COUNT||p.z>=COUNT)continue;
-  const at=cellPosition(p.x,p.z),tile=new THREE.Mesh(new THREE.BoxGeometry(TILE*.92,.12,TILE*.92),mat.clone());
+  const at=cellPosition(p.x,p.z),mat=new THREE.MeshBasicMaterial({color:check.valid?0x45d57b:0xe75d54,transparent:true,opacity:.48,depthWrite:false});
+  const tile=new THREE.Mesh(new THREE.BoxGeometry(TILE*.92,.12,TILE*.92),mat);
   tile.position.set(at.x,.23,at.z);roadPreviewGroup.add(tile);
  }
 }
@@ -504,7 +508,7 @@ $('demolish').addEventListener('click',()=>{
 });
 $('upgrade').addEventListener('click',()=>{
  const b=selectedBuilding;if(!b)return;const t=TYPES[b.type],cost=Math.floor(t.cost*(.75+b.level*.6));if(money<cost)return;
- money-=cost;b.level++;scene.remove(b.mesh);b.mesh=makeBuilding(b.type,b.level);const s=footprintCells(b.x,b.z,b.type,b.rotated),p=cellPosition(b.x,b.z);b.mesh.position.set(p.x+(s.w-1)*TILE/2,0,p.z+(s.d-1)*TILE/2);b.mesh.userData.building=b;scene.add(b.mesh);updateMetrics();showToast('Здание улучшено');
+ money-=cost;b.level++;scene.remove(b.mesh);b.mesh=makeBuilding(b.type,b.level);const s=footprintCells(b.x,b.z,b.type,b.rotated),p=cellPosition(b.x,b.z);b.mesh.position.set(p.x+(s.w-1)*TILE/2,0,p.z+(s.d-1)*TILE/2);b.mesh.rotation.y=b.rotated?Math.PI/2:0;b.mesh.userData.building=b;scene.add(b.mesh);updateMetrics();showToast('Здание улучшено');
 });
 function makeCar(kind='sedan',addToScene=true){
  const g=new THREE.Group();
