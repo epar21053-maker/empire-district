@@ -721,21 +721,49 @@ document.addEventListener('keydown',e=>{
  if((e.key==='r'||e.key==='R')&&selectedType){rotated=!rotated;createGhost();if(candidate){showGhostAt(candidate.x,candidate.z);updateCandidatePanel();}}
 });
 function saveGame(silent=false){
- const data={money,buildings:buildings.map(b=>({type:b.type,x:b.x,z:b.z,level:b.level,rotated:!!b.rotated})),version:2,updated:Date.now()};
+ const data={money,roads:[...roads.values()],buildings:buildings.map(b=>({type:b.type,x:b.x,z:b.z,level:b.level,rotated:!!b.rotated})),version:3,updated:Date.now()};
  localStorage.setItem('empireDistrictSave',JSON.stringify(data));lastSave=performance.now();if(!silent)showToast('Город сохранён');
 }
-function clearCity(){for(const b of buildings)scene.remove(b.mesh);buildings=[];occupied.clear();money=18000;selectedBuilding=null;selectedType=null;hideCandidate();$('objectPanel').classList.remove('show');updateMetrics();}
+function clearCity(){
+ for(const b of buildings)scene.remove(b.mesh);buildings=[];occupied.clear();
+ for(const g of roadObjects.values())scene.remove(g);roadObjects.clear();roads.clear();
+ for(const v of vehicles)scene.remove(v.mesh);vehicles.length=0;
+ for(const p of pedestrians)scene.remove(p.mesh);pedestrians.length=0;
+ money=18000;selectedBuilding=null;selectedType=null;roadMode=false;roadStart=null;hideCandidate();$('objectPanel').classList.remove('show');updateMetrics();
+}
+function migrateLegacyRoads(items){
+ const reserved=new Set();
+ for(const item of items||[]){
+  const t=TYPES[item.type];if(!t)continue;
+  const w=item.rotated?t.size[1]:t.size[0],d=item.rotated?t.size[0]:t.size[1];
+  for(let dz=0;dz<d;dz++)for(let dx=0;dx<w;dx++)reserved.add(roadKey(item.x+dx,item.z+dz));
+ }
+ for(const item of items||[]){
+  const t=TYPES[item.type];if(!t)continue;
+  const w=item.rotated?t.size[1]:t.size[0],d=item.rotated?t.size[0]:t.size[1];
+  const options=[];
+  for(let dx=0;dx<w;dx++){options.push({x:item.x+dx,z:item.z-1});options.push({x:item.x+dx,z:item.z+d});}
+  for(let dz=0;dz<d;dz++){options.push({x:item.x-1,z:item.z+dz});options.push({x:item.x+w,z:item.z+dz});}
+  const spot=options.find(p=>p.x>=0&&p.z>=0&&p.x<COUNT&&p.z<COUNT&&!reserved.has(roadKey(p.x,p.z))&&!occupied.has(roadKey(p.x,p.z))&&!roads.has(roadKey(p.x,p.z)));
+  if(spot){addRoadCell(spot.x,spot.z);reserved.add(roadKey(spot.x,spot.z));}
+ }
+ rebuildRoadGraphics();
+}
 function loadGame(){
  clearCity();const raw=localStorage.getItem('empireDistrictSave');if(!raw)return false;
  try{
   const data=JSON.parse(raw);money=Number.isFinite(data.money)?data.money:18000;
+  if(Array.isArray(data.roads)){
+   for(const p of data.roads)if(Number.isInteger(p.x)&&Number.isInteger(p.z)&&p.x>=0&&p.z>=0&&p.x<COUNT&&p.z<COUNT)addRoadCell(p.x,p.z);
+   rebuildRoadGraphics();
+  }else migrateLegacyRoads(data.buildings||[]);
   for(const item of data.buildings||[]){
    if(!TYPES[item.type]||!Number.isInteger(item.x)||!Number.isInteger(item.z))continue;
    const cells=footprintCells(item.x,item.z,item.type,!!item.rotated);
    if(!cells.valid)continue;
    const b={type:item.type,x:item.x,z:item.z,level:Math.max(1,item.level||1),rotated:!!item.rotated};buildings.push(b);createBuilding(b,false);
   }
-  updateMetrics();return true;
+  syncCityLife();updateMetrics();return true;
  }catch(e){console.warn('Save could not be loaded',e);return false;}
 }
 function startGame(continueSave){
