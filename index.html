@@ -1311,7 +1311,7 @@ function updateCamera(){
    else{spectatorAgent=pedestrians[Math.floor(Math.random()*pedestrians.length)];spectatorAgent.mesh.visible=false;}
   }
   if(spectatorActive&&spectatorAgent){
-   const p=spectatorAgent.mesh.position,eyeY=p.y+1.02,dx=Math.sin(spectatorYaw),dz=Math.cos(spectatorYaw);
+   const p=spectatorAgent.mesh.position,eyeY=p.y+1.02;
    const yaw=(Number.isFinite(spectatorAgent.visualYaw)?spectatorAgent.visualYaw:0)+spectatorYawOffset;
    camera.position.set(p.x,eyeY,p.z);camera.lookAt(p.x+Math.sin(yaw)*8,eyeY+spectatorPitch*5,p.z+Math.cos(yaw)*8);return;
   }
