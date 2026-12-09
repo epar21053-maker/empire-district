@@ -724,6 +724,25 @@ function population(){return buildings.reduce((sum,b)=>sum+TYPES[b.type].pop,0);
 function jobCapacity(){return buildings.reduce((sum,b)=>sum+(JOBS[b.type]||0)*(1+((b.level||1)-1)*.18),0);}
 function employedResidents(){return Math.min(population(),jobCapacity());}
 function employmentRate(){const residents=population();return residents?employedResidents()/residents:0;}
+function footprintCenter(b){
+ const t=TYPES[b.type],turn=rotationOf(b),w=turn%2?t.size[1]:t.size[0],d=turn%2?t.size[0]:t.size[1];
+ return {x:b.x+(w-1)/2,z:b.z+(d-1)/2};
+}
+function districtAttractiveness(building){
+ const p=footprintCenter(building);let score=50;
+ for(const other of buildings){
+  if(other===building)continue;
+  const q=footprintCenter(other),distance=Math.abs(p.x-q.x)+Math.abs(p.z-q.z);
+  if(distance>9)continue;
+  const proximity=Math.max(0,1-distance/10);
+  if(other.type==='park')score+=24*proximity;
+  if(other.type==='school')score+=13*proximity;
+  if(other.type==='clinic')score+=15*proximity;
+  if(other.type==='police')score+=10*proximity;
+  if(['workshop','warehouse','factory','plant'].includes(other.type))score-=({workshop:9,warehouse:7,factory:17,plant:13}[other.type])*proximity;
+ }
+ return Math.round(Math.max(0,Math.min(100,score)));
+}
 function commercialDemand(){
  const residents=population(),capacity=buildings.reduce((sum,b)=>sum+({cafe:35,shop:55,market:150}[b.type]||0),0);
  if(!capacity)return .25;
@@ -736,7 +755,10 @@ function buildingIncome(b){
   const jobs=jobCapacity(),workers=employedResidents();
   return base*(jobs?Math.max(.3,Math.min(1,workers/Math.max(1,jobs))):.3);
  }
- if(t.pop>0)return base*(.35+.65*employmentRate());
+ if(t.pop>0){
+  const localComfort=.65+districtAttractiveness(b)*.007;
+  return base*(.35+.65*employmentRate())*localComfort;
+ }
  return base;
 }
 function totalIncome(){return buildings.reduce((sum,b)=>sum+buildingIncome(b),0);}
@@ -841,8 +863,10 @@ function openObject(b){
 function updateObjectPanel(){
  const b=selectedBuilding;if(!b)return;const t=TYPES[b.type],income=buildingIncome(b);
  let detail=t.desc;
- if(t.pop>0)detail+=' Занятость жителей: '+Math.round(employmentRate()*100)+'%.';
- else if(['cafe','shop','market'].includes(b.type))detail+=' Заполняемость спросом: '+Math.round(commercialDemand()*100)+'%.';
+ if(t.pop>0){
+  detail+=' Занятость жителей: '+Math.round(employmentRate()*100)+'%.';
+  detail+=' Привлекательность района: '+districtAttractiveness(b)+'/100.';
+ }else if(['cafe','shop','market'].includes(b.type))detail+=' Заполняемость спросом: '+Math.round(commercialDemand()*100)+'%.';
  else if(JOBS[b.type])detail+=' Рабочих мест: '+Math.round(JOBS[b.type]*(1+((b.level||1)-1)*.18))+'.';
  $('objectName').textContent=t.name;$('objectDesc').textContent=detail;$('objectIncome').textContent=moneyText(income);$('objectLevel').textContent=b.level;
  const cost=Math.floor(t.cost*(.75+b.level*.6));$('upgrade').textContent='Улучшить · '+moneyText(cost);$('upgrade').disabled=money<cost;
