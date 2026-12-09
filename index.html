@@ -558,7 +558,8 @@ function makePedestrian(type='adult',addToScene=true){
  const trousers=new THREE.MeshStandardMaterial({color:[0x343a3b,0x4e5050,0x313d4b][Math.floor(Math.random()*3)],roughness:1});
  const scale=type==='child'?.78:type==='worker'?1.06:1;
  const head=new THREE.Mesh(new THREE.SphereGeometry(.072*scale,9,7),skin);head.position.y=.48*scale;g.add(head);
- const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.085*scale,.18*scale,3,6),coat);torso.position.y=.29*scale;g.add(torso);
+ const torso=new THREE.Mesh(new THREE.CylinderGeometry(.085*scale,.10*scale,.25*scale,9),coat);torso.position.y=.29*scale;g.add(torso);
+ const shoulders=new THREE.Mesh(new THREE.SphereGeometry(.09*scale,8,7),coat);shoulders.position.y=.39*scale;g.add(shoulders);
  const leftLeg=new THREE.Group(),rightLeg=new THREE.Group();leftLeg.position.set(-.045*scale,.2*scale,0);rightLeg.position.set(.045*scale,.2*scale,0);
  const limbGeo=new THREE.BoxGeometry(.045*scale,.19*scale,.055*scale);
  const l1=new THREE.Mesh(limbGeo,trousers),l2=new THREE.Mesh(limbGeo,trousers);l1.position.y=-.09*scale;l2.position.y=-.09*scale;leftLeg.add(l1);rightLeg.add(l2);g.add(leftLeg,rightLeg);
@@ -618,7 +619,7 @@ function advanceRoadAgent(agent,dt,walker=false){
  let ox=0,oz=0;
  if(walker){if(dx!==0)oz=agent.side;else ox=agent.side;}
  else{if(dx!==0)oz=agent.side;else ox=-agent.side;}
- agent.mesh.position.set(x+ox,walker?.12:.12,z+oz);
+ agent.mesh.position.set(x+ox,0.12,z+oz);
  agent.mesh.rotation.y=-Math.atan2(dz,dx);
  if(walker&&agent.mesh.userData.limbs){
   const swing=Math.sin(performance.now()*.012+agent.mesh.userData.walkOffset)*.55;
@@ -729,7 +730,7 @@ function saveGame(silent=false){
 }
 function clearCity(){
  for(const b of buildings)scene.remove(b.mesh);buildings=[];occupied.clear();
- for(const g of roadObjects.values())scene.remove(g);roadObjects.clear();roads.clear();
+ for(const g of roadObjects.values()){scene.remove(g);disposeTree(g);}roadObjects.clear();roads.clear();
  for(const v of vehicles)scene.remove(v.mesh);vehicles.length=0;
  for(const p of pedestrians)scene.remove(p.mesh);pedestrians.length=0;
  money=18000;selectedBuilding=null;selectedType=null;roadMode=false;roadStart=null;hideCandidate();$('objectPanel').classList.remove('show');updateMetrics();
