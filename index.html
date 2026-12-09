@@ -40,7 +40,7 @@
 .candidate-data{display:flex;justify-content:space-between;border-top:1px solid #3b4940;padding:9px 0;color:#9eac9f;font-size:10px}.candidate-data b{color:#edf1e8}.candidate-actions{display:flex;gap:7px;margin-top:5px}.confirm{flex:1;padding:10px;border-radius:8px;background:#9fc68a;color:#1c2a20;font-size:10px;font-weight:850;transition:filter .18s,transform .18s}.confirm:hover:not(:disabled){filter:brightness(1.08);transform:translateY(-1px)}.confirm:disabled{opacity:.35}.cancel{padding:10px 12px;border-radius:8px;background:#344039;color:#d4ddd2;font-size:10px}
 #objectPanel{position:absolute;right:16px;top:50%;transform:translateX(10px) translateY(-50%);width:220px;padding:14px;background:#1c2620f2;border:1px solid #566655;border-radius:14px;box-shadow:0 18px 50px #0005;backdrop-filter:blur(18px);pointer-events:auto;opacity:0;visibility:hidden;transition:opacity .22s,transform .25s}
 #objectPanel.show{opacity:1;visibility:visible;transform:translateX(0) translateY(-50%)}
-.object-kicker{font-size:9px;letter-spacing:.15em;color:#9dad9e;text-transform:uppercase}.object-name{font-size:17px;font-weight:820;margin-top:6px}.object-desc{color:#a6b3a6;font-size:10px;line-height:1.55;margin:9px 0}.object-stat{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #3b4940;font-size:10px;color:#9eac9f}.object-stat b{color:#eef2e9}.upgrade{width:100%;padding:10px;border-radius:8px;background:#9fc68a;color:#1c2a20;font-weight:850;font-size:10px;margin-top:7px}.upgrade:disabled{opacity:.35}.close-object{float:right;background:#344039;color:#d4ddd2;border-radius:7px;width:24px;height:24px}
+.object-kicker{font-size:9px;letter-spacing:.15em;color:#9dad9e;text-transform:uppercase}.object-name{font-size:17px;font-weight:820;margin-top:6px}.object-desc{color:#a6b3a6;font-size:10px;line-height:1.55;margin:9px 0}.object-stat{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #3b4940;font-size:10px;color:#9eac9f}.object-stat b{color:#eef2e9}.upgrade{width:100%;padding:10px;border-radius:8px;background:#9fc68a;color:#1c2a20;font-weight:850;font-size:10px;margin-top:7px}.upgrade:disabled{opacity:.35}.demolish{width:100%;padding:9px;border-radius:8px;background:#57342f;color:#f2c5bd;font-size:10px;font-weight:800;margin-top:7px}.demolish:hover{background:#75443c}.close-object{float:right;background:#344039;color:#d4ddd2;border-radius:7px;width:24px;height:24px}
 .toast{position:absolute;left:50%;top:19%;transform:translate(-50%,-8px);padding:10px 15px;border-radius:10px;background:#1b2720f2;border:1px solid #50624f;color:#e7eee1;font-size:10px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;white-space:nowrap}.toast.show{opacity:1;transform:translate(-50%,0)}
 #pauseLayer{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:#09110dbb;backdrop-filter:blur(9px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}#pauseLayer.show{opacity:1;visibility:visible}.pause-card{width:min(360px,calc(100% - 34px));padding:24px;border:1px solid #526456;border-radius:17px;background:#1b2520;box-shadow:0 20px 70px #0006}.pause-card h2{margin:0 0 8px;font-size:22px}.pause-card p{color:#a4b1a5;font-size:11px;line-height:1.6;margin:0 0 18px}.pause-actions{display:flex;gap:8px}.pause-actions button{flex:1;padding:11px;border-radius:9px;font-size:10px;font-weight:800;background:#9fc68a;color:#1c2a20}.pause-actions button:last-child{background:#35433a;color:#e1e9dc}
 @media(max-width:850px){.build-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.build-dock{max-height:42vh;overflow-y:auto}.build-item{padding:7px}.build-copy b{font-size:9px}}
@@ -103,6 +103,7 @@
    <button class="category" data-category="commercial">Коммерция</button>
    <button class="category" data-category="industry">Промышленность</button>
    <button class="category" data-category="public">Общественные</button>
+   <button class="category" data-category="infrastructure">Инфраструктура</button>
   </div>
   <div class="build-grid" id="buildGrid"></div>
  </section>
@@ -117,7 +118,7 @@
  <aside id="objectPanel">
   <button class="close-object" id="closeObject">×</button><div class="object-kicker">Объект города</div><div class="object-name" id="objectName">Здание</div><p class="object-desc" id="objectDesc"></p>
   <div class="object-stat"><span>Доход / мин</span><b id="objectIncome">₽ 0</b></div><div class="object-stat"><span>Уровень</span><b id="objectLevel">1</b></div>
-  <button class="upgrade" id="upgrade">Улучшить</button>
+  <button class="upgrade" id="upgrade">Улучшить</button><button class="demolish" id="demolish">Снести · возврат 40%</button>
  </aside>
  <div class="toast" id="toast"></div>
 </div>
@@ -149,9 +150,10 @@ const TYPES={
  park:{name:'Городской парк',category:'public',size:[2,2],cost:3200,income:-24,pop:0,color:0x64865b,height:.22,style:'park',desc:'Зелёная зона отдыха. Улучшает качество городской среды.',icon:'park'},
  school:{name:'Школа',category:'public',size:[2,2],cost:8200,income:-55,pop:0,color:0xb4a27c,height:1.55,style:'public',desc:'Образовательное учреждение для растущего населения.',icon:'school'},
  clinic:{name:'Поликлиника',category:'public',size:[2,1],cost:7600,income:-48,pop:0,color:0x9faaa0,height:1.55,style:'public',desc:'Медицинская помощь жителям городских кварталов.',icon:'clinic'},
- police:{name:'Участок полиции',category:'public',size:[1,1],cost:5400,income:-32,pop:0,color:0x788b9b,height:1.2,style:'public',desc:'Общественная безопасность и порядок на улицах.',icon:'police'}
+ police:{name:'Участок полиции',category:'public',size:[1,1],cost:5400,income:-32,pop:0,color:0x788b9b,height:1.2,style:'police',desc:'Общественная безопасность. После строительства на улицы выходит патруль.',icon:'police'},
+ parking:{name:'Парковка',category:'infrastructure',size:[2,2],cost:3600,income:95,pop:0,color:0x555f5d,height:.2,style:'parking',desc:'Действующая открытая парковка с размеченными местами. Повышает доступность района и приносит доход.',icon:'parking'}
 };
-const CATEGORY_NAMES={residential:'Жильё',commercial:'Коммерция',industry:'Промышленность',public:'Общественные'};
+const CATEGORY_NAMES={residential:'Жильё',commercial:'Коммерция',industry:'Промышленность',public:'Общественные',infrastructure:'Инфраструктура'};
 const ICONS={
  house:'<path d="M3 11 12 4l9 7M5 10v10h14V10M9 20v-6h6v6"/>',
  row:'<path d="M3 20V9l4-3 4 3v11M13 20V8l4-3 4 3v12M6 12h2M15 12h2M6 15h2M15 15h2"/>',
@@ -168,68 +170,59 @@ const ICONS={
  park:'<path d="M12 3 8 9h3l-5 6h5v6h2v-6h5l-5-6h3l-4-6Z"/>',
  school:'<path d="M3 10 12 4l9 6v11H3V10ZM8 21v-7h8v7M8 11h2m4 0h2"/>',
  clinic:'<path d="M4 5h16v16H4zM12 8v10m-5-5h10"/>',
- police:'<path d="M12 3 20 6v6c0 5-4 8-8 10-4-2-8-5-8-10V6l8-3ZM12 8v8m-4-4h8"/>'
+ police:'<path d="M12 3 20 6v6c0 5-4 8-8 10-4-2-8-5-8-10V6l8-3ZM12 8v8m-4-4h8"/>',
+ parking:'<path d="M5 21V3h8a6 6 0 0 1 0 12H5M5 15h8"/>',
+ road:'<path d="M8 3 5 21M16 3l3 18M12 6v3m0 3v3m0 3v1"/>'
+'
 };
 function iconSvg(type){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(ICONS[type]||ICONS.house)+'</svg>';}
 let money=18000,buildings=[],selectedType=null,candidate=null,selectedBuilding=null,category='residential',buildMode=false,gameRunning=false;
 let lastTick=performance.now(),lastFrame=performance.now(),lastSave=performance.now(),toastTimer=null,ghost=null,hoverOverlay=null,ghostCell=null;
 let cameraAzimuth=Math.PI/4,cameraZoom=1.15,targetX=0,targetZ=0,goalTargetX=0,goalTargetZ=0;
-const occupied=new Map(),vehicles=[],pedestrians=[],activePointers=new Map();
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x84958a);scene.fog=new THREE.Fog(0x84958a,75,145);
+const occupied=new Map(),roads=new Map(),roadObjects=new Map(),vehicles=[],pedestrians=[],activePointers=new Map();
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x566e60);scene.fog=new THREE.Fog(0x566e60,90,175);
 const camera=new THREE.OrthographicCamera(-24,24,18,-18,.1,180);
 camera.position.set(44,55,44);camera.lookAt(0,0,0);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;$('world').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xc9d8d1,0x39463d,1.15));
-const sun=new THREE.DirectionalLight(0xffe3bd,2.0);sun.position.set(-32,48,22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-60;sun.shadow.camera.right=60;sun.shadow.camera.top=60;sun.shadow.camera.bottom=-60;sun.shadow.bias=-.00025;scene.add(sun);
-const mats={ground:new THREE.MeshStandardMaterial({color:0x667d60,roughness:1}),road:new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),window:new THREE.MeshStandardMaterial({color:0x334f59,roughness:.26,metalness:.18}),metal:new THREE.MeshStandardMaterial({color:0x56605a,roughness:.7}),white:new THREE.MeshStandardMaterial({color:0xe1d7bd,roughness:.9})};
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.35;$('world').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xd9e8d4,0x29372d,1.25));
+const sun=new THREE.DirectionalLight(0xffe1b5,2.65);sun.position.set(-32,48,22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-60;sun.shadow.camera.right=60;sun.shadow.camera.top=60;sun.shadow.camera.bottom=-60;sun.shadow.bias=-.00025;scene.add(sun);
+const mats={ground:new THREE.MeshStandardMaterial({color:0x456b49,roughness:1}),road:new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),window:new THREE.MeshStandardMaterial({color:0x1d3945,roughness:.2,metalness:.28}),metal:new THREE.MeshStandardMaterial({color:0x3e4943,roughness:.55}),white:new THREE.MeshStandardMaterial({color:0xe5e0cc,roughness:.9})};
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,260),mats.ground);ground.rotation.x=-Math.PI/2;ground.position.y=-.55;ground.receiveShadow=true;scene.add(ground);
 const cityBase=new THREE.Mesh(new THREE.BoxGeometry(COUNT*TILE+.4,.5,COUNT*TILE+.4),new THREE.MeshStandardMaterial({color:0x5b6258,roughness:1}));cityBase.position.y=-.3;cityBase.receiveShadow=true;cityBase.castShadow=true;scene.add(cityBase);
 const cellGeometry=new THREE.BoxGeometry(TILE+.012,.1,TILE+.012);
 const cellMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
 const cellInstances=new THREE.InstancedMesh(cellGeometry,cellMaterial,COUNT*COUNT);cellInstances.receiveShadow=true;cellInstances.castShadow=false;scene.add(cellInstances);
 const dummy=new THREE.Object3D(),cellData=[];
-function isRoadIndex(i){const r=i%BLOCK;return r===0||r===1;}
-function isSidewalkIndex(i){const r=i%BLOCK;return r===2||r===8;}
-function isLot(x,z){return !isRoadIndex(x)&&!isRoadIndex(z)&&!isSidewalkIndex(x)&&!isSidewalkIndex(z);}
+const ROAD_COST=180;
+function roadKey(x,z){return x+','+z;}
+function isRoadIndex(i){return false;}
+function isSidewalkIndex(i){return false;}
+function isLot(x,z){return x>=0&&z>=0&&x<COUNT&&z<COUNT&&!roads.has(roadKey(x,z));}
 function cellPosition(x,z){return{x:(x-HALF)*TILE,z:(z-HALF)*TILE};}
 function createCitySurface(){
  let index=0;
  for(let z=0;z<COUNT;z++)for(let x=0;x<COUNT;x++){
-  const p=cellPosition(x,z),road=isRoadIndex(x)||isRoadIndex(z),side=!road&&(isSidewalkIndex(x)||isSidewalkIndex(z));
+  const p=cellPosition(x,z);
   dummy.position.set(p.x,.07,p.z);dummy.rotation.set(0,0,0);dummy.updateMatrix();cellInstances.setMatrixAt(index,dummy.matrix);
-  const c=road?0x41494a:side?0x8b8b7e:(isLot(x,z)?((x+z)%2?0x7e896d:0x778368):0x778368);
-  cellInstances.setColorAt(index,new THREE.Color(c));cellData.push({x,z,road,side,lot:isLot(x,z)});index++;
+  const c=((x*7+z*13)%5===0)?0x6f865f:((x+z)%2?0x718660:0x7a9067);
+  cellInstances.setColorAt(index,new THREE.Color(c));cellData.push({x,z,road:false,side:false,lot:true});index++;
  }
  cellInstances.instanceMatrix.needsUpdate=true;if(cellInstances.instanceColor)cellInstances.instanceColor.needsUpdate=true;
 }
 createCitySurface();
-function addRoadMarkings(){
- const paint=new THREE.MeshStandardMaterial({color:0xc9c5ad,roughness:1});
- const dashGeo=new THREE.BoxGeometry(1.25,.018,.065);
- for(let line=0;line<COUNT;line+=BLOCK){
-  const center=(line+.5-HALF)*TILE;
-  for(let offset=-28;offset<=28;offset+=3.8){
-   if(Math.abs(offset-center)<2.1)continue;
-   const h=new THREE.Mesh(dashGeo,paint);h.position.set(offset,.128,center);scene.add(h);
-   const v=new THREE.Mesh(dashGeo,paint);v.rotation.y=Math.PI/2;v.position.set(center,.128,offset);scene.add(v);
-  }
-  for(let k=0;k<2;k++){
-   const row=line+k,coord=(row-HALF)*TILE;
-   const stripeH=new THREE.Mesh(new THREE.BoxGeometry(COUNT*TILE,.012,.035),paint);stripeH.position.set(0,.126,coord);scene.add(stripeH);
-   const stripeV=new THREE.Mesh(new THREE.BoxGeometry(.035,.012,COUNT*TILE),paint);stripeV.position.set(coord,.126,0);scene.add(stripeV);
-  }
- }
-}
-addRoadMarkings();
+const roadPreviewGroup=new THREE.Group();scene.add(roadPreviewGroup);
+function clearRoadPreview(){while(roadPreviewGroup.children.length){const o=roadPreviewGroup.children.pop();roadPreviewGroup.remove(o);if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();}}
+function roadNeighbours(x,z){return[{x:x-1,z},{x:x+1,z},{x,z:z-1},{x,z:z+1}].filter(p=>roads.has(roadKey(p.x,p.z)));}
+
 function box(g,w,h,d,x,y,z,mat,cast=true){
  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;g.add(m);return m;
 }
 function makeTree(parent,x,y,z,s=1){
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.055*s,.09*s,.48*s,7),new THREE.MeshStandardMaterial({color:0x72583e,roughness:1}));trunk.position.set(x,y+.24*s,z);trunk.castShadow=true;parent.add(trunk);
- const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.34*s,1),new THREE.MeshStandardMaterial({color:0x496b47,roughness:1}));crown.position.set(x,y+.63*s,z);crown.castShadow=true;parent.add(crown);
+ const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.34*s,1),new THREE.MeshStandardMaterial({color:0x315e38,roughness:1}));crown.position.set(x,y+.63*s,z);crown.castShadow=true;parent.add(crown);
 }
 function makeBuilding(type,level=1,ghostMode=false){
  const t=TYPES[type],w=t.size[0]*TILE-.16,d=t.size[1]*TILE-.16,h=t.height*(1+(level-1)*.12),g=new THREE.Group();
