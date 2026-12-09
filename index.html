@@ -297,7 +297,7 @@ function makeRoadSurface(x,z){
   const base=new THREE.Mesh(new THREE.CylinderGeometry(.115,.145,.12,12),poleMat);base.position.set(horizontal?0:side,.27,horizontal?side:0);g.add(base);
   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.035,.065,1.65,10),poleMat);pole.position.set(horizontal?0:side,1.12,horizontal?side:0);pole.castShadow=true;g.add(pole);
   const collar=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.075,10),trimMat);collar.position.set(horizontal?0:side,1.78,horizontal?side:0);g.add(collar);
-  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.43,8),poleMat);arm.rotation.z=horizontal?Math.PI/2:0;arm.rotation.x=horizontal?0:Math.PI/2;arm.position.set(horizontal?0:side*.58,1.83,horizontal?side*.58:0);g.add(arm);
+  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.43,8),poleMat);arm.rotation.z=horizontal?0:Math.PI/2;arm.rotation.x=horizontal?Math.PI/2:0;arm.position.set(horizontal?0:side*.58,1.83,horizontal?side*.58:0);g.add(arm);
   const head=new THREE.Group();head.position.set(horizontal?0:side*.30,1.82,horizontal?side*.30:0);
   const housing=new THREE.Mesh(new THREE.BoxGeometry(.30,.075,.19),lampMat);head.add(housing);
   const lens=new THREE.Mesh(new THREE.BoxGeometry(.23,.018,.14),glowMat);lens.position.y=-.045;head.add(lens);g.add(head);
@@ -828,7 +828,7 @@ function updateDayNight(now){
  sun.color.set(0xffe1a3).lerp(new THREE.Color(0x657fc5),night);
  scene.background.copy(nightColor).lerp(dayColor,Math.pow(daylight,.72));
  scene.fog.color.copy(nightFog).lerp(dayFog,Math.pow(daylight,.72));
- scene.fog.near=night?75:260;scene.fog.far=night?210:430;
+ scene.fog.near=75+185*daylight;scene.fog.far=210+220*daylight;
  for(const item of streetLights){item.light.intensity=night*1.45;item.bulb.material.emissiveIntensity=.06+night*2.8;}
  if(Math.floor(now/500)!==Math.floor((now-16)/500)){
   scene.traverse(o=>{if(!o.isMesh||!o.material)return;if(o.material.name==='cityWindow')o.material.emissiveIntensity=.015+night*2.4;});
