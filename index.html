@@ -56,6 +56,17 @@
  .candidate-name,.object-name{font-size:15px}.candidate-desc,.object-desc{font-size:9px;margin:6px 0 8px}.candidate-data,.object-stat{padding:6px 0}
  .toast{top:64px;font-size:9px}
 }
+/* Saturated, vivid visual theme */
+:root{--bg:#16251b;--panel:#17291feF;--panel2:#23412b;--line:#49694b;--ink:#f7ffe9;--muted:#c0d0b4;--green:#a6e66f;--green2:#398c45;--amber:#ffd16b;--red:#ff7d67}
+#gameUI{color:#f7ffe9}.topbar{background:linear-gradient(110deg,rgba(18,39,26,.94),rgba(29,57,37,.88));border-color:#6d9465;box-shadow:0 12px 36px #071b0d66;backdrop-filter:blur(16px)}
+.metric strong{color:#f3ffdc}.metric.income strong{color:#a7f078}.brand-mark-small{background:linear-gradient(145deg,#65b85a,#235a35);border-color:#a1db77}
+.build-dock{background:linear-gradient(145deg,rgba(20,43,27,.97),rgba(30,58,35,.96));border-color:#658b5a;box-shadow:0 16px 42px #071b0d70}.category.active,.build-item.active{background:#386b3b;border-color:#a2d96c;color:#f5ffe5}.build-item{background:#29462e;border-color:#4f7048}.build-item:hover{background:#345c39}.build-icon{background:#3c6940;color:#d9ffad}.build-copy small em{color:#b4ed83}
+#candidatePanel,#objectPanel,.pause-card{background:linear-gradient(145deg,#193421f7,#27452df7);border-color:#83a76b;box-shadow:0 20px 60px #06160b88}.confirm,.upgrade{background:linear-gradient(110deg,#a9ed6c,#d2f17e);color:#18351d}.cancel{background:#3b5b40;color:#efffdf}.demolish{background:#733d35;color:#ffe9df}
+.mode-text{color:#efffd9;text-shadow:0 2px 8px #18351d;top:82px}.zoom-button{background:#1d3b27eF;border-color:#82ad6a;color:#efffd5;box-shadow:0 5px 16px #0a1c0c88}
+.mode-controls{position:fixed;z-index:5;top:111px;left:50%;transform:translateX(-50%);display:flex;gap:7px;pointer-events:auto}.mode-control{padding:9px 14px;border:1px solid #8caf72;border-radius:9px;background:#1a3b25eF;color:#f0ffdf;font-size:11px;font-weight:750;box-shadow:0 6px 20px #0a1c0c66;backdrop-filter:blur(10px)}.mode-control.active{background:#a9df70;color:#1c3920;border-color:#d6f69a}.mode-control[hidden]{display:none}
+.day-clock{align-self:center;min-width:55px;padding:7px 9px;border:1px solid #76986b;border-radius:8px;background:#213e2a;color:#ffe6a5;font-variant-numeric:tabular-nums;font-weight:800;font-size:12px;text-align:center}.tool-button.muted{opacity:.55}.tool-button{background:#31543a;border:1px solid #678a5e}.tool-button svg{stroke:#eaffd8}
+#menu{background:linear-gradient(90deg,rgba(9,28,17,.94),rgba(11,37,19,.78) 42%,rgba(15,48,23,.12)),linear-gradient(0deg,rgba(8,24,14,.4),transparent 48%)}.menu-title span{color:#b7ef79}.menu-eyebrow{color:#b8e889}.menu-button.primary{background:linear-gradient(110deg,#a5e36b,#d2f17e)}
+@media(max-width:700px){.mode-controls{top:73px;left:auto;right:12px;transform:none}.mode-control{padding:8px 10px;font-size:10px}.mode-text{top:70px;left:12px;right:auto;max-width:48%;font-size:8px}.day-clock{min-width:43px;padding:6px 5px;font-size:10px}.top-actions{gap:5px}}
 </style>
 </head>
 <body>
@@ -90,11 +101,14 @@
    <div class="metric population"><small>Население</small><strong id="population">0</strong></div>
   </div>
   <div class="top-actions">
+   <div class="day-clock" id="dayClock">12:00</div>
+   <button class="tool-button" id="soundButton" title="Звук включён" aria-label="Переключить звук"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6a9 9 0 0 1 0 12"/></svg></button>
    <button class="tool-button" id="saveButton" title="Сохранить"><svg viewBox="0 0 24 24"><path d="M5 4h12l3 3v13H4V4h1Z"/><path d="M8 4v6h8V4M8 20v-6h8v6"/></svg></button>
    <button class="tool-button" id="pauseButton" title="Меню"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </div>
  </header>
- <div class="mode-text" id="modeText">ГОРОДСКАЯ ПЛАНИРОВКА · ВЫБЕРИ ЗДАНИЕ</div>
+ <div class="mode-text" id="modeText">РЕЖИМ ОБЗОРА · ПЕРЕМЕЩАЙСЯ ПО ГОРОДУ</div>
+ <div class="mode-controls"><button id="moveMode" class="mode-control active">Обзор карты</button><button id="rotateBuild" class="mode-control" hidden>Повернуть здание <b>↻</b></button></div>
  <div class="zoom-controls"><button class="zoom-button" id="zoomIn">+</button><button class="zoom-button" id="zoomOut">−</button></div>
  <section class="build-dock">
   <div class="dock-head"><span class="dock-title">Городское строительство</span><span class="dock-hint" id="dockHint">Выбери категорию и здание</span></div>
@@ -133,7 +147,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const moneyText=n=>'₽ '+Math.floor(n).toLocaleString('ru-RU');
-const TILE=1.62,COUNT=45,HALF=(COUNT-1)/2,BLOCK=9;
+const TILE=1.62,COUNT=75,HALF=(COUNT-1)/2,BLOCK=9;
 const TYPES={
  house:{name:'Частный дом',category:'residential',size:[1,1],cost:1200,income:18,pop:8,color:0xb38b68,height:.85,style:'house',desc:'Небольшой частный дом. Даёт городу первых жителей и налоговые поступления.',icon:'house'},
  townhouse:{name:'Таунхаус',category:'residential',size:[1,2],cost:2600,income:42,pop:22,color:0xb58d70,height:1.25,style:'row',desc:'Компактное жильё для нескольких семей.',icon:'row'},
@@ -179,38 +193,32 @@ let money=18000,buildings=[],selectedType=null,candidate=null,selectedBuilding=n
 let lastTick=performance.now(),lastFrame=performance.now(),lastSave=performance.now(),toastTimer=null,ghost=null,hoverOverlay=null,ghostCell=null;
 let cameraAzimuth=Math.PI/4,cameraZoom=1.15,targetX=0,targetZ=0,goalTargetX=0,goalTargetZ=0;
 const occupied=new Map(),roads=new Map(),roadObjects=new Map(),vehicles=[],pedestrians=[],activePointers=new Map();
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x526b58);scene.fog=new THREE.Fog(0x526b58,115,210);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x82c9f0);scene.fog=new THREE.Fog(0x82c9f0,260,430);
 const camera=new THREE.OrthographicCamera(-24,24,18,-18,.1,180);
 camera.position.set(44,55,44);camera.lookAt(0,0,0);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.35;$('world').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xd9e8d4,0x29372d,1.25));
-const sun=new THREE.DirectionalLight(0xffe1b5,2.65);sun.position.set(-32,48,22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-60;sun.shadow.camera.right=60;sun.shadow.camera.top=60;sun.shadow.camera.bottom=-60;sun.shadow.bias=-.00025;scene.add(sun);
+const hemi=new THREE.HemisphereLight(0xdff4ff,0x536343,1.55);scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff0ce,2.9);sun.position.set(-32,48,22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-85;sun.shadow.camera.right=85;sun.shadow.camera.top=85;sun.shadow.camera.bottom=-85;sun.shadow.bias=-.00025;scene.add(sun);
+const streetLights=[],dayColor=new THREE.Color(0x82c9f0),nightColor=new THREE.Color(0x101b35),dayFog=new THREE.Color(0x82c9f0),nightFog=new THREE.Color(0x17243a);
+let dayClockText='12:00',soundEnabled=true,audioContext=null;
 const mats={ground:new THREE.MeshStandardMaterial({color:0x456b49,roughness:1}),road:new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),window:new THREE.MeshStandardMaterial({color:0x1d3945,roughness:.2,metalness:.28}),metal:new THREE.MeshStandardMaterial({color:0x3e4943,roughness:.55}),white:new THREE.MeshStandardMaterial({color:0xe5e0cc,roughness:.9})};
-function terrainHeightAt(x,z){
- const broad=Math.sin(x*.055+Math.sin(z*.036)*1.6)*.58+Math.cos(z*.061-x*.022)*.48;
- const ridge=Math.sin((x+z)*.031)*.34+Math.cos((x-z)*.047)*.22;
- const detail=Math.sin(x*.19+z*.13)*.045+Math.cos(z*.17-x*.11)*.035;
- const edge=Math.max(0,Math.min(1,(Math.max(Math.abs(x),Math.abs(z))-18)/48));
- return broad*.38+ridge*.34+detail+edge*edge*.48*(Math.sin(x*.08)*.55+Math.cos(z*.073)*.45);
-}
+function terrainHeightAt(x,z){return 0;}
 function createTerrain(){
- const geo=new THREE.PlaneGeometry(150,150,144,144),pos=geo.attributes.position;
- const colors=[],grassA=new THREE.Color(0x365b35),grassB=new THREE.Color(0x54783b),dry=new THREE.Color(0x766b4c),rock=new THREE.Color(0x66675b);
+ const geo=new THREE.PlaneGeometry(420,420,100,100),pos=geo.attributes.position,colors=[];
+ const grassA=new THREE.Color(0x369b3e),grassB=new THREE.Color(0x63bd48),grassC=new THREE.Color(0x8bcf55),earth=new THREE.Color(0x8d9950);
  for(let i=0;i<pos.count;i++){
-  const x=pos.getX(i),z=-pos.getY(i),h=terrainHeightAt(x,z);
-  pos.setZ(i,h-.14);
-  const patch=(Math.sin(x*.31+Math.cos(z*.12))*Math.cos(z*.27-x*.08)+1)*.5;
-  let col=grassA.clone().lerp(grassB,Math.max(0,Math.min(1,.35+patch*.65-h*.08)));
-  if(patch<.17)col.lerp(dry,.55);
-  if(h>1.0)col.lerp(rock,Math.min(.62,(h-1)*.42));
+  const x=pos.getX(i),z=-pos.getY(i),patch=(Math.sin(x*.075+Math.cos(z*.04))*Math.cos(z*.09-x*.035)+1)*.5;
+  let col=grassA.clone().lerp(grassB,patch*.78);
+  if(patch>.83)col.lerp(grassC,.42);
+  if(patch<.12)col.lerp(earth,.26);
   colors.push(col.r,col.g,col.b);
  }
  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
  const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
- const mesh=new THREE.Mesh(geo,mat);mesh.rotation.x=-Math.PI/2;mesh.position.y=0;mesh.receiveShadow=true;scene.add(mesh);
+ const mesh=new THREE.Mesh(geo,mat);mesh.rotation.x=-Math.PI/2;mesh.position.y=-.08;mesh.receiveShadow=true;scene.add(mesh);
 }
 createTerrain();
 const cellGeometry=new THREE.BoxGeometry(TILE+.012,.1,TILE+.012);
@@ -228,7 +236,7 @@ function createCitySurface(){
  for(let z=0;z<COUNT;z++)for(let x=0;x<COUNT;x++){
   const p=cellPosition(x,z);
   dummy.position.set(p.x,terrainHeightAt(p.x,p.z)+.045,p.z);dummy.rotation.set(0,0,0);dummy.updateMatrix();cellInstances.setMatrixAt(index,dummy.matrix);
-  const c=((x*7+z*13)%5===0)?0x4f7040:((x+z)%2?0x526f3f:0x5d7845);
+  const c=((x*7+z*13)%5===0)?0x4b9b42:((x+z)%2?0x56a848:0x64b84b);
   cellInstances.setColorAt(index,new THREE.Color(c));cellData.push({x,z,road:false,side:false,lot:true});index++;
  }
  cellInstances.instanceMatrix.needsUpdate=true;if(cellInstances.instanceColor)cellInstances.instanceColor.needsUpdate=true;
@@ -245,9 +253,9 @@ function makeRoadSurface(x,z){
  const p=cellPosition(x,z),g=new THREE.Group();g.position.set(p.x,terrainHeightAt(p.x,p.z),p.z);
  const west=roads.has(roadKey(x-1,z)),east=roads.has(roadKey(x+1,z)),north=roads.has(roadKey(x,z-1)),south=roads.has(roadKey(x,z+1));
  const horizontal=west||east,vertical=north||south,connections=[west,east,north,south].filter(Boolean).length;
- const asphalt=new THREE.MeshStandardMaterial({color:0x30383a,roughness:.96});
- const sidewalk=new THREE.MeshStandardMaterial({color:0x85877d,roughness:1});
- const curb=new THREE.MeshStandardMaterial({color:0xc2bda9,roughness:1});
+ const asphalt=new THREE.MeshStandardMaterial({color:0x39454d,roughness:.92});
+ const sidewalk=new THREE.MeshStandardMaterial({color:0xb8b8a7,roughness:.95});
+ const curb=new THREE.MeshStandardMaterial({color:0xe1d7b8,roughness:.9});
  const white=new THREE.MeshStandardMaterial({color:0xe6e1d2,roughness:.85});
  const yellow=new THREE.MeshStandardMaterial({color:0xe0bd55,roughness:.9});
  box(g,TILE,.1,TILE,0,.13,0,asphalt);
@@ -279,6 +287,13 @@ function makeRoadSurface(x,z){
  }else{
   box(g,.045,.018,.045,0,.195,0,yellow,false);
  }
+ if((x*5+z*3)%7===0&&(horizontal||vertical)){
+  const side=horizontal?-.78:.78,lampMat=new THREE.MeshStandardMaterial({color:0x35434a,metalness:.55,roughness:.4}),glowMat=new THREE.MeshStandardMaterial({color:0xffd27b,emissive:0xffa52f,emissiveIntensity:.2});
+  box(g,.045,1.08,.045,side,.72,0,lampMat,false);
+  box(g,.22,.07,.16,side,1.28,0,lampMat,false);
+  const bulb=box(g,.13,.055,.12,side,1.23,0,glowMat,false);
+  const light=new THREE.PointLight(0xffbd63,0,5,2);light.position.set(side,1.22,0);g.add(light);streetLights.push({light,bulb});
+ }
  g.userData={x,z};return g;
 }
 function disposeTree(root){
@@ -295,13 +310,13 @@ function addRoadCell(x,z){
 }
 function makeTree(parent,x,y,z,s=1){
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.055*s,.09*s,.48*s,7),new THREE.MeshStandardMaterial({color:0x72583e,roughness:1}));trunk.position.set(x,y+.24*s,z);trunk.castShadow=true;parent.add(trunk);
- const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.34*s,1),new THREE.MeshStandardMaterial({color:0x315e38,roughness:1}));crown.position.set(x,y+.63*s,z);crown.castShadow=true;parent.add(crown);
+ const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.34*s,1),new THREE.MeshStandardMaterial({color:0x2f963d,roughness:1}));crown.position.set(x,y+.63*s,z);crown.castShadow=true;parent.add(crown);
 }
 function scatterTerrainTrees(){
  let seed=8127;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
  const decor=new THREE.Group();
- for(let i=0;i<90;i++){
-  const angle=rand()*Math.PI*2,r=42+rand()*29,x=Math.cos(angle)*r,z=Math.sin(angle)*r;
+ for(let i=0;i<150;i++){
+  const angle=rand()*Math.PI*2,r=82+rand()*68,x=Math.cos(angle)*r,z=Math.sin(angle)*r;
   const scale=.75+rand()*.85,tree=new THREE.Group();makeTree(tree,0,0,0,scale);
   tree.position.set(x,terrainHeightAt(x,z)-.06,z);tree.rotation.y=rand()*Math.PI*2;decor.add(tree);
  }
@@ -313,6 +328,7 @@ function makeBuilding(type,level=1,ghostMode=false){
  const op=ghostMode?.43:1;
  const M=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough,transparent:ghostMode,opacity:op,depthWrite:!ghostMode});
  const bodyMat=M(t.color),roofMat=M(t.style==='house'?0x65594d:0x4d5650),windowMat=M(0x35535b,.25),trim=M(0xd0c7b1);
+ windowMat.name='cityWindow';windowMat.emissive.setHex(0xffb65c);windowMat.emissiveIntensity=ghostMode?0:.08;
  box(g,w,.12,d,0,.08,0,M(0x545e54));
  if(t.style==='parking'){
   box(g,w-.1,.11,d-.1,0,.17,0,M(0x343e3e));
@@ -496,7 +512,7 @@ function createBuilding(b,animate=true){
 }
 const animations=[],voxelDebris=[];
 function buildConfirmed(){
- if(!candidate)return;
+ if(!candidate)return;playSound(candidate.kind==='road'?'road':'build');
  if(candidate.kind==='road'){
   const check=roadPathCheck(candidate.path);if(!check.valid){updateCandidatePanel();return;}
   money-=check.cost;
@@ -528,7 +544,7 @@ function renderBuildGrid(cat){
  });
 }
 function selectRoadTool(){
- selectedType=null;roadMode=true;buildMode=true;rotated=false;selectedBuilding=null;hideCandidate();
+ selectedType=null;roadMode=true;buildMode=true;rotated=false;selectedBuilding=null;hideCandidate();$('rotateBuild').hidden=true;$('moveMode').classList.remove('active');
  $('objectPanel').classList.remove('show');if(ghost)ghost.visible=false;
  document.querySelectorAll('.build-item').forEach(el=>el.classList.toggle('active',el.classList.contains('road-tool')));
  $('modeText').textContent='ПРОКЛАДКА УЛИЦ · УКАЖИ НАЧАЛО И КОНЕЦ МАРШРУТА';
@@ -536,13 +552,27 @@ function selectRoadTool(){
  showToast('Выбери начало будущей улицы');
 }
 function selectBuildingType(type){
- selectedType=type;roadMode=false;rotated=false;selectedBuilding=null;hideCandidate();$('objectPanel').classList.remove('show');createGhost();
+ selectedType=type;roadMode=false;rotated=false;selectedBuilding=null;hideCandidate();$('objectPanel').classList.remove('show');createGhost();$('rotateBuild').hidden=false;$('moveMode').classList.remove('active');
  document.querySelectorAll('.build-item').forEach(el=>el.classList.toggle('active',el.dataset.type===type));
  buildMode=true;$('modeText').textContent='РЕЖИМ РАЗМЕЩЕНИЯ · ВЫБЕРИ КЛЕТКУ';
- $('dockHint').textContent='R — повернуть · клик — выбрать участок';
+ $('dockHint').textContent='R или кнопка ↻ — повернуть · клик — выбрать участок';
  showToast('Выбери клетку на карте');
 }
 document.querySelectorAll('.category').forEach(el=>el.addEventListener('click',()=>renderBuildGrid(el.dataset.category)));
+function enterMoveMode(){
+ selectedType=null;roadMode=false;buildMode=false;rotated=false;selectedBuilding=null;hideCandidate();
+ if(ghost)ghost.visible=false;$('objectPanel').classList.remove('show');$('rotateBuild').hidden=true;
+ document.querySelectorAll('.build-item').forEach(el=>el.classList.remove('active'));
+ $('modeText').textContent='РЕЖИМ ОБЗОРА · ПЕРЕМЕЩАЙСЯ ПО ГОРОДУ';
+ $('dockHint').textContent='Зажми и перетаскивай карту · колесо или щипок — масштаб';
+ $('moveMode').classList.add('active');showToast('Свободное перемещение по карте');
+}
+$('moveMode').addEventListener('click',enterMoveMode);
+function rotatePlacement(){
+ if(!selectedType)return;rotated=!rotated;playSound('rotate');createGhost();
+ if(candidate){showGhostAt(candidate.x,candidate.z);updateCandidatePanel();}
+}
+$('rotateBuild').addEventListener('click',rotatePlacement);
 function openObject(b){
  selectedBuilding=b;hideCandidate();buildMode=false;roadMode=false;selectedType=null;if(ghost)ghost.visible=false;
  $('objectPanel').classList.add('show');updateObjectPanel();
@@ -567,7 +597,7 @@ function spawnVoxelDemolition(b){
  }
 }
 $('demolish').addEventListener('click',()=>{
- const b=selectedBuilding;if(!b)return;
+ const b=selectedBuilding;if(!b)return;playSound('demolish');
  const t=TYPES[b.type],refund=Math.floor(t.cost*.4);
  spawnVoxelDemolition(b);
  for(const key of [...occupied.keys()])if(occupied.get(key)===b)occupied.delete(key);
@@ -752,6 +782,37 @@ function updateCamera(){
  targetX+=(goalTargetX-targetX)*.12;targetZ+=(goalTargetZ-targetZ)*.12;
  camera.zoom+=(camera.userData.zoomGoal-camera.zoom)*.1;camera.updateProjectionMatrix();camera.lookAt(targetX,0,targetZ);
 }
+function updateDayNight(now){
+ const cycle=((now/240000)*Math.PI*2+Math.PI/2)%(Math.PI*2),sunY=Math.sin(cycle),daylight=Math.max(0,sunY),night=1-daylight;
+ sun.position.set(Math.cos(cycle)*52,Math.max(-8,sunY*62),Math.sin(cycle)*42);
+ sun.intensity=.12+daylight*3.0;hemi.intensity=.38+daylight*1.18;
+ sun.color.setHSL(.11+night*.02,.48,.72+daylight*.22);
+ scene.background.copy(nightColor).lerp(dayColor,Math.max(.06,daylight));
+ scene.fog.color.copy(nightFog).lerp(dayFog,Math.max(.06,daylight));
+ scene.fog.near=260;scene.fog.far=430;
+ for(const item of streetLights){item.light.intensity=night*.95;item.bulb.material.emissiveIntensity=.12+night*2.2;}
+ if(Math.floor(now/500)!==Math.floor((now-16)/500)){
+  scene.traverse(o=>{if(o.isMesh&&o.material&&o.material.name==='cityWindow')o.material.emissiveIntensity=.06+night*2.0;});
+  const hours=Math.floor((now/10000)%24),minutes=Math.floor((now/10000*60)%60);
+  dayClockText=String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0');
+  const clock=$('dayClock');if(clock)clock.textContent=dayClockText;
+ }
+}
+function initAudio(){
+ if(!soundEnabled)return null;
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
+ if(!audioContext)audioContext=new AC();if(audioContext.state==='suspended')audioContext.resume();return audioContext;
+}
+function playSound(kind='tap'){
+ if(!soundEnabled)return;const ctx=initAudio();if(!ctx)return;
+ const presets={tap:[520,.045,'sine'],build:[220,.18,'triangle'],road:[330,.10,'triangle'],demolish:[95,.24,'sawtooth'],rotate:[680,.07,'sine']};
+ const [frequency,duration,wave]=presets[kind]||presets.tap,osc=ctx.createOscillator(),gain=ctx.createGain(),now=ctx.currentTime;
+ osc.type=wave;osc.frequency.setValueAtTime(frequency,now);
+ if(kind==='build')osc.frequency.exponentialRampToValueAtTime(660,now+duration);
+ if(kind==='demolish')osc.frequency.exponentialRampToValueAtTime(42,now+duration);
+ gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.075,now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+ osc.connect(gain);gain.connect(ctx.destination);osc.start(now);osc.stop(now+duration+.02);
+}
 camera.userData.zoomGoal=1.15;
 function setZoom(v){camera.userData.zoomGoal=Math.max(.55,Math.min(3.2,v));}
 $('zoomIn').addEventListener('click',()=>setZoom(camera.userData.zoomGoal*1.18));
@@ -789,7 +850,15 @@ function pointerMove(e){
  const dx=e.clientX-active.x,dy=e.clientY-active.y;
  if(activePointers.size===1&&active.dragging){
   if(Math.abs(e.clientX-active.startX)+Math.abs(e.clientY-active.startY)>4)active.moved=true;
-  if(active.moved){cameraAzimuth-=dx*.006;}
+  if(active.moved){
+   if(active.button===2)cameraAzimuth-=dx*.006;
+   else{
+    const scale=.052/Math.max(.55,camera.userData.zoomGoal),az=cameraAzimuth;
+    goalTargetX+=(-dx*Math.cos(az)+dy*Math.sin(az))*scale;
+    goalTargetZ+=(dx*Math.sin(az)+dy*Math.cos(az))*scale;
+    goalTargetX=Math.max(-48,Math.min(48,goalTargetX));goalTargetZ=Math.max(-48,Math.min(48,goalTargetZ));
+   }
+  }
  }
  if(activePointers.size===2){
   const a=Array.from(activePointers.values()),dist=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
@@ -831,7 +900,7 @@ canvas.addEventListener('pointercancel',e=>activePointers.delete(e.pointerId));
 canvas.addEventListener('wheel',e=>setZoom(camera.userData.zoomGoal*Math.exp(-e.deltaY*.001)),{passive:true});
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){hideCandidate();selectedType=null;roadMode=false;buildMode=false;if(ghost)ghost.visible=false;}
- if((e.key==='r'||e.key==='R')&&selectedType){rotated=!rotated;createGhost();if(candidate){showGhostAt(candidate.x,candidate.z);updateCandidatePanel();}}
+ if((e.key==='r'||e.key==='R')&&selectedType)rotatePlacement();
 });
 function saveGame(silent=false){
  const data={money,roads:[...roads.values()],buildings:buildings.map(b=>({type:b.type,x:b.x,z:b.z,level:b.level,rotated:!!b.rotated})),version:3,updated:Date.now()};
@@ -893,6 +962,12 @@ $('newCity').addEventListener('click',()=>startGame(false));
 $('continueCity').addEventListener('click',()=>startGame(true));
 function refreshContinue(){const has=!!localStorage.getItem('empireDistrictSave');$('continueCity').disabled=!has;$('continueCity').style.opacity=has?'1':'.45';}
 refreshContinue();
+$('soundButton').addEventListener('click',()=>{
+ soundEnabled=!soundEnabled;$('soundButton').classList.toggle('muted',!soundEnabled);
+ $('soundButton').title=soundEnabled?'Звук включён':'Звук выключен';
+ $('soundButton').innerHTML=soundEnabled?'<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6a9 9 0 0 1 0 12"/></svg>':'<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="m17 9 5 6m0-6-5 6"/></svg>';
+ if(soundEnabled){initAudio();playSound('tap');}
+});
 $('saveButton').addEventListener('click',()=>saveGame(false));
 $('pauseButton').addEventListener('click',()=>{$('pauseLayer').classList.add('show');saveGame(true);});
 $('resume').addEventListener('click',()=>$('pauseLayer').classList.remove('show'));
@@ -904,7 +979,7 @@ function loop(now){
   if(now-lastTick>=1000){money+=totalIncome()/60*((now-lastTick)/1000);lastTick=now;updateMetrics();}
   if(now-lastSave>30000)saveGame(true);
  }
- updateCamera();animateBuildings(now,dt);renderer.render(scene,camera);
+ updateCamera();updateDayNight(now);animateBuildings(now,dt);renderer.render(scene,camera);
 }
 resize();addEventListener('resize',resize);requestAnimationFrame(loop);
 })();
