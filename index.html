@@ -189,7 +189,7 @@ const ICONS={
  road:'<path d="M8 3 5 21M16 3l3 18M12 6v3m0 3v3m0 3v1"/>'
 };
 function iconSvg(type){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(ICONS[type]||ICONS.house)+'</svg>';}
-let money=18000,buildings=[],selectedType=null,candidate=null,selectedBuilding=null,category='residential',buildMode=false,roadMode=false,roadStart=null,gameRunning=false;
+let money=18000,buildings=[],selectedType=null,candidate=null,selectedBuilding=null,category='residential',buildMode=false,roadMode=false,roadStart=null,gameRunning=false,gameTimeMs=0;
 let lastTick=performance.now(),lastFrame=performance.now(),lastSave=performance.now(),toastTimer=null,ghost=null,hoverOverlay=null,ghostCell=null;
 let cameraAzimuth=Math.PI/4,cameraZoom=1.15,targetX=0,targetZ=0,goalTargetX=0,goalTargetZ=0;
 const occupied=new Map(),roads=new Map(),roadObjects=new Map(),vehicles=[],pedestrians=[],parkingArrivals=[],activePointers=new Map();
@@ -1039,7 +1039,7 @@ document.addEventListener('keydown',e=>{
  if((e.key==='r'||e.key==='R')&&selectedType)rotatePlacement();
 });
 function saveGame(silent=false){
- const data={money,roads:[...roads.values()],buildings:buildings.map(b=>({type:b.type,x:b.x,z:b.z,level:b.level,rotation:rotationOf(b)})),version:4,updated:Date.now()};
+ const data={money,gameTimeMs,roads:[...roads.values()],buildings:buildings.map(b=>({type:b.type,x:b.x,z:b.z,level:b.level,rotation:rotationOf(b)})),version:5,updated:Date.now()};
  localStorage.setItem('empireDistrictSave',JSON.stringify(data));lastSave=performance.now();if(!silent)showToast('Город сохранён');
 }
 function clearCity(){
@@ -1074,7 +1074,7 @@ function migrateLegacyRoads(items){
 function loadGame(){
  clearCity();const raw=localStorage.getItem('empireDistrictSave');if(!raw)return false;
  try{
-  const data=JSON.parse(raw);money=Number.isFinite(data.money)?data.money:18000;
+  const data=JSON.parse(raw);money=Number.isFinite(data.money)?data.money:18000;gameTimeMs=Number.isFinite(data.gameTimeMs)?Math.max(0,data.gameTimeMs):0;
   if(Array.isArray(data.roads)){
    for(const p of data.roads)if(Number.isInteger(p.x)&&Number.isInteger(p.z)&&p.x>=0&&p.z>=0&&p.x<COUNT&&p.z<COUNT)addRoadCell(p.x,p.z);
    rebuildRoadGraphics();
@@ -1089,7 +1089,7 @@ function loadGame(){
  }catch(e){console.warn('Save could not be loaded',e);return false;}
 }
 function startGame(continueSave){
- if(!continueSave){localStorage.removeItem('empireDistrictSave');clearCity();}
+ if(!continueSave){localStorage.removeItem('empireDistrictSave');clearCity();gameTimeMs=0;}
  else loadGame();
  gameRunning=true;lastTick=performance.now();lastSave=lastTick;$('menu').classList.add('hidden');$('gameUI').classList.add('active');$('pauseLayer').classList.remove('show');
  buildMode=false;roadMode=false;selectedType=null;hideCandidate();if(ghost)ghost.visible=false;
@@ -1109,7 +1109,7 @@ $('soundButton').addEventListener('click',()=>{
 $('saveButton').addEventListener('click',()=>saveGame(false));
 $('pauseButton').addEventListener('click',()=>{$('pauseLayer').classList.add('show');saveGame(true);});
 $('resume').addEventListener('click',()=>$('pauseLayer').classList.remove('show'));
-$('toMenu').addEventListener('click',()=>{$('pauseLayer').classList.remove('show');saveGame(true);$('gameUI').classList.remove('active');$('menu').classList.remove('hidden');refreshContinue();});
+$('toMenu').addEventListener('click',()=>{$('pauseLayer').classList.remove('show');saveGame(true);gameRunning=false;$('gameUI').classList.remove('active');$('menu').classList.remove('hidden');refreshContinue();});
 function loop(now){
  requestAnimationFrame(loop);const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
  updateTraffic(dt);updateParking(dt);
@@ -1117,7 +1117,8 @@ function loop(now){
   if(now-lastTick>=1000){money+=totalIncome()/60*((now-lastTick)/1000);lastTick=now;updateMetrics();}
   if(now-lastSave>30000)saveGame(true);
  }
- updateCamera();updateDayNight(now);animateBuildings(now,dt);renderer.render(scene,camera);
+ const paused=$('pauseLayer').classList.contains('show');if(gameRunning&&!paused)gameTimeMs+=dt*1000;
+ updateCamera();updateDayNight(gameTimeMs);animateBuildings(now,dt);renderer.render(scene,camera);
 }
 resize();addEventListener('resize',resize);requestAnimationFrame(loop);
 })();
