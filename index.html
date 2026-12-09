@@ -245,11 +245,12 @@ function makeRoadSurface(x,z){
   box(g,.035,.018,.48,0,.195,0,yellow,false);
   box(g,.025,.014,TILE*.92,-.405,.196,0,white,false);box(g,.025,.014,TILE*.92,.405,.196,0,white,false);
  }else if(horizontal&&vertical){
-  // Intersection: broken centre lines stop before the crossing and crosswalks are painted on each approach.
-  const stripe=new THREE.BoxGeometry(.48,.018,.035);
-  for(const s of [-1,1]){box(g,.34,.018,.035,s*.49,.196,0,yellow,false);box(g,.035,.018,.34,0,.196,s*.49,yellow,false);}
+  // Stop centre markings before the junction; paint crossings only where a street actually enters.
   const zebra=new THREE.MeshStandardMaterial({color:0xe5e2d5,roughness:1});
-  for(let i=0;i<4;i++){const o=-.24+i*.16;box(g,.055,.012,.2,o,.198,-.40,zebra,false);box(g,.055,.012,.2,o,.198,.40,zebra,false);box(g,.2,.012,.055,-.40,.198,o,zebra,false);box(g,.2,.012,.055,.40,.198,o,zebra,false);}
+  const paintCrossingX=x=>{for(let i=0;i<5;i++){const z=-.30+i*.15;box(g,.035,.012,.095,x,.198,z,zebra,false);}};
+  const paintCrossingZ=z=>{for(let i=0;i<5;i++){const x=-.30+i*.15;box(g,.095,.012,.035,x,.198,z,zebra,false);}};
+  if(west)paintCrossingX(-.48);if(east)paintCrossingX(.48);
+  if(north)paintCrossingZ(-.48);if(south)paintCrossingZ(.48);
  }else{
   box(g,.045,.018,.045,0,.195,0,yellow,false);
  }
