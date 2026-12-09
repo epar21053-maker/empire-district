@@ -459,6 +459,7 @@ function buildConfirmed(){
 $('confirmBuild').addEventListener('click',buildConfirmed);
 $('cancelBuild').addEventListener('click',()=>{hideCandidate();showToast('Размещение отменено');});
 function renderBuildGrid(cat){
+ if(cat!==category){selectedType=null;roadMode=false;buildMode=false;hideCandidate();if(ghost)ghost.visible=false;}
  category=cat;document.querySelectorAll('.category').forEach(el=>el.classList.toggle('active',el.dataset.category===cat));
  const grid=$('buildGrid');grid.innerHTML='';
  if(cat==='infrastructure'){
