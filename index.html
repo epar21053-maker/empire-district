@@ -606,6 +606,7 @@ $('demolish').addEventListener('click',()=>{
  spawnVoxelDemolition(b);
  for(const key of [...occupied.keys()])if(occupied.get(key)===b)occupied.delete(key);
  scene.remove(b.mesh);buildings=buildings.filter(item=>item!==b);money+=refund;
+ for(let i=parkingArrivals.length-1;i>=0;i--)if(parkingArrivals[i].lot===b){scene.remove(parkingArrivals[i].mesh);parkingArrivals.splice(i,1);}
  selectedBuilding=null;$('objectPanel').classList.remove('show');syncCityLife();updateMetrics();showToast('Здание снесено · возвращено '+moneyText(refund));
 });
 $('upgrade').addEventListener('click',()=>{
@@ -918,12 +919,12 @@ function migrateLegacyRoads(items){
  const reserved=new Set();
  for(const item of items||[]){
   const t=TYPES[item.type];if(!t)continue;
-  const w=item.rotated?t.size[1]:t.size[0],d=item.rotated?t.size[0]:t.size[1];
+  const turn=rotationOf(item),w=turn%2?t.size[1]:t.size[0],d=turn%2?t.size[0]:t.size[1];
   for(let dz=0;dz<d;dz++)for(let dx=0;dx<w;dx++)reserved.add(roadKey(item.x+dx,item.z+dz));
  }
  for(const item of items||[]){
   const t=TYPES[item.type];if(!t)continue;
-  const w=item.rotated?t.size[1]:t.size[0],d=item.rotated?t.size[0]:t.size[1];
+  const turn=rotationOf(item),w=turn%2?t.size[1]:t.size[0],d=turn%2?t.size[0]:t.size[1];
   const options=[];
   for(let dx=0;dx<w;dx++){options.push({x:item.x+dx,z:item.z-1});options.push({x:item.x+dx,z:item.z+d});}
   for(let dz=0;dz<d;dz++){options.push({x:item.x-1,z:item.z+dz});options.push({x:item.x+w,z:item.z+dz});}
