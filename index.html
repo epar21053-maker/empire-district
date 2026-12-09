@@ -233,7 +233,7 @@ const spectatorCamera=new THREE.PerspectiveCamera(72,window.innerWidth/window.in
 spectatorCamera.position.set(0,1.5,0);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
 const savedPrefs=(()=>{try{return JSON.parse(localStorage.getItem('empireDistrictSettings')||'{}')}catch(e){return {}}})();
-soundEnabled=savedPrefs.soundEnabled!==false;
+let soundEnabled=savedPrefs.soundEnabled!==false;
 let graphicsQuality=['low','balanced','high'].includes(savedPrefs.graphicsQuality)?savedPrefs.graphicsQuality:'balanced';
 let autosaveEnabled=savedPrefs.autosave!==false;
 function persistSettings(){localStorage.setItem('empireDistrictSettings',JSON.stringify({graphicsQuality,autosave:autosaveEnabled,soundEnabled}));}
@@ -245,7 +245,7 @@ const hemi=new THREE.HemisphereLight(0xc8ddf0,0x263b24,.72);scene.add(hemi);
 const moon=new THREE.DirectionalLight(0x647dc5,.0);moon.position.set(22,38,-28);scene.add(moon);
 const sun=new THREE.DirectionalLight(0xffe8c9,2.0);sun.position.set(-32,48,22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-85;sun.shadow.camera.right=85;sun.shadow.camera.top=85;sun.shadow.camera.bottom=-85;sun.shadow.bias=-.00025;scene.add(sun);
 const streetLights=[],trafficSignals=[];let trafficSignalClock=0;const dayColor=new THREE.Color(0x55b9f4),nightColor=new THREE.Color(0x080f25),dayFog=new THREE.Color(0x55b9f4),nightFog=new THREE.Color(0x0b1530);
-let dayClockText='12:00',soundEnabled=true,audioContext=null;
+let dayClockText='12:00',audioContext=null;
 const mats={ground:new THREE.MeshStandardMaterial({color:0x456b49,roughness:1}),road:new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),window:new THREE.MeshStandardMaterial({color:0x1d3945,roughness:.2,metalness:.28}),metal:new THREE.MeshStandardMaterial({color:0x3e4943,roughness:.55}),white:new THREE.MeshStandardMaterial({color:0xe5e0cc,roughness:.9})};
 function terrainHeightAt(x,z){return 0;}
 function createTerrain(){
