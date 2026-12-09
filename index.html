@@ -420,6 +420,104 @@ function makeBuilding(type,level=1,ghostMode=false){
    }
   }
  }
+ // Bespoke architectural signatures: each building type gets a recognizable silhouette and street-level detail.
+ const accent=M(0xe5d6b7),dark=M(0x273b3d,.65),steel=M(0x65736f,.48),red=M(0xc94335,.55),blue=M(0x286b9b,.48);
+ if(type==='apartment'||type==='tower'){
+  const floors=Math.max(2,Math.floor(bodyH/.52));
+  for(let f=0;f<floors;f++)for(let side=0;side<2;side++){
+   const x=-w*.29+side*w*.58,y=.32+(f+.5)*(bodyH/floors);
+   box(g,w*.27,.045,.30,x,y,d*.51,steel,false);
+   box(g,w*.27,.045,.035,x,y+.17,d*.66,accent,false);
+   for(let k=0;k<3;k++)box(g,.025,.17,.025,x-w*.12+k*w*.12,y+.085,d*.66,steel,false);
+  }
+  if(type==='tower'){
+   for(let i=0;i<4;i++)box(g,.055,bodyH*.88,.06,-w*.38+i*w*.25,.2+bodyH/2,d*.468,steel,false);
+  }
+ }
+ if(type==='cafe'){
+  // Small outdoor terrace with round tables and individual chairs.
+  const tableTop=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.035,16),M(0xf0dfb8));
+  for(let i=0;i<2;i++){
+   const tx=-.34+i*.68,tz=d*.73;
+   const top=tableTop.clone();top.position.set(tx,.40,tz);g.add(top);
+   const leg=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.20,8),steel);leg.position.set(tx,.29,tz);g.add(leg);
+   for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]){
+    const chair=box(g,.15,.07,.15,tx+Math.cos(a)*.24,.29,tz+Math.sin(a)*.24,M(0x477b64),false);
+    chair.rotation.y=-a;
+   }
+  }
+ }
+ if(type==='office'){
+  // Vertical curtain-wall mullions and a recessed entrance.
+  for(let i=0;i<7;i++)box(g,.035,bodyH,.045,-w*.42+i*w*.14,.17+bodyH/2,d*.492,steel,false);
+  box(g,w*.28,.52,.09,0,.47,d*.515,dark,false);
+  box(g,.08,.54,.035,0,.47,d*.57,accent,false);
+ }
+ if(type==='school'){
+  // Separate gym wing, entrance canopy and a flag mast.
+  box(g,w*.37,.72,d*.42,w*.28,.54+bodyH*.35,-d*.20,M(0xc9b58a),true);
+  box(g,w*.42,.10,d*.46,w*.28,.94+bodyH*.35,-d*.20,roofMat,false);
+  box(g,w*.54,.10,.18,0,.92,d*.54,accent,false);
+  const mast=new THREE.Mesh(new THREE.CylinderGeometry(.018,.025,.95,8),steel);mast.position.set(-w*.39,.65+bodyH,-d*.30);g.add(mast);
+  const flag=box(g,.28,.16,.018,-w*.25,1.02+bodyH,-d*.30,M(0xd94e42),false);
+ }
+ if(type==='clinic'){
+  // Clearly visible medical cross, not a generic glowing sign.
+  box(g,.38,.38,.07,0,.98,d*.505,red,false);
+  box(g,.12,.29,.035,0,.98,d*.55,accent,false);
+  box(g,.29,.12,.035,0,.98,d*.55,accent,false);
+  box(g,w*.68,.09,.08,0,.22,d*.51,M(0xf1eee2),false);
+ }
+ if(type==='police'){
+  // Patrol garage and blue service stripe make the station read as a civic facility.
+  box(g,w*.72,.055,.10,0,.28,d*.535,blue,false);
+  box(g,.48,.56,.07,0,.48,-d*.515,dark,false);
+  for(let i=0;i<5;i++)box(g,.018,.48,.025,-.19+i*.095,.48,-d*.56,steel,false);
+  box(g,.32,.10,.035,0,1.05,d*.52,M(0xf0f0df),false);
+ }
+ if(type==='workshop'||type==='warehouse'||type==='factory'){
+  const doorMat=M(type==='warehouse'?0x586c70:0x34494a,.65);
+  const doorCount=type==='factory'?2:1;
+  for(let i=0;i<doorCount;i++){
+   const x=doorCount===1?0:-w*.25+i*w*.5;
+   box(g,w*.24,.57,.07,x,.49,d*.505,doorMat,false);
+   for(let k=0;k<5;k++)box(g,w*.22,.018,.025,x,.27+k*.105,d*.55,steel,false);
+   box(g,w*.27,.045,.18,x,.21,d*.58,accent,false);
+  }
+  if(type==='warehouse'){
+   for(let i=0;i<2;i++){
+    const dock=box(g,.38,.16,.30,-w*.28+i*w*.56,.25,d*.63,M(0x858b7e),false);
+    box(g,.30,.035,.34,-w*.28+i*w*.56,.34,d*.70,steel,false);
+   }
+  }
+ }
+ if(type==='factory'){
+  // Sawtooth roof monitors and industrial ventilation fans.
+  for(let i=0;i<3;i++){
+   const vent=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,.20,12),steel);vent.position.set(-w*.30+i*w*.30,.32+bodyH,-d*.20);g.add(vent);
+   const cap=box(g,.34,.06,.24,-w*.30+i*w*.30,.46+bodyH,-d*.20,roofMat,false);
+  }
+ }
+ if(type==='plant'){
+  // Cooling towers with a tapered profile, plus a substation transformer row.
+  for(let i=0;i<2;i++){
+   const tower=new THREE.Mesh(new THREE.CylinderGeometry(.16,.23,.82,14,1,true),M(0x9ba5a0,.72));
+   tower.position.set(-w*.27+i*w*.54,.58+bodyH,-d*.18);tower.castShadow=!ghostMode;g.add(tower);
+   const rim=new THREE.Mesh(new THREE.TorusGeometry(.18,.025,6,16),steel);rim.rotation.x=Math.PI/2;rim.position.set(-w*.27+i*w*.54,.99+bodyH,-d*.18);g.add(rim);
+  }
+  for(let i=0;i<3;i++)box(g,.19,.25,.20,-w*.28+i*w*.28,.34+bodyH,d*.25,steel,false);
+ }
+ if(type==='market'){
+  // A broad entrance portal and glass frontage under the striped canopy.
+  box(g,w*.70,.56,.065,0,.49,d*.505,dark,false);
+  for(let i=0;i<5;i++)box(g,.025,.48,.025,-w*.30+i*w*.15,.49,d*.55,accent,false);
+ }
+ if(type==='parking'){
+  for(let i=0;i<2;i++){
+   const post=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.62,8),steel);post.position.set(-w*.32+i*w*.64,.55,-d*.40);g.add(post);
+   box(g,.45,.055,.07,-w*.32+i*w*.64,.83,-d*.40,M(0xf1d36b),false);
+  }
+ }
  return g;
 }
 function createGhost(){
@@ -821,7 +919,9 @@ function updateCamera(){
  const radius=75,az=Math.PI/4,cx=goalTargetX+Math.sin(az)*radius,cz=goalTargetZ+Math.cos(az)*radius;camera.position.set(cx,radius*.79,cz);targetX=goalTargetX;targetZ=goalTargetZ;camera.zoom+=(camera.userData.zoomGoal-camera.zoom)*.16;camera.updateProjectionMatrix();camera.lookAt(targetX,0,targetZ);
 }
 function updateDayNight(now){
- const cycle=((now/240000)*Math.PI*2+Math.PI/2)%(Math.PI*2),sunY=Math.sin(cycle),daylight=Math.max(0,sunY),night=1-daylight;
+ // One complete 24-hour in-game day lasts 24 real minutes (one game minute per real second).
+ const DAY_LENGTH=1440000;
+ const cycle=((now/DAY_LENGTH)*Math.PI*2+Math.PI/2)%(Math.PI*2),sunY=Math.sin(cycle),daylight=Math.max(0,sunY),night=1-daylight;
  sun.position.set(Math.cos(cycle)*52,Math.max(-8,sunY*62),Math.sin(cycle)*42);
  sun.intensity=.015+daylight*3.8;hemi.intensity=.035+daylight*1.55;moon.intensity=night*.34;
  hemi.color.set(0x9bdcff).lerp(new THREE.Color(0x202c58),night);hemi.groundColor.set(0x385a2a).lerp(new THREE.Color(0x080e20),night);
@@ -830,9 +930,11 @@ function updateDayNight(now){
  scene.fog.color.copy(nightFog).lerp(dayFog,Math.pow(daylight,.72));
  scene.fog.near=75+185*daylight;scene.fog.far=210+220*daylight;
  for(const item of streetLights){item.light.intensity=night*1.45;item.bulb.material.emissiveIntensity=.06+night*2.8;}
- if(Math.floor(now/500)!==Math.floor((now-16)/500)){
+ const gameMinute=Math.floor(now/1000);
+ if(gameMinute!==updateDayNight.lastMinute){
+  updateDayNight.lastMinute=gameMinute;
   scene.traverse(o=>{if(!o.isMesh||!o.material)return;if(o.material.name==='cityWindow')o.material.emissiveIntensity=.015+night*2.4;});
-  const hours=Math.floor((now/10000+12)%24),minutes=Math.floor((now/10000*60)%60);
+  const hours=Math.floor(gameMinute/60+12)%24,minutes=gameMinute%60;
   dayClockText=String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0');
   const clock=$('dayClock');if(clock)clock.textContent=dayClockText;
  }
