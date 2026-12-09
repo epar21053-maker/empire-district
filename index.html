@@ -297,6 +297,17 @@ function makeTree(parent,x,y,z,s=1){
  const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.055*s,.09*s,.48*s,7),new THREE.MeshStandardMaterial({color:0x72583e,roughness:1}));trunk.position.set(x,y+.24*s,z);trunk.castShadow=true;parent.add(trunk);
  const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.34*s,1),new THREE.MeshStandardMaterial({color:0x315e38,roughness:1}));crown.position.set(x,y+.63*s,z);crown.castShadow=true;parent.add(crown);
 }
+function scatterTerrainTrees(){
+ let seed=8127;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+ const decor=new THREE.Group();
+ for(let i=0;i<90;i++){
+  const angle=rand()*Math.PI*2,r=42+rand()*29,x=Math.cos(angle)*r,z=Math.sin(angle)*r;
+  const scale=.75+rand()*.85,tree=new THREE.Group();makeTree(tree,0,0,0,scale);
+  tree.position.set(x,terrainHeightAt(x,z)-.06,z);tree.rotation.y=rand()*Math.PI*2;decor.add(tree);
+ }
+ scene.add(decor);
+}
+scatterTerrainTrees();
 function makeBuilding(type,level=1,ghostMode=false){
  const t=TYPES[type],w=t.size[0]*TILE-.16,d=t.size[1]*TILE-.16,h=t.height*(1+(level-1)*.12),g=new THREE.Group();
  const op=ghostMode?.43:1;
@@ -397,7 +408,7 @@ function showGhostAt(x,z){
  if(!selectedType)return;const s=footprintCells(x,z,selectedType,rotated),check=candidateCheck(x,z),w=s.w,d=s.d;
  const p=cellPosition(x,z),cx=p.x+(w-1)*TILE/2,cz=p.z+(d-1)*TILE/2;
  ghost.visible=true;ghost.position.set(cx,terrainHeightAt(cx,cz)+.15,cz);ghost.rotation.y=rotated?Math.PI/2:0;ghost.scale.set(1,1,1);
- hoverOverlay.visible=true;hoverOverlay.position.set(cx,.145,cz);hoverOverlay.scale.set(w,1,d);
+ hoverOverlay.visible=true;hoverOverlay.position.set(cx,terrainHeightAt(cx,cz)+.145,cz);hoverOverlay.scale.set(w,1,d);
  hoverOverlay.material.color.set(check.valid?0x52d47e:0xf0645c);
  hoverOverlay.material.opacity=check.valid?.48:.58;
 }
@@ -673,7 +684,19 @@ function syncCityLife(){
  for(let i=0;i<walkers;i++)spawnRoadPedestrian(people[i%people.length]);
 }
 function advanceRoadAgent(agent,dt,walker=false){
- agent.progress+=agent.speed*dt/TILE;
+ let movementScale=1;
+ if(!walker){
+  for(const other of vehicles){
+   if(other===agent)continue;
+   let gap=Infinity;
+   const sameEdge=other.current.x===agent.current.x&&other.current.z===agent.current.z&&other.next.x===agent.next.x&&other.next.z===agent.next.z;
+   if(sameEdge&&other.progress>agent.progress)gap=(other.progress-agent.progress)*TILE;
+   const oneCellAhead=other.current.x===agent.next.x&&other.current.z===agent.next.z&&other.previous&&other.previous.x===agent.current.x&&other.previous.z===agent.current.z;
+   if(oneCellAhead)gap=Math.min(gap,(1-agent.progress+other.progress)*TILE);
+   if(gap>0&&gap<1.55)movementScale=Math.min(movementScale,Math.max(0,(gap-.78)/.77));
+  }
+ }
+ agent.progress+=agent.speed*movementScale*dt/TILE;
  let guard=0;
  while(agent.progress>=1&&guard++<4){
   agent.progress-=1;agent.previous=agent.current;agent.current=agent.next;
