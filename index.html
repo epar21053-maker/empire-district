@@ -64,6 +64,8 @@
 #candidatePanel,#objectPanel,.pause-card{background:linear-gradient(145deg,#193421f7,#27452df7);border-color:#83a76b;box-shadow:0 20px 60px #06160b88}.confirm,.upgrade{background:linear-gradient(110deg,#a9ed6c,#d2f17e);color:#18351d}.cancel{background:#3b5b40;color:#efffdf}.demolish{background:#733d35;color:#ffe9df}
 .mode-text{color:#efffd9;text-shadow:0 2px 8px #18351d;top:82px}.zoom-button{background:#1d3b27eF;border-color:#82ad6a;color:#efffd5;box-shadow:0 5px 16px #0a1c0c88}
 .mode-controls{position:fixed;z-index:5;top:111px;left:50%;transform:translateX(-50%);display:flex;gap:7px;pointer-events:auto}.mode-control{padding:9px 14px;border:1px solid #8caf72;border-radius:9px;background:#1a3b25eF;color:#f0ffdf;font-size:11px;font-weight:750;box-shadow:0 6px 20px #0a1c0c66;backdrop-filter:blur(10px)}.mode-control.active{background:#a9df70;color:#1c3920;border-color:#d6f69a}.mode-control[hidden]{display:none}
+.mode-control.observe{background:#294d35;border-color:#b2d987}.mode-control.observe.active{background:#c5e98d;color:#18351d}
+#gameUI.spectating .build-dock,#gameUI.spectating #candidatePanel,#gameUI.spectating #objectPanel{opacity:0;visibility:hidden;pointer-events:none}
 .day-clock{align-self:center;min-width:55px;padding:7px 9px;border:1px solid #76986b;border-radius:8px;background:#213e2a;color:#ffe6a5;font-variant-numeric:tabular-nums;font-weight:800;font-size:12px;text-align:center}.tool-button.muted{opacity:.55}.tool-button{background:#31543a;border:1px solid #678a5e}.tool-button svg{stroke:#eaffd8}
 #menu{background:linear-gradient(90deg,rgba(9,28,17,.94),rgba(11,37,19,.78) 42%,rgba(15,48,23,.12)),linear-gradient(0deg,rgba(8,24,14,.4),transparent 48%)}.menu-title span{color:#b7ef79}.menu-eyebrow{color:#b8e889}.menu-button.primary{background:linear-gradient(110deg,#a5e36b,#d2f17e)}
 @media(max-width:700px){.mode-controls{top:73px;left:auto;right:12px;transform:none}.mode-control{padding:8px 10px;font-size:10px}.mode-text{top:70px;left:12px;right:auto;max-width:48%;font-size:8px}.day-clock{min-width:43px;padding:6px 5px;font-size:10px}.top-actions{gap:5px}}
@@ -108,7 +110,7 @@
   </div>
  </header>
  <div class="mode-text" id="modeText">РЕЖИМ ОБЗОРА · ПЕРЕМЕЩАЙСЯ ПО ГОРОДУ</div>
- <div class="mode-controls"><button id="moveMode" class="mode-control active">Обзор карты</button><button id="rotateBuild" class="mode-control" hidden>Повернуть здание <b>↻</b></button></div>
+ <div class="mode-controls"><button id="moveMode" class="mode-control active">Обзор карты</button><button id="observeMode" class="mode-control observe">Наблюдать</button><button id="rotateBuild" class="mode-control" hidden>Повернуть здание <b>↻</b></button></div>
  <div class="zoom-controls"><button class="zoom-button" id="zoomIn">+</button><button class="zoom-button" id="zoomOut">−</button></div>
  <section class="build-dock">
   <div class="dock-head"><span class="dock-title">Городское строительство</span><span class="dock-hint" id="dockHint">Выбери категорию и здание</span></div>
@@ -192,6 +194,7 @@ function iconSvg(type){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(IC
 let money=18000,buildings=[],selectedType=null,candidate=null,selectedBuilding=null,category='residential',buildMode=false,roadMode=false,roadStart=null,gameRunning=false,gameTimeMs=0;
 let lastTick=performance.now(),lastFrame=performance.now(),lastSave=performance.now(),toastTimer=null,ghost=null,hoverOverlay=null,ghostCell=null;
 let cameraAzimuth=Math.PI/4,cameraZoom=1.15,targetX=0,targetZ=0,goalTargetX=0,goalTargetZ=0;
+let spectatorActive=false,spectatorAgent=null,spectatorYaw=0,spectatorPitch=.04;
 const occupied=new Map(),roads=new Map(),roadObjects=new Map(),vehicles=[],pedestrians=[],parkingArrivals=[],activePointers=new Map();
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x82c9f0);scene.fog=new THREE.Fog(0x82c9f0,260,430);
 const camera=new THREE.OrthographicCamera(-24,24,18,-18,.1,180);
@@ -900,6 +903,7 @@ function renderBuildGrid(cat){
  });
 }
 function selectRoadTool(){
+ if(spectatorActive)exitSpectator();
  selectedType=null;roadMode=true;buildMode=true;rotated=0;selectedBuilding=null;hideCandidate();$('rotateBuild').hidden=true;$('moveMode').classList.remove('active');
  $('objectPanel').classList.remove('show');if(ghost)ghost.visible=false;
  document.querySelectorAll('.build-item').forEach(el=>el.classList.toggle('active',el.classList.contains('road-tool')));
@@ -908,6 +912,7 @@ function selectRoadTool(){
  showToast('Выбери начало будущей улицы');
 }
 function selectBuildingType(type){
+ if(spectatorActive)exitSpectator();
  selectedType=type;roadMode=false;rotated=0;selectedBuilding=null;hideCandidate();$('objectPanel').classList.remove('show');createGhost();$('rotateBuild').hidden=false;$('moveMode').classList.remove('active');
  document.querySelectorAll('.build-item').forEach(el=>el.classList.toggle('active',el.dataset.type===type));
  buildMode=true;$('modeText').textContent='РЕЖИМ РАЗМЕЩЕНИЯ · ВЫБЕРИ КЛЕТКУ';
@@ -923,7 +928,33 @@ function enterMoveMode(){
  $('dockHint').textContent='Зажми и перетаскивай карту · колесо или щипок — масштаб';
  $('moveMode').classList.add('active');showToast('Свободное перемещение по карте');
 }
-$('moveMode').addEventListener('click',enterMoveMode);
+$('moveMode').addEventListener('click',()=>{if(spectatorActive)exitSpectator();enterMoveMode();});
+function enterSpectator(){
+ if(!pedestrians.length){showToast('Пока нет прохожих — построй жильё и улицы');return;}
+ if(spectatorActive){exitSpectator();return;}
+ selectedType=null;roadMode=false;buildMode=false;hideCandidate();selectedBuilding=null;
+ if(ghost)ghost.visible=false;
+ $('objectPanel').classList.remove('show');$('rotateBuild').hidden=true;
+ document.querySelectorAll('.build-item').forEach(el=>el.classList.remove('active'));
+ spectatorAgent=pedestrians[Math.floor(Math.random()*pedestrians.length)];
+ spectatorYaw=Number.isFinite(spectatorAgent.visualYaw)?spectatorAgent.visualYaw:0;
+ spectatorPitch=.035;spectatorActive=true;spectatorAgent.mesh.visible=false;
+ $('gameUI').classList.add('spectating');$('observeMode').classList.add('active');
+ $('observeMode').textContent='Вернуться к карте';$('moveMode').classList.remove('active');
+ $('modeText').textContent='ВЗГЛЯД ПРОХОЖЕГО · ПРОВЕДИ ПАЛЬЦЕМ ИЛИ МЫШЬЮ, ЧТОБЫ ОСМОТРЕТЬСЯ';
+ $('dockHint').textContent='Наблюдение за городской жизнью';camera.userData.zoomGoal=1.75;
+ showToast('Ты смотришь глазами случайного прохожего');
+}
+function exitSpectator(){
+ if(!spectatorActive)return;
+ if(spectatorAgent&&spectatorAgent.mesh)spectatorAgent.mesh.visible=true;
+ if(spectatorAgent&&spectatorAgent.mesh&&spectatorAgent.mesh.position){goalTargetX=spectatorAgent.mesh.position.x;goalTargetZ=spectatorAgent.mesh.position.z;}
+ spectatorAgent=null;spectatorActive=false;$('gameUI').classList.remove('spectating');
+ $('observeMode').classList.remove('active');$('observeMode').textContent='Наблюдать';camera.userData.zoomGoal=1.15;
+ $('modeText').textContent='РЕЖИМ ОБЗОРА · ПЕРЕМЕЩАЙСЯ ПО ГОРОДУ';
+ $('dockHint').textContent='Зажми и перетаскивай карту · колесо или щипок — масштаб';$('moveMode').classList.add('active');
+}
+$('observeMode').addEventListener('click',enterSpectator);
 function rotatePlacement(){
  if(!selectedType)return;rotated=(rotated+1)%4;playSound('rotate');createGhost();
  if(candidate){showGhostAt(candidate.x,candidate.z);updateCandidatePanel();}
@@ -1273,7 +1304,19 @@ function animateBuildings(now,dt){
  }
 }
 function updateCamera(){
- const radius=75,az=Math.PI/4,cx=goalTargetX+Math.sin(az)*radius,cz=goalTargetZ+Math.cos(az)*radius;camera.position.set(cx,radius*.79,cz);targetX=goalTargetX;targetZ=goalTargetZ;camera.zoom+=(camera.userData.zoomGoal-camera.zoom)*.16;camera.updateProjectionMatrix();camera.lookAt(targetX,0,targetZ);
+ camera.zoom+=(camera.userData.zoomGoal-camera.zoom)*.16;camera.updateProjectionMatrix();
+ if(spectatorActive){
+  if(!spectatorAgent||!pedestrians.includes(spectatorAgent)){
+   if(!pedestrians.length)exitSpectator();
+   else{spectatorAgent=pedestrians[Math.floor(Math.random()*pedestrians.length)];spectatorYaw=Number.isFinite(spectatorAgent.visualYaw)?spectatorAgent.visualYaw:spectatorYaw;spectatorAgent.mesh.visible=false;}
+  }
+  if(spectatorActive&&spectatorAgent){
+   const p=spectatorAgent.mesh.position,eyeY=p.y+1.02,dx=Math.sin(spectatorYaw),dz=Math.cos(spectatorYaw);
+   camera.position.set(p.x,eyeY,p.z);camera.lookAt(p.x+dx*8,eyeY+spectatorPitch*5,p.z+dz*8);return;
+  }
+ }
+ const radius=75,az=Math.PI/4,cx=goalTargetX+Math.sin(az)*radius,cz=goalTargetZ+Math.cos(az)*radius;
+ camera.position.set(cx,radius*.79,cz);targetX=goalTargetX;targetZ=goalTargetZ;camera.lookAt(targetX,0,targetZ);
 }
 function updateDayNight(now){
  // One complete 24-hour in-game day lasts 24 real minutes (one game minute per real second).
@@ -1333,6 +1376,12 @@ function hitBuilding(e){
 }
 function pointerMove(e){
  const active=activePointers.get(e.pointerId);
+ if(spectatorActive&&active&&activePointers.size===1){
+  const dx=e.clientX-active.x,dy=e.clientY-active.y;
+  if(Math.abs(e.clientX-active.startX)+Math.abs(e.clientY-active.startY)>4)active.moved=true;
+  spectatorYaw-=dx*.0042;spectatorPitch=Math.max(-.18,Math.min(.22,spectatorPitch-dy*.0018));
+  active.x=e.clientX;active.y=e.clientY;return;
+ }
  if(!active){
   if(activePointers.size===0&&buildMode&&roadMode&&!candidate){
    const cell=hitCell(e);
@@ -1375,7 +1424,7 @@ canvas.addEventListener('pointerup',e=>{
  const a=activePointers.get(e.pointerId);if(!a)return;
  const wasTap=!a.moved&&activePointers.size===1;
  activePointers.delete(e.pointerId);
- if(wasTap){
+ if(wasTap&&!spectatorActive){
   const b=hitBuilding(e);
   if(roadMode){
    const cell=hitCell(e);if(!cell)return;
@@ -1451,6 +1500,7 @@ function loadGame(){
  }catch(e){console.warn('Save could not be loaded',e);return false;}
 }
 function startGame(continueSave){
+ if(spectatorActive)exitSpectator();
  if(!continueSave){localStorage.removeItem('empireDistrictSave');clearCity();gameTimeMs=0;}
  else loadGame();
  gameRunning=true;lastTick=performance.now();lastSave=lastTick;$('menu').classList.add('hidden');$('gameUI').classList.add('active');$('pauseLayer').classList.remove('show');
@@ -1471,7 +1521,7 @@ $('soundButton').addEventListener('click',()=>{
 $('saveButton').addEventListener('click',()=>saveGame(false));
 $('pauseButton').addEventListener('click',()=>{$('pauseLayer').classList.add('show');saveGame(true);});
 $('resume').addEventListener('click',()=>$('pauseLayer').classList.remove('show'));
-$('toMenu').addEventListener('click',()=>{$('pauseLayer').classList.remove('show');saveGame(true);gameRunning=false;$('gameUI').classList.remove('active');$('menu').classList.remove('hidden');refreshContinue();});
+$('toMenu').addEventListener('click',()=>{if(spectatorActive)exitSpectator();$('pauseLayer').classList.remove('show');saveGame(true);gameRunning=false;$('gameUI').classList.remove('active');$('menu').classList.remove('hidden');refreshContinue();});
 function loop(now){
  requestAnimationFrame(loop);const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
  const paused=$('pauseLayer').classList.contains('show');
