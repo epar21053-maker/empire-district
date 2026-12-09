@@ -222,7 +222,7 @@ function box(g,w,h,d,x,y,z,mat,cast=true){
 function makeRoadSurface(x,z){
  const p=cellPosition(x,z),g=new THREE.Group();g.position.set(p.x,0,p.z);
  const west=roads.has(roadKey(x-1,z)),east=roads.has(roadKey(x+1,z)),north=roads.has(roadKey(x,z-1)),south=roads.has(roadKey(x,z+1));
- const horizontal=west||east,vertical=north||south;
+ const horizontal=west||east,vertical=north||south,connections=[west,east,north,south].filter(Boolean).length;
  const asphalt=new THREE.MeshStandardMaterial({color:0x30383a,roughness:.96});
  const sidewalk=new THREE.MeshStandardMaterial({color:0x85877d,roughness:1});
  const curb=new THREE.MeshStandardMaterial({color:0xc2bda9,roughness:1});
@@ -244,13 +244,16 @@ function makeRoadSurface(x,z){
  }else if(vertical&&!(horizontal)){
   box(g,.035,.018,.48,0,.195,0,yellow,false);
   box(g,.025,.014,TILE*.92,-.405,.196,0,white,false);box(g,.025,.014,TILE*.92,.405,.196,0,white,false);
- }else if(horizontal&&vertical){
-  // Stop centre markings before the junction; paint crossings only where a street actually enters.
+ }else if(horizontal&&vertical&&connections>=3){
+  // Stop centre markings before a T or four-way junction; crossings follow real approaches.
   const zebra=new THREE.MeshStandardMaterial({color:0xe5e2d5,roughness:1});
   const paintCrossingX=x=>{for(let i=0;i<5;i++){const z=-.30+i*.15;box(g,.035,.012,.095,x,.198,z,zebra,false);}};
   const paintCrossingZ=z=>{for(let i=0;i<5;i++){const x=-.30+i*.15;box(g,.095,.012,.035,x,.198,z,zebra,false);}};
   if(west)paintCrossingX(-.48);if(east)paintCrossingX(.48);
   if(north)paintCrossingZ(-.48);if(south)paintCrossingZ(.48);
+ }else if(horizontal&&vertical){
+  // A corner is not a junction: continue the centre marking around the bend.
+  box(g,.20,.018,.035,0,.195,0,yellow,false);box(g,.035,.018,.20,0,.195,0,yellow,false);
  }else{
   box(g,.045,.018,.045,0,.195,0,yellow,false);
  }
