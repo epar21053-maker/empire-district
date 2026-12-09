@@ -173,7 +173,6 @@ const ICONS={
  police:'<path d="M12 3 20 6v6c0 5-4 8-8 10-4-2-8-5-8-10V6l8-3ZM12 8v8m-4-4h8"/>',
  parking:'<path d="M5 21V3h8a6 6 0 0 1 0 12H5M5 15h8"/>',
  road:'<path d="M8 3 5 21M16 3l3 18M12 6v3m0 3v3m0 3v1"/>'
-'
 };
 function iconSvg(type){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(ICONS[type]||ICONS.house)+'</svg>';}
 let money=18000,buildings=[],selectedType=null,candidate=null,selectedBuilding=null,category='residential',buildMode=false,roadMode=false,roadStart=null,gameRunning=false;
