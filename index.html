@@ -488,7 +488,7 @@ function makeBuilding(type,level=1,ghostMode=false){
   }
   if(t.style==='shop'||t.style==='market'){
    const signPanel=M(0x263f43,.5),signFace=M(t.style==='market'?0xe2a84d:0x4b9d91,.45),awningA=M(0xe9e0c8),awningB=M(t.style==='market'?0xd35e3c:0x315e80);
-   box(g,w*.62,.18,.065,0,.72,d*.478,signPanel,false);box(g,w*.57,.115,.025,0,.73,d*.48,signFace,false);
+   box(g,w*.62,.18,.065,0,.72,d*.45,signPanel,false);box(g,w*.57,.115,.025,0,.73,d*.48,signFace,false);
    box(g,w*.92,.065,.14,0,.49,d*.425,awningA,false);
    for(let i=0;i<7;i++)box(g,w*.13,.07,.145,-w*.42+i*w*.14,.49,d*.425,awningB,false);
    for(let i=0;i<4;i++){const display=box(g,.12,.19,.035,-w*.30+i*w*.20,.33,d*.474,glass,false);}
@@ -507,12 +507,12 @@ function makeBuilding(type,level=1,ghostMode=false){
   }
   if(t.style==='public'||t.style==='police'){
    const entrance=M(t.style==='police'?0x243b51:0x354e43),doorGlass=M(0x78a9b5,.2);
-   box(g,w*.40,.48,.075,0,.43,d*.48,entrance,false);box(g,w*.31,.36,.025,0,.44,d*.526,doorGlass,false);
-   box(g,w*.48,.055,.11,0,.70,d*.49,trim,false);box(g,w*.52,.06,.12,0,.18,d*.50,trim,false);
-   box(g,.055,.52,.06,-w*.25,.44,d*.49,trim,false);box(g,.055,.52,.06,w*.25,.44,d*.49,trim,false);
+   box(g,w*.40,.48,.075,0,.43,d*.43,entrance,false);box(g,w*.31,.36,.025,0,.44,d*.45,doorGlass,false);
+   box(g,w*.48,.055,.11,0,.70,d*.44,trim,false);box(g,w*.52,.06,.12,0,.18,d*.44,trim,false);
+   box(g,.055,.52,.06,-w*.25,.44,d*.44,trim,false);box(g,.055,.52,.06,w*.25,.44,d*.44,trim,false);
    if(t.style==='police'){
-    const crest=M(0xd9bd67);box(g,.28,.22,.035,0,.91,d*.49,crest,false);
-    box(g,.20,.035,.04,0,.91,d*.515,M(0x29465a),false);
+    const crest=M(0xd9bd67);box(g,.28,.22,.035,0,.91,d*.45,crest,false);
+    box(g,.20,.035,.04,0,.91,d*.46,M(0x29465a),false);
    }
   }
  }
@@ -595,14 +595,14 @@ function makeBuilding(type,level=1,ghostMode=false){
  if(type==='office'){
   // Vertical curtain-wall mullions and a recessed entrance.
   for(let i=0;i<7;i++)box(g,.035,bodyH,.045,-w*.42+i*w*.14,.17+bodyH/2,d*.492,steel,false);
-  box(g,w*.28,.52,.09,0,.47,d*.515,dark,false);
-  box(g,.08,.54,.035,0,.47,d*.57,accent,false);
+  box(g,w*.28,.52,.09,0,.47,d*.43,dark,false);
+  box(g,.08,.54,.035,0,.47,d*.48,accent,false);
  }
  if(type==='school'){
   // Separate gym wing, entrance canopy and a flag mast.
   box(g,w*.37,.72,d*.42,w*.28,.54+bodyH*.35,-d*.20,M(0xc9b58a),true);
   box(g,w*.42,.10,d*.46,w*.28,.94+bodyH*.35,-d*.20,roofMat,false);
-  box(g,w*.54,.10,.18,0,.92,d*.54,accent,false);
+  box(g,w*.54,.10,.18,0,.92,d*.44,accent,false);
   const mast=new THREE.Mesh(new THREE.CylinderGeometry(.018,.025,.95,8),steel);mast.position.set(-w*.39,.65+bodyH,-d*.30);g.add(mast);
   const flag=box(g,.28,.16,.018,-w*.25,1.02+bodyH,-d*.30,M(0xd94e42),false);
  }
@@ -611,12 +611,12 @@ function makeBuilding(type,level=1,ghostMode=false){
   box(g,.38,.38,.07,0,.98,d*.46,red,false);
   box(g,.12,.29,.035,0,.98,d*.46,accent,false);
   box(g,.29,.12,.035,0,.98,d*.46,accent,false);
-  box(g,w*.68,.09,.08,0,.22,d*.51,M(0xf1eee2),false);
+  box(g,w*.68,.09,.08,0,.22,d*.44,M(0xf1eee2),false);
  }
  if(type==='police'){
   // Patrol garage and blue service stripe make the station read as a civic facility.
   box(g,w*.72,.055,.08,0,.28,d*.46,blue,false);
-  box(g,.48,.56,.035,0,.48,-d*.468,dark,false);
+  box(g,.48,.56,.035,0,.48,-d*.45,dark,false);
   for(let i=0;i<5;i++)box(g,.018,.48,.018,-.19+i*.095,.48,-d*.49,steel,false);
   box(g,.32,.10,.025,0,1.05,d*.47,M(0xf0f0df),false);
  }
