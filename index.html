@@ -280,10 +280,10 @@ function makeBuilding(type,level=1,ghostMode=false){
   const paint=M(0xe9e5d6);
   for(let i=0;i<4;i++){const x=-w*.36+i*w*.24;box(g,.025,.02,d*.76,x,.24,0,paint,false);}
   box(g,w*.88,.025,.04,0,.24,-d*.38,paint,false);
-  for(const x of [-w*.25,0,w*.25]){
+  const sign=box(g,.08,.56,.08,w*.43,.48,d*.39,M(0x718c9b));box(g,.26,.12,.04,w*.43,.76,d*.39,M(0xdce5d9),false);
+  if(!ghostMode)for(const x of [-w*.25,0,w*.25]){
    const car=makeCar('parked',false);car.scale.setScalar(.68);car.position.set(x,.22,-d*.10);g.add(car);
   }
-  const sign=box(g,.08,.56,.08,w*.43,.48,d*.39,M(0x718c9b));box(g,.26,.12,.04,w*.43,.76,d*.39,M(0xdce5d9),false);
   return g;
  }
  if(t.style==='park'){
@@ -770,8 +770,9 @@ function startGame(continueSave){
  if(!continueSave){localStorage.removeItem('empireDistrictSave');clearCity();}
  else loadGame();
  gameRunning=true;lastTick=performance.now();lastSave=lastTick;$('menu').classList.add('hidden');$('gameUI').classList.add('active');$('pauseLayer').classList.remove('show');
- buildMode=false;selectedType=null;hideCandidate();if(ghost)ghost.visible=false;
- renderBuildGrid('residential');updateMetrics();
+ buildMode=false;roadMode=false;selectedType=null;hideCandidate();if(ghost)ghost.visible=false;
+ renderBuildGrid(continueSave?'residential':'infrastructure');updateMetrics();
+ if(!continueSave){selectRoadTool();showToast('Начни с прокладки первой улицы');}
 }
 $('newCity').addEventListener('click',()=>startGame(false));
 $('continueCity').addEventListener('click',()=>startGame(true));
