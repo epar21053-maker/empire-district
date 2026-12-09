@@ -224,6 +224,7 @@ const camera=new THREE.OrthographicCamera(-24,24,18,-18,.1,180);
 camera.position.set(44,55,44);camera.lookAt(0,0,0);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
 const savedPrefs=(()=>{try{return JSON.parse(localStorage.getItem('empireDistrictSettings')||'{}')}catch(e){return {}}})();
+soundEnabled=savedPrefs.soundEnabled!==false;
 let graphicsQuality=['low','balanced','high'].includes(savedPrefs.graphicsQuality)?savedPrefs.graphicsQuality:'balanced';
 let autosaveEnabled=savedPrefs.autosave!==false;
 function persistSettings(){localStorage.setItem('empireDistrictSettings',JSON.stringify({graphicsQuality,autosave:autosaveEnabled,soundEnabled}));}
