@@ -203,7 +203,7 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.9
 const hemi=new THREE.HemisphereLight(0xc8ddf0,0x263b24,.72);scene.add(hemi);
 const moon=new THREE.DirectionalLight(0x647dc5,.0);moon.position.set(22,38,-28);scene.add(moon);
 const sun=new THREE.DirectionalLight(0xffe8c9,2.0);sun.position.set(-32,48,22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-85;sun.shadow.camera.right=85;sun.shadow.camera.top=85;sun.shadow.camera.bottom=-85;sun.shadow.bias=-.00025;scene.add(sun);
-const streetLights=[],dayColor=new THREE.Color(0x55b9f4),nightColor=new THREE.Color(0x080f25),dayFog=new THREE.Color(0x55b9f4),nightFog=new THREE.Color(0x0b1530);
+const streetLights=[],trafficSignals=[];let trafficSignalClock=0;const dayColor=new THREE.Color(0x55b9f4),nightColor=new THREE.Color(0x080f25),dayFog=new THREE.Color(0x55b9f4),nightFog=new THREE.Color(0x0b1530);
 let dayClockText='12:00',soundEnabled=true,audioContext=null;
 const mats={ground:new THREE.MeshStandardMaterial({color:0x456b49,roughness:1}),road:new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),window:new THREE.MeshStandardMaterial({color:0x1d3945,roughness:.2,metalness:.28}),metal:new THREE.MeshStandardMaterial({color:0x3e4943,roughness:.55}),white:new THREE.MeshStandardMaterial({color:0xe5e0cc,roughness:.9})};
 function terrainHeightAt(x,z){return 0;}
@@ -250,6 +250,43 @@ function roadNeighbours(x,z){return[{x:x-1,z},{x:x+1,z},{x,z:z-1},{x,z:z+1}].fil
 function box(g,w,h,d,x,y,z,mat,cast=true){
  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;g.add(m);return m;
 }
+function addTrafficSignal(g,x,z){
+ const poleMat=new THREE.MeshStandardMaterial({color:0x26343a,metalness:.55,roughness:.48});
+ const housingMat=new THREE.MeshStandardMaterial({color:0x202a2d,roughness:.62});
+ const makeLamp=(color)=>new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.08,roughness:.35});
+ const red=makeLamp(0xf04438),amber=makeLamp(0xffc247),green=makeLamp(0x43cf72);
+ const lamps=[];
+ for(const [sx,sz] of [[-.43,-.43],[.43,-.43],[-.43,.43],[.43,.43]]){
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.56,7),poleMat);pole.position.set(sx,.48,sz);g.add(pole);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(.14,.37,.13),housingMat);head.position.set(sx,.83,sz);g.add(head);
+  const set=[];
+  for(let i=0;i<3;i++){const bulb=new THREE.Mesh(new THREE.BoxGeometry(.075,.075,.025),[red,amber,green][i]);bulb.position.set(sx,.94-i*.105,sz+(sz>0?-.071:.071));g.add(bulb);set.push(bulb);}
+  lamps.push(set);
+ }
+ trafficSignals.push({x,z,lamps});
+}
+function updateTrafficSignals(dt){
+ trafficSignalClock=(trafficSignalClock+dt)%18;
+ const t=trafficSignalClock;
+ const horizontal=t<7,vertical=t>=9&&t<16;
+ for(const signal of trafficSignals){
+  for(const set of signal.lamps){
+   for(let i=0;i<3;i++){
+    const active=i===0?!horizontal&&!vertical:i===1?(t>=7&&t<9)||(t>=16&&t<18):i===2?horizontal||vertical:false;
+    const axisGreen=i===2&&(horizontal||vertical);
+    set[i].material.emissiveIntensity=active?(i===1?.9:1.35):.035;
+    set[i].scale.setScalar(active?1.12:1);
+   }
+  }
+ }
+}
+function signalAllows(agent){
+ const dx=agent.next.x-agent.current.x,dz=agent.next.z-agent.current.z;
+ const junction=roadNeighbours(agent.next.x,agent.next.z).length>=3;
+ if(!junction)return true;
+ const t=trafficSignalClock%18;
+ return dx!==0?(t<7):(t>=9&&t<16);
+}
 function makeRoadSurface(x,z){
  const p=cellPosition(x,z),g=new THREE.Group();g.position.set(p.x,terrainHeightAt(p.x,p.z),p.z);
  const west=roads.has(roadKey(x-1,z)),east=roads.has(roadKey(x+1,z)),north=roads.has(roadKey(x,z-1)),south=roads.has(roadKey(x,z+1));
@@ -268,6 +305,7 @@ function makeRoadSurface(x,z){
   box(g,.24,.035,TILE,-.69,.19,0,sidewalk);box(g,.24,.035,TILE,.69,.19,0,sidewalk);
   box(g,.035,.04,TILE,-.56,.205,0,curb);box(g,.035,.04,TILE,.56,.205,0,curb);
  }
+ if(connections>=3)addTrafficSignal(g,x,z);
  const markingH=new THREE.BoxGeometry(.52,.018,.035),markingV=new THREE.BoxGeometry(.035,.018,.52);
  if(horizontal&&!(vertical)){
   box(g,.48,.018,.035,0,.195,0,yellow,false);
@@ -310,7 +348,7 @@ function disposeTree(root){
  root.traverse(obj=>{if(obj.geometry)obj.geometry.dispose();if(obj.material){if(Array.isArray(obj.material))obj.material.forEach(m=>m.dispose());else obj.material.dispose();}});
 }
 function rebuildRoadGraphics(){
- streetLights.length=0;
+ streetLights.length=0;trafficSignals.length=0;
  for(const g of roadObjects.values()){scene.remove(g);disposeTree(g);}roadObjects.clear();
  for(const item of roads.values()){const g=makeRoadSurface(item.x,item.z);scene.add(g);roadObjects.set(roadKey(item.x,item.z),g);}
 }
@@ -1153,6 +1191,7 @@ function advanceRoadAgent(agent,dt,walker=false){
  if(!walker){
   const density=vehicles.length/Math.max(1,roads.size);
   movementScale*=Math.max(.62,1-Math.max(0,density-.16)*.2);
+  if(agent.progress>.58&&!signalAllows(agent))movementScale=0;
   for(const other of vehicles){
    if(other===agent)continue;
    let gap=Infinity;
@@ -1203,6 +1242,7 @@ function advanceRoadAgent(agent,dt,walker=false){
  }
 }
 function updateTraffic(dt){
+ updateTrafficSignals(dt);
  for(const v of vehicles)advanceRoadAgent(v,dt,false);
  for(const p of pedestrians)advanceRoadAgent(p,dt,true);
 }
