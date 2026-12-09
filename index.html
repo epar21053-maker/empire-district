@@ -720,9 +720,20 @@ function updateCandidatePanel(){
 function hideCandidate(){candidate=null;roadStart=null;$('candidatePanel').classList.remove('show');clearRoadPreview();if(ghost)ghost.visible=false;if(hoverOverlay)hoverOverlay.visible=false;}
 function showToast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1900);}
 const JOBS={cafe:8,shop:10,market:24,office:55,workshop:12,warehouse:16,factory:38,plant:14,school:12,clinic:10,police:8,parking:2,park:2};
-function population(){return buildings.reduce((sum,b)=>sum+TYPES[b.type].pop,0);}
+function population(){return buildings.reduce((sum,b)=>sum+(TYPES[b.type].pop>0?(Number.isFinite(b.residents)?b.residents:TYPES[b.type].pop):0),0);}
 function jobCapacity(){return buildings.reduce((sum,b)=>sum+(JOBS[b.type]||0)*(1+((b.level||1)-1)*.18),0);}
 function employedResidents(){return Math.min(population(),jobCapacity());}
+function updatePopulation(dt){
+ const jobs=jobCapacity(),residents=population(),workforce= residents?Math.min(1,jobs/residents):0;
+ for(const b of buildings){const capacity=TYPES[b.type].pop;if(!capacity)continue;
+  if(!Number.isFinite(b.residents))b.residents=capacity*.3;
+  const attractiveness=districtAttractiveness(b),employmentSupport=.55+.45*workforce;
+  const target=capacity*(.2+.8*attractiveness/100)*employmentSupport;
+  const rate=capacity*.004*dt;
+  if(b.residents<target)b.residents=Math.min(target,b.residents+rate);
+  else if(b.residents>target)b.residents=Math.max(target,b.residents-rate*.7);
+ }
+}
 function employmentRate(){const residents=population();return residents?employedResidents()/residents:0;}
 function footprintCenter(b){
  const t=TYPES[b.type],turn=rotationOf(b),w=turn%2?t.size[1]:t.size[0],d=turn%2?t.size[0]:t.size[1];
@@ -806,7 +817,7 @@ function buildConfirmed(){
  const check=candidateCheck(candidate.x,candidate.z),t=TYPES[selectedType];
  if(!check.valid){updateCandidatePanel();return;}
  if(money<t.cost){showToast('Недостаточно средств');return;}
- money-=t.cost;const b={type:selectedType,x:candidate.x,z:candidate.z,level:1,rotation:rotated};buildings.push(b);createBuilding(b,true);
+ money-=t.cost;const b={type:selectedType,x:candidate.x,z:candidate.z,level:1,rotation:rotated,residents:TYPES[selectedType].pop*.3};buildings.push(b);createBuilding(b,true);
  hideCandidate();selectedBuilding=null;$('objectPanel').classList.remove('show');updateMetrics();syncCityLife();showToast(t.name+' построено');
 }
 $('confirmBuild').addEventListener('click',buildConfirmed);
@@ -866,6 +877,7 @@ function updateObjectPanel(){
  if(t.pop>0){
   detail+=' Занятость жителей: '+Math.round(employmentRate()*100)+'%.';
   detail+=' Привлекательность района: '+districtAttractiveness(b)+'/100.';
+  detail+=' Заселено: '+Math.round((b.residents||0))+'/'+t.pop+' жителей.';
  }else if(['cafe','shop','market'].includes(b.type))detail+=' Заполняемость спросом: '+Math.round(commercialDemand()*100)+'%.';
  else if(JOBS[b.type])detail+=' Рабочих мест: '+Math.round(JOBS[b.type]*(1+((b.level||1)-1)*.18))+'.';
  $('objectName').textContent=t.name;$('objectDesc').textContent=detail;$('objectIncome').textContent=moneyText(income);$('objectLevel').textContent=b.level;
@@ -1250,7 +1262,7 @@ document.addEventListener('keydown',e=>{
  if((e.key==='r'||e.key==='R')&&selectedType)rotatePlacement();
 });
 function saveGame(silent=false){
- const data={money,gameTimeMs,roads:[...roads.values()],buildings:buildings.map(b=>({type:b.type,x:b.x,z:b.z,level:b.level,rotation:rotationOf(b)})),version:5,updated:Date.now()};
+ const data={money,gameTimeMs,roads:[...roads.values()],buildings:buildings.map(b=>({type:b.type,x:b.x,z:b.z,level:b.level,rotation:rotationOf(b),residents:b.residents})),version:6,updated:Date.now()};
  localStorage.setItem('empireDistrictSave',JSON.stringify(data));lastSave=performance.now();if(!silent)showToast('Город сохранён');
 }
 function clearCity(){
@@ -1294,7 +1306,7 @@ function loadGame(){
    if(!TYPES[item.type]||!Number.isInteger(item.x)||!Number.isInteger(item.z))continue;
    const cells=footprintCells(item.x,item.z,item.type,rotationOf(item));
    if(!cells.valid)continue;
-   const b={type:item.type,x:item.x,z:item.z,level:Math.max(1,item.level||1),rotation:rotationOf(item)};buildings.push(b);createBuilding(b,false);
+   const b={type:item.type,x:item.x,z:item.z,level:Math.max(1,item.level||1),rotation:rotationOf(item),residents:Number.isFinite(item.residents)?Math.max(0,Math.min(TYPES[item.type].pop,item.residents)):TYPES[item.type].pop};buildings.push(b);createBuilding(b,false);
   }
   syncCityLife();updateMetrics();return true;
  }catch(e){console.warn('Save could not be loaded',e);return false;}
@@ -1325,7 +1337,7 @@ function loop(now){
  requestAnimationFrame(loop);const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
  updateTraffic(dt);updateParking(dt);
  if(gameRunning){
-  if(now-lastTick>=1000){money+=totalIncome()/60*((now-lastTick)/1000);lastTick=now;updateMetrics();}
+  if(now-lastTick>=1000){const elapsed=(now-lastTick)/1000;updatePopulation(elapsed);money+=totalIncome()/60*elapsed;lastTick=now;updateMetrics();}
   if(now-lastSave>30000)saveGame(true);
  }
  const paused=$('pauseLayer').classList.contains('show');if(gameRunning&&!paused)gameTimeMs+=dt*1000;
