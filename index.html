@@ -133,7 +133,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const moneyText=n=>'₽ '+Math.floor(n).toLocaleString('ru-RU');
-const TILE=1.35,COUNT=45,HALF=(COUNT-1)/2,BLOCK=9;
+const TILE=1.62,COUNT=45,HALF=(COUNT-1)/2,BLOCK=9;
 const TYPES={
  house:{name:'Частный дом',category:'residential',size:[1,1],cost:1200,income:18,pop:8,color:0xb38b68,height:.85,style:'house',desc:'Небольшой частный дом. Даёт городу первых жителей и налоговые поступления.',icon:'house'},
  townhouse:{name:'Таунхаус',category:'residential',size:[1,2],cost:2600,income:42,pop:22,color:0xb58d70,height:1.25,style:'row',desc:'Компактное жильё для нескольких семей.',icon:'row'},
@@ -179,7 +179,7 @@ let money=18000,buildings=[],selectedType=null,candidate=null,selectedBuilding=n
 let lastTick=performance.now(),lastFrame=performance.now(),lastSave=performance.now(),toastTimer=null,ghost=null,hoverOverlay=null,ghostCell=null;
 let cameraAzimuth=Math.PI/4,cameraZoom=1.15,targetX=0,targetZ=0,goalTargetX=0,goalTargetZ=0;
 const occupied=new Map(),roads=new Map(),roadObjects=new Map(),vehicles=[],pedestrians=[],activePointers=new Map();
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x566e60);scene.fog=new THREE.Fog(0x566e60,90,175);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x526b58);scene.fog=new THREE.Fog(0x526b58,115,210);
 const camera=new THREE.OrthographicCamera(-24,24,18,-18,.1,180);
 camera.position.set(44,55,44);camera.lookAt(0,0,0);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
@@ -189,8 +189,30 @@ renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.
 scene.add(new THREE.HemisphereLight(0xd9e8d4,0x29372d,1.25));
 const sun=new THREE.DirectionalLight(0xffe1b5,2.65);sun.position.set(-32,48,22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-60;sun.shadow.camera.right=60;sun.shadow.camera.top=60;sun.shadow.camera.bottom=-60;sun.shadow.bias=-.00025;scene.add(sun);
 const mats={ground:new THREE.MeshStandardMaterial({color:0x456b49,roughness:1}),road:new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),window:new THREE.MeshStandardMaterial({color:0x1d3945,roughness:.2,metalness:.28}),metal:new THREE.MeshStandardMaterial({color:0x3e4943,roughness:.55}),white:new THREE.MeshStandardMaterial({color:0xe5e0cc,roughness:.9})};
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,260),mats.ground);ground.rotation.x=-Math.PI/2;ground.position.y=-.55;ground.receiveShadow=true;scene.add(ground);
-const cityBase=new THREE.Mesh(new THREE.BoxGeometry(COUNT*TILE+.4,.5,COUNT*TILE+.4),new THREE.MeshStandardMaterial({color:0x5b6258,roughness:1}));cityBase.position.y=-.3;cityBase.receiveShadow=true;cityBase.castShadow=true;scene.add(cityBase);
+function terrainHeightAt(x,z){
+ const broad=Math.sin(x*.055+Math.sin(z*.036)*1.6)*.58+Math.cos(z*.061-x*.022)*.48;
+ const ridge=Math.sin((x+z)*.031)*.34+Math.cos((x-z)*.047)*.22;
+ const detail=Math.sin(x*.19+z*.13)*.045+Math.cos(z*.17-x*.11)*.035;
+ const edge=Math.max(0,Math.min(1,(Math.max(Math.abs(x),Math.abs(z))-18)/48));
+ return broad*.38+ridge*.34+detail+edge*edge*.48*(Math.sin(x*.08)*.55+Math.cos(z*.073)*.45);
+}
+function createTerrain(){
+ const geo=new THREE.PlaneGeometry(150,150,144,144),pos=geo.attributes.position;
+ const colors=[],grassA=new THREE.Color(0x365b35),grassB=new THREE.Color(0x54783b),dry=new THREE.Color(0x766b4c),rock=new THREE.Color(0x66675b);
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i),z=-pos.getY(i),h=terrainHeightAt(x,z);
+  pos.setZ(i,h-.14);
+  const patch=(Math.sin(x*.31+Math.cos(z*.12))*Math.cos(z*.27-x*.08)+1)*.5;
+  let col=grassA.clone().lerp(grassB,Math.max(0,Math.min(1,.35+patch*.65-h*.08)));
+  if(patch<.17)col.lerp(dry,.55);
+  if(h>1.0)col.lerp(rock,Math.min(.62,(h-1)*.42));
+  colors.push(col.r,col.g,col.b);
+ }
+ geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
+ const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1});
+ const mesh=new THREE.Mesh(geo,mat);mesh.rotation.x=-Math.PI/2;mesh.position.y=0;mesh.receiveShadow=true;scene.add(mesh);
+}
+createTerrain();
 const cellGeometry=new THREE.BoxGeometry(TILE+.012,.1,TILE+.012);
 const cellMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
 const cellInstances=new THREE.InstancedMesh(cellGeometry,cellMaterial,COUNT*COUNT);cellInstances.receiveShadow=true;cellInstances.castShadow=false;scene.add(cellInstances);
@@ -205,8 +227,8 @@ function createCitySurface(){
  let index=0;
  for(let z=0;z<COUNT;z++)for(let x=0;x<COUNT;x++){
   const p=cellPosition(x,z);
-  dummy.position.set(p.x,.07,p.z);dummy.rotation.set(0,0,0);dummy.updateMatrix();cellInstances.setMatrixAt(index,dummy.matrix);
-  const c=((x*7+z*13)%5===0)?0x6f865f:((x+z)%2?0x718660:0x7a9067);
+  dummy.position.set(p.x,terrainHeightAt(p.x,p.z)+.045,p.z);dummy.rotation.set(0,0,0);dummy.updateMatrix();cellInstances.setMatrixAt(index,dummy.matrix);
+  const c=((x*7+z*13)%5===0)?0x4f7040:((x+z)%2?0x526f3f:0x5d7845);
   cellInstances.setColorAt(index,new THREE.Color(c));cellData.push({x,z,road:false,side:false,lot:true});index++;
  }
  cellInstances.instanceMatrix.needsUpdate=true;if(cellInstances.instanceColor)cellInstances.instanceColor.needsUpdate=true;
@@ -220,7 +242,7 @@ function box(g,w,h,d,x,y,z,mat,cast=true){
  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;g.add(m);return m;
 }
 function makeRoadSurface(x,z){
- const p=cellPosition(x,z),g=new THREE.Group();g.position.set(p.x,0,p.z);
+ const p=cellPosition(x,z),g=new THREE.Group();g.position.set(p.x,terrainHeightAt(p.x,p.z),p.z);
  const west=roads.has(roadKey(x-1,z)),east=roads.has(roadKey(x+1,z)),north=roads.has(roadKey(x,z-1)),south=roads.has(roadKey(x,z+1));
  const horizontal=west||east,vertical=north||south,connections=[west,east,north,south].filter(Boolean).length;
  const asphalt=new THREE.MeshStandardMaterial({color:0x30383a,roughness:.96});
@@ -374,7 +396,7 @@ function setCandidate(x,z){
 function showGhostAt(x,z){
  if(!selectedType)return;const s=footprintCells(x,z,selectedType,rotated),check=candidateCheck(x,z),w=s.w,d=s.d;
  const p=cellPosition(x,z),cx=p.x+(w-1)*TILE/2,cz=p.z+(d-1)*TILE/2;
- ghost.visible=true;ghost.position.set(cx,.15,cz);ghost.rotation.y=rotated?Math.PI/2:0;ghost.scale.set(1,1,1);
+ ghost.visible=true;ghost.position.set(cx,terrainHeightAt(cx,cz)+.15,cz);ghost.rotation.y=rotated?Math.PI/2:0;ghost.scale.set(1,1,1);
  hoverOverlay.visible=true;hoverOverlay.position.set(cx,.145,cz);hoverOverlay.scale.set(w,1,d);
  hoverOverlay.material.color.set(check.valid?0x52d47e:0xf0645c);
  hoverOverlay.material.opacity=check.valid?.48:.58;
@@ -406,7 +428,7 @@ function drawRoadPreview(path){
   if(p.x<0||p.z<0||p.x>=COUNT||p.z>=COUNT)continue;
   const at=cellPosition(p.x,p.z),mat=new THREE.MeshBasicMaterial({color:check.valid?0x45d57b:0xe75d54,transparent:true,opacity:.48,depthWrite:false});
   const tile=new THREE.Mesh(new THREE.BoxGeometry(TILE*.92,.12,TILE*.92),mat);
-  tile.position.set(at.x,.23,at.z);roadPreviewGroup.add(tile);
+  tile.position.set(at.x,terrainHeightAt(at.x,at.z)+.23,at.z);roadPreviewGroup.add(tile);
  }
 }
 function updateCandidatePanel(){
