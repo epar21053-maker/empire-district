@@ -563,7 +563,7 @@ function makeBuilding(type,level=1,ghostMode=false){
   // Long shallow gabled roof and loading apron distinguish logistics from a workshop.
   const roofA=box(g,w*.52,.10,d*.98,-w*.24,.25+bodyH+.12,0,roofMat,false);roofA.rotation.z=-.16;
   const roofB=box(g,w*.52,.10,d*.98,w*.24,.25+bodyH+.12,0,roofMat,false);roofB.rotation.z=.16;
-  box(g,w*.66,.055,.16,0,.25,d*.455,M(0x8e9186),false);
+  box(g,w*.66,.055,.16,0,.25,d*.40,M(0x8e9186),false);
   for(let i=0;i<3;i++){
    box(g,.32,.50,.035,-w*.30+i*w*.30,.49,d*.468,dark,false);
    box(g,.30,.035,.08,-w*.30+i*w*.30,.22,d*.48,accent,false);
@@ -865,7 +865,7 @@ function createBuilding(b,animate=true){
 }
 const animations=[],voxelDebris=[];
 let parkingSpawnClock=0;
-function spawnParkingArrival(lot,slot){const s=footprintCells(lot.x,lot.z,lot.type,rotationOf(lot)),p=cellPosition(lot.x,lot.z),cx=p.x+(s.w-1)*TILE/2,cz=p.z+(s.d-1)*TILE/2,edges=[{x:lot.x-1,z:lot.z},{x:lot.x+s.w,z:lot.z},{x:lot.x,z:lot.z-1},{x:lot.x,z:lot.z+s.d}],edge=edges.find(n=>roads.has(roadKey(n.x,n.z)));if(!edge)return;const road=cellPosition(edge.x,edge.z),dx=cx-road.x,dz=cz-road.z,mag=Math.hypot(dx,dz)||1,ux=dx/mag,uz=dz/mag,mesh=makeCar('parked',true);mesh.scale.setScalar(.435);const turn=rotationOf(lot),angle=turn*Math.PI/2,localX=[-.78,0,.78][slot],start={x:cx-ux*2.15,z:cz-uz*2.15},target={x:cx+localX*Math.cos(angle)+.25*Math.sin(angle),z:cz-localX*Math.sin(angle)+.25*Math.cos(angle)};mesh.position.set(start.x,.215,start.z);mesh.rotation.y=Math.atan2(-uz,ux);parkingArrivals.push({mesh,lot,slot,start,target,elapsed:0,duration:4.2,ux,uz,parkYaw:angle+Math.PI/2});}
+function spawnParkingArrival(lot,slot){const s=footprintCells(lot.x,lot.z,lot.type,rotationOf(lot)),p=cellPosition(lot.x,lot.z),cx=p.x+(s.w-1)*TILE/2,cz=p.z+(s.d-1)*TILE/2,edges=[{x:lot.x-1,z:lot.z},{x:lot.x+s.w,z:lot.z},{x:lot.x,z:lot.z-1},{x:lot.x,z:lot.z+s.d}],edge=edges.find(n=>roads.has(roadKey(n.x,n.z)));if(!edge)return;const road=cellPosition(edge.x,edge.z),dx=cx-road.x,dz=cz-road.z,mag=Math.hypot(dx,dz)||1,ux=dx/mag,uz=dz/mag,mesh=makeCar('parked',true);mesh.scale.setScalar(.435);const turn=rotationOf(lot),angle=turn*Math.PI/2,localX=[-.78,0,.78][slot],start={x:cx-ux*2.15,z:cz-uz*2.15},target={x:cx+localX*Math.cos(angle)+.25*Math.sin(angle),z:cz-localX*Math.sin(angle)+.25*Math.cos(angle)};mesh.position.set(start.x,.2153,start.z);mesh.rotation.y=Math.atan2(-uz,ux);parkingArrivals.push({mesh,lot,slot,start,target,elapsed:0,duration:4.2,ux,uz,parkYaw:angle+Math.PI/2});}
 function updateParking(dt){parkingSpawnClock+=dt;if(parkingSpawnClock>7){parkingSpawnClock=0;for(const lot of buildings.filter(b=>b.type==='parking')){lot.parkedSlots=lot.parkedSlots||[];if(lot.parkedSlots.length+parkingArrivals.filter(a=>a.lot===lot).length<3){const slot=[0,1,2].find(i=>!lot.parkedSlots.includes(i)&&!parkingArrivals.some(a=>a.lot===lot&&a.slot===i));if(slot!==undefined)spawnParkingArrival(lot,slot);}}}for(let i=parkingArrivals.length-1;i>=0;i--){const a=parkingArrivals[i];a.elapsed+=dt;const t=Math.min(1,a.elapsed/a.duration),ease=t*t*(3-2*t);a.mesh.position.x=a.start.x+(a.target.x-a.start.x)*ease;a.mesh.position.z=a.start.z+(a.target.z-a.start.z)*ease;a.mesh.rotation.y=t>.62?a.parkYaw:Math.atan2(-a.uz,a.ux);if(t>=1){a.mesh.rotation.y=a.parkYaw;a.lot.parkedSlots=a.lot.parkedSlots||[];a.lot.parkedMeshes=a.lot.parkedMeshes||[];a.lot.parkedSlots.push(a.slot);a.lot.parkedMeshes.push(a.mesh);parkingArrivals.splice(i,1);}}}
 function buildConfirmed(){
  if(!candidate)return;playSound(candidate.kind==='road'?'road':'build');
@@ -1235,7 +1235,7 @@ function advanceRoadAgent(agent,dt,walker=false){
   offset={x:incoming.x+(outgoing.x-incoming.x)*t,z:incoming.z+(outgoing.z-incoming.z)*t};
  }
  const worldX=x+offset.x,worldZ=z+offset.z;
- agent.mesh.position.set(worldX,terrainHeightAt(worldX,worldZ)+(walker?.207:.158),worldZ);
+ agent.mesh.position.set(worldX,terrainHeightAt(worldX,worldZ)+(walker?.207:.1576),worldZ);
  // Cars point along their local +X axis; pedestrians face local +Z.
  const desiredYaw=walker?Math.atan2(dx,dz):-Math.atan2(dz,dx);
  if(!Number.isFinite(agent.visualYaw))agent.visualYaw=desiredYaw;
@@ -1408,7 +1408,7 @@ function clearCity(){
  buildings=[];occupied.clear();
  for(const a of animations){scene.remove(a.mesh);if(a.scaffold){scene.remove(a.scaffold);disposeTree(a.scaffold);}}animations.length=0;
  for(const d of voxelDebris){scene.remove(d.mesh);d.mesh.material.dispose();}voxelDebris.length=0;
- streetLights.length=0;trafficSignals.length=0;trafficSignalClock=0;
+ streetLights.length=0;trafficSignals.length=0;trafficSignalClock=0;parkingSpawnClock=0;
  for(const g of roadObjects.values()){scene.remove(g);disposeTree(g);}roadObjects.clear();roads.clear();
  for(const v of vehicles){scene.remove(v.mesh);disposeTree(v.mesh);}vehicles.length=0;
  for(const a of parkingArrivals){scene.remove(a.mesh);disposeTree(a.mesh);}parkingArrivals.length=0;
