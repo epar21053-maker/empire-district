@@ -65,7 +65,11 @@
 .mode-text{color:#efffd9;text-shadow:0 2px 8px #18351d;top:82px}.zoom-button{background:#1d3b27eF;border-color:#82ad6a;color:#efffd5;box-shadow:0 5px 16px #0a1c0c88}
 .mode-controls{position:fixed;z-index:5;top:111px;left:50%;transform:translateX(-50%);display:flex;gap:7px;pointer-events:auto}.mode-control{padding:9px 14px;border:1px solid #8caf72;border-radius:9px;background:#1a3b25eF;color:#f0ffdf;font-size:11px;font-weight:750;box-shadow:0 6px 20px #0a1c0c66;backdrop-filter:blur(10px)}.mode-control.active{background:#a9df70;color:#1c3920;border-color:#d6f69a}.mode-control[hidden]{display:none}
 .mode-control.observe{background:#294d35;border-color:#b2d987}.mode-control.observe.active{background:#c5e98d;color:#18351d}
-#gameUI.spectating .build-dock,#gameUI.spectating #candidatePanel,#gameUI.spectating #objectPanel{opacity:0;visibility:hidden;pointer-events:none}
+#gameUI.spectating .build-dock,#gameUI.spectating #candidatePanel,#gameUI.spectating #objectPanel,#gameUI.spectating .topbar,#gameUI.spectating .zoom-controls,#gameUI.spectating .mode-controls{opacity:0;visibility:hidden;pointer-events:none}
+#gameUI.spectating #observeMode{opacity:1;visibility:visible;pointer-events:auto;position:absolute;top:18px;left:18px;z-index:8;padding:11px 16px;border:1px solid #d5e9bb;border-radius:12px;background:#1a2c20eF;color:#eff8e7;font-size:12px;font-weight:800;box-shadow:0 8px 28px #0006;backdrop-filter:blur(12px)}
+#gameUI.spectating #observeMode:before{content:'●';color:#b8eb7b;margin-right:9px}
+#gameUI.spectating .mode-text{top:auto;bottom:18px;left:50%;right:auto;transform:translateX(-50%);max-width:calc(100% - 36px);text-align:center;background:#142019c9;color:#e5efdf;border-color:#78906f;padding:9px 14px;font-size:10px;letter-spacing:.08em}
+@media(max-width:700px){#gameUI.spectating #observeMode{top:12px;left:12px;padding:10px 13px}#gameUI.spectating .mode-text{bottom:12px;font-size:9px}}
 .day-clock{align-self:center;min-width:55px;padding:7px 9px;border:1px solid #76986b;border-radius:8px;background:#213e2a;color:#ffe6a5;font-variant-numeric:tabular-nums;font-weight:800;font-size:12px;text-align:center}.tool-button.muted{opacity:.55}.tool-button{background:#31543a;border:1px solid #678a5e}.tool-button svg{stroke:#eaffd8}
 #menu{background:linear-gradient(90deg,rgba(9,28,17,.94),rgba(11,37,19,.78) 42%,rgba(15,48,23,.12)),linear-gradient(0deg,rgba(8,24,14,.4),transparent 48%)}.menu-title span{color:#b7ef79}.menu-eyebrow{color:#b8e889}.menu-button.primary{background:linear-gradient(110deg,#a5e36b,#d2f17e)}
 @media(max-width:700px){.mode-controls{top:73px;left:auto;right:12px;transform:none}.mode-control{padding:8px 10px;font-size:10px}.mode-text{top:70px;left:12px;right:auto;max-width:48%;font-size:8px}.day-clock{min-width:43px;padding:6px 5px;font-size:10px}.top-actions{gap:5px}}
@@ -217,11 +221,14 @@ function iconSvg(type){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(IC
 let money=18000,buildings=[],selectedType=null,candidate=null,selectedBuilding=null,category='residential',buildMode=false,roadMode=false,roadStart=null,gameRunning=false,gameTimeMs=0;
 let lastTick=performance.now(),lastFrame=performance.now(),lastSave=performance.now(),toastTimer=null,ghost=null,hoverOverlay=null,ghostCell=null;
 let cameraAzimuth=Math.PI/4,cameraZoom=1.15,targetX=0,targetZ=0,goalTargetX=0,goalTargetZ=0;
-let spectatorActive=false,spectatorAgent=null,spectatorYawOffset=0,spectatorPitch=.04;
+let spectatorActive=false,spectatorAgent=null,spectatorYawOffset=0,spectatorPitch=.025;
 const occupied=new Map(),roads=new Map(),roadObjects=new Map(),vehicles=[],pedestrians=[],parkingArrivals=[],activePointers=new Map();
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x82c9f0);scene.fog=new THREE.Fog(0x82c9f0,260,430);
 const camera=new THREE.OrthographicCamera(-24,24,18,-18,.1,180);
 camera.position.set(44,55,44);camera.lookAt(0,0,0);
+// A separate perspective camera is used only for the true first-person citizen view.
+const spectatorCamera=new THREE.PerspectiveCamera(72,window.innerWidth/window.innerHeight,.05,500);
+spectatorCamera.position.set(0,1.5,0);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
 const savedPrefs=(()=>{try{return JSON.parse(localStorage.getItem('empireDistrictSettings')||'{}')}catch(e){return {}}})();
 soundEnabled=savedPrefs.soundEnabled!==false;
@@ -967,19 +974,19 @@ function enterSpectator(){
  document.querySelectorAll('.build-item').forEach(el=>el.classList.remove('active'));
  spectatorAgent=pedestrians[Math.floor(Math.random()*pedestrians.length)];
  spectatorYawOffset=0;
- spectatorPitch=.035;spectatorActive=true;spectatorAgent.mesh.visible=false;
+ spectatorPitch=.025;spectatorActive=true;spectatorAgent.mesh.visible=false;
  $('gameUI').classList.add('spectating');$('observeMode').classList.add('active');
  $('observeMode').textContent='Вернуться к карте';$('moveMode').classList.remove('active');
- $('modeText').textContent='ВЗГЛЯД ПРОХОЖЕГО · ПРОВЕДИ ПАЛЬЦЕМ ИЛИ МЫШЬЮ, ЧТОБЫ ОСМОТРЕТЬСЯ';
- $('dockHint').textContent='Наблюдение за городской жизнью';camera.userData.zoomGoal=1.75;
- showToast('Ты смотришь глазами случайного прохожего');
+ $('modeText').textContent='ПЕРВЫЙ ЛИЦО · СМОТРИШЬ ПО ХОДУ ДВИЖЕНИЯ · СВАЙП / МЫШЬ — ПОВОРОТ ГОЛОВЫ';
+ $('dockHint').textContent='Осмотр от первого лица · проведи пальцем или мышью, чтобы повернуть голову';
+ showToast('Вид от первого лица: ты смотришь вперёд по ходу прохожего');
 }
 function exitSpectator(){
  if(!spectatorActive)return;
  if(spectatorAgent&&spectatorAgent.mesh)spectatorAgent.mesh.visible=true;
  if(spectatorAgent&&spectatorAgent.mesh&&spectatorAgent.mesh.position){goalTargetX=spectatorAgent.mesh.position.x;goalTargetZ=spectatorAgent.mesh.position.z;}
  spectatorAgent=null;spectatorActive=false;$('gameUI').classList.remove('spectating');
- $('observeMode').classList.remove('active');$('observeMode').textContent='Наблюдать';camera.userData.zoomGoal=1.15;
+ $('observeMode').classList.remove('active');$('observeMode').textContent='Наблюдать';
  $('modeText').textContent='РЕЖИМ ОБЗОРА · ПЕРЕМЕЩАЙСЯ ПО ГОРОДУ';
  $('dockHint').textContent='Зажми и перетаскивай карту · колесо или щипок — масштаб';$('moveMode').classList.add('active');
 }
@@ -1340,9 +1347,20 @@ function updateCamera(){
    else{spectatorAgent=pedestrians[Math.floor(Math.random()*pedestrians.length)];spectatorAgent.mesh.visible=false;}
   }
   if(spectatorActive&&spectatorAgent){
-   const p=spectatorAgent.mesh.position,eyeY=p.y+1.02;
+   const p=spectatorAgent.mesh.position;
    const yaw=(Number.isFinite(spectatorAgent.visualYaw)?spectatorAgent.visualYaw:0)+spectatorYawOffset;
-   camera.position.set(p.x,eyeY,p.z);camera.lookAt(p.x+Math.sin(yaw)*8,eyeY+spectatorPitch*5,p.z+Math.cos(yaw)*8);return;
+   const bob=Math.sin(performance.now()*.012+(spectatorAgent.mesh.userData.walkOffset||0))*.008;
+   // Pedestrian feet are at the root; eyes sit just above the block head.
+   const eyeY=p.y+.405+bob;
+   const cp=Math.cos(spectatorPitch),sp=Math.sin(spectatorPitch);
+   const lookDistance=12;
+   spectatorCamera.position.set(p.x,eyeY,p.z);
+   spectatorCamera.lookAt(
+    p.x+Math.sin(yaw)*cp*lookDistance,
+    eyeY+sp*lookDistance,
+    p.z+Math.cos(yaw)*cp*lookDistance
+   );
+   return;
   }
  }
  const radius=75,az=Math.PI/4,cx=goalTargetX+Math.sin(az)*radius,cz=goalTargetZ+Math.cos(az)*radius;
@@ -1390,7 +1408,8 @@ $('zoomIn').addEventListener('click',()=>setZoom(camera.userData.zoomGoal*1.18))
 $('zoomOut').addEventListener('click',()=>setZoom(camera.userData.zoomGoal/1.18));
 function resize(){
  const w=innerWidth,h=innerHeight,aspect=w/h,viewH=34;
- camera.left=-viewH*aspect/2;camera.right=viewH*aspect/2;camera.top=viewH/2;camera.bottom=-viewH/2;camera.updateProjectionMatrix();renderer.setSize(w,h);
+ camera.left=-viewH*aspect/2;camera.right=viewH*aspect/2;camera.top=viewH/2;camera.bottom=-viewH/2;camera.updateProjectionMatrix();
+ spectatorCamera.aspect=aspect;spectatorCamera.updateProjectionMatrix();renderer.setSize(w,h);
 }
 function hitCell(e){
  const r=renderer.domElement.getBoundingClientRect();const pt=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));
@@ -1409,7 +1428,7 @@ function pointerMove(e){
  if(spectatorActive&&active&&activePointers.size===1){
   const dx=e.clientX-active.x,dy=e.clientY-active.y;
   if(Math.abs(e.clientX-active.startX)+Math.abs(e.clientY-active.startY)>4)active.moved=true;
-  spectatorYawOffset-=dx*.0042;spectatorPitch=Math.max(-.18,Math.min(.22,spectatorPitch-dy*.0018));
+  spectatorYawOffset-=dx*.0032;spectatorPitch=Math.max(-.48,Math.min(.48,spectatorPitch-dy*.0025));
   active.x=e.clientX;active.y=e.clientY;return;
  }
  if(!active){
@@ -1569,7 +1588,7 @@ function loop(now){
   if(autosaveEnabled&&now-lastSave>30000)saveGame(true);
  }else lastTick=now;
  if(gameRunning&&!paused)gameTimeMs+=dt*1000;
- updateCamera();updateDayNight(gameTimeMs);animateBuildings(now,dt);renderer.render(scene,camera);
+ updateCamera();updateDayNight(gameTimeMs);animateBuildings(now,dt);renderer.render(scene,spectatorActive?spectatorCamera:camera);
 }
 resize();addEventListener('resize',resize);requestAnimationFrame(loop);
 })();
