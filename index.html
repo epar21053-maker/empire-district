@@ -486,8 +486,9 @@ function makeBuilding(type,level=1,ghostMode=false){
    const uz=-d*.245+unit*d*.49;
    const left=box(g,w*.57,.105,d*.43,-w*.205,.2+bodyH+.19,uz,rowRoof,false);left.rotation.z=-.42;
    const right=box(g,w*.57,.105,d*.43,w*.205,.2+bodyH+.19,uz,rowRoof,false);right.rotation.z=.42;
-   box(g,.24,.42,.045,0,.39,d*.455,doorMat,false);
-   box(g,.34,.055,.07,0,.17+bodyH*.48,d*.475,gableMat,false);
+   const entryZ=unit===0?d*.455:-d*.455;
+   box(g,.24,.42,.045,0,.39,entryZ,doorMat,false);
+   box(g,.34,.055,.07,0,.17+bodyH*.48,entryZ*1.035,gableMat,false);
    box(g,w*.34,.055,.07,0,.2+bodyH+.055,uz,gableMat,false);
   }
   for(let i=0;i<4;i++){
@@ -547,18 +548,9 @@ function makeBuilding(type,level=1,ghostMode=false){
    for(let i=0;i<4;i++)box(g,.055,bodyH*.88,.06,-w*.38+i*w*.25,.2+bodyH/2,d*.468,steel,false);
   }
  }
- if(type==='cafe'){
-  // Compact sidewalk terrace, fully contained by the cafe's own footprint.
-  const tableMat=M(0xf0dfb8),chairMat=M(0x477b64);
-  for(let i=0;i<2;i++){
-   const tx=-.31+i*.62,tz=d*.36;
-   const top=new THREE.Mesh(new THREE.CylinderGeometry(.115,.115,.035,16),tableMat);top.position.set(tx,.39,tz);g.add(top);
-   const leg=new THREE.Mesh(new THREE.CylinderGeometry(.022,.03,.19,8),steel);leg.position.set(tx,.28,tz);g.add(leg);
-   for(const a of [0,Math.PI]){
-    const chair=box(g,.13,.065,.13,tx+Math.cos(a)*.18,.28,tz+Math.sin(a)*.18,chairMat,false);chair.rotation.y=-a;
-   }
-  }
- }
+ // Cafe street life is represented by its recessed glazed frontage and canopy;
+ // omit detached terrace furniture on this one-cell footprint to avoid clipping.
+
  if(type==='office'){
   // Vertical curtain-wall mullions and a recessed entrance.
   for(let i=0;i<7;i++)box(g,.035,bodyH,.045,-w*.42+i*w*.14,.17+bodyH/2,d*.492,steel,false);
