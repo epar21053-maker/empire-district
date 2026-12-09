@@ -260,7 +260,7 @@ function addTrafficSignal(g,x,z){
   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.56,7),poleMat);pole.position.set(sx,.48,sz);g.add(pole);
   const axis=sx*sz>0?'horizontal':'vertical';
   const head=new THREE.Mesh(new THREE.BoxGeometry(.14,.37,.13),housingMat);head.position.set(sx,.83,sz);head.rotation.y=axis==='horizontal'?Math.PI/2:0;g.add(head);
-  const set=[],toward=axis==='horizontal'?(sx>0?-1:1):(sz>0?-1:1);
+  const set=[],toward=axis==='horizontal'?(sx>0?1:-1):(sz>0?1:-1);
   for(let i=0;i<3;i++){const bulb=new THREE.Mesh(new THREE.BoxGeometry(.075,.075,.025),[red,amber,green][i]);bulb.position.set(sx+(axis==='horizontal'?toward*.071:0),.94-i*.105,sz+(axis==='vertical'?toward*.071:0));if(axis==='horizontal')bulb.rotation.y=Math.PI/2;g.add(bulb);set.push(bulb);}
   lamps.push({set,axis});
  }
