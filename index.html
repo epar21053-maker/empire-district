@@ -479,16 +479,22 @@ function makeBuilding(type,level=1,ghostMode=false){
  // Stronger silhouettes for the smaller building families. These details deliberately
  // change rooflines, entrances and street frontage instead of merely adding windows.
  if(type==='townhouse'){
-  const roofMat=M(0x754a38),gableMat=M(0x9a6547);
+  // Two attached homes arranged along the long axis. Roof pieces stay inside
+  // the lot and meet cleanly at the ridge instead of using oversized cones.
+  const rowRoof=M(0x704638),gableMat=M(0x9a6547),doorMat=M(0x49382f);
   for(let unit=0;unit<2;unit++){
-   const ux=-w*.25+unit*w*.5;
-   const roof=new THREE.Mesh(new THREE.ConeGeometry(.82,.48,4),roofMat);
-   roof.rotation.y=Math.PI/4;roof.scale.set(.78,.8,.58);roof.position.set(ux,.2+bodyH+.25,0);g.add(roof);
-   box(g,.36,.44,.055,ux,.40,d*.47,M(unit===0?0x4c3b31:0x394b42),false);
-   box(g,.48,.08,.13,ux,.19+bodyH*.48,d*.49,gableMat,false);
-   box(g,.52,.06,.22,ux,.24,d*.58,roofMat,false);
+   const uz=-d*.245+unit*d*.49;
+   const left=box(g,w*.57,.105,d*.43,-w*.205,.2+bodyH+.19,uz,rowRoof,false);left.rotation.z=-.42;
+   const right=box(g,w*.57,.105,d*.43,w*.205,.2+bodyH+.19,uz,rowRoof,false);right.rotation.z=.42;
+   box(g,.24,.42,.045,0,.39,d*.455,doorMat,false);
+   box(g,.34,.055,.07,0,.17+bodyH*.48,d*.475,gableMat,false);
+   box(g,w*.34,.055,.07,0,.2+bodyH+.055,uz,gableMat,false);
   }
-  for(let i=0;i<4;i++)box(g,.12,.19,.035,-w*.34+i*w*.22,.30+bodyH*.66,d*.49,glass,false);
+  for(let i=0;i<4;i++){
+   const z=-d*.34+i*d*.225;
+   box(g,.16,.20,.035,-w*.20,.30+bodyH*.66,z,glass,false);
+   box(g,.16,.20,.035,w*.20,.30+bodyH*.66,z,glass,false);
+  }
  }
  if(type==='shop'){
   // A corner-store frontage: recessed glazing, framed display windows and a projecting sign.
@@ -542,15 +548,14 @@ function makeBuilding(type,level=1,ghostMode=false){
   }
  }
  if(type==='cafe'){
-  // Small outdoor terrace with round tables and individual chairs.
-  const tableTop=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.035,16),M(0xf0dfb8));
+  // Compact sidewalk terrace, fully contained by the cafe's own footprint.
+  const tableMat=M(0xf0dfb8),chairMat=M(0x477b64);
   for(let i=0;i<2;i++){
-   const tx=-.34+i*.68,tz=d*.73;
-   const top=tableTop.clone();top.position.set(tx,.40,tz);g.add(top);
-   const leg=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.20,8),steel);leg.position.set(tx,.29,tz);g.add(leg);
-   for(const a of [0,Math.PI/2,Math.PI,Math.PI*1.5]){
-    const chair=box(g,.15,.07,.15,tx+Math.cos(a)*.24,.29,tz+Math.sin(a)*.24,M(0x477b64),false);
-    chair.rotation.y=-a;
+   const tx=-.31+i*.62,tz=d*.36;
+   const top=new THREE.Mesh(new THREE.CylinderGeometry(.115,.115,.035,16),tableMat);top.position.set(tx,.39,tz);g.add(top);
+   const leg=new THREE.Mesh(new THREE.CylinderGeometry(.022,.03,.19,8),steel);leg.position.set(tx,.28,tz);g.add(leg);
+   for(const a of [0,Math.PI]){
+    const chair=box(g,.13,.065,.13,tx+Math.cos(a)*.18,.28,tz+Math.sin(a)*.18,chairMat,false);chair.rotation.y=-a;
    }
   }
  }
@@ -608,9 +613,12 @@ function makeBuilding(type,level=1,ghostMode=false){
  if(type==='plant'){
   // Cooling towers with a tapered profile, plus a substation transformer row.
   for(let i=0;i<2;i++){
-   const tower=new THREE.Mesh(new THREE.CylinderGeometry(.16,.23,.82,14,1,true),M(0x9ba5a0,.72));
-   tower.position.set(-w*.27+i*w*.54,.58+bodyH,-d*.18);tower.castShadow=!ghostMode;g.add(tower);
-   const rim=new THREE.Mesh(new THREE.TorusGeometry(.18,.025,6,16),steel);rim.rotation.x=Math.PI/2;rim.position.set(-w*.27+i*w*.54,.99+bodyH,-d*.18);g.add(rim);
+   const tx=-w*.27+i*w*.54,tz=-d*.18;
+   // Closed tapered cooling towers with a finished lip, not hollow clipped shells.
+   const tower=new THREE.Mesh(new THREE.CylinderGeometry(.19,.25,.78,18,1,false),M(0x9ba5a0,.72));
+   tower.position.set(tx,.58+bodyH,tz);tower.castShadow=!ghostMode;g.add(tower);
+   const rim=new THREE.Mesh(new THREE.TorusGeometry(.19,.025,8,20),steel);rim.rotation.x=Math.PI/2;rim.position.set(tx,.97+bodyH,tz);g.add(rim);
+   const inner=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.025,18),M(0x596d70));inner.position.set(tx,.96+bodyH,tz);g.add(inner);
   }
   for(let i=0;i<3;i++)box(g,.19,.25,.20,-w*.28+i*w*.28,.34+bodyH,d*.25,steel,false);
  }
