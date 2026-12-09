@@ -721,15 +721,24 @@ function hideCandidate(){candidate=null;roadStart=null;$('candidatePanel').class
 function showToast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1900);}
 const JOBS={cafe:8,shop:10,market:24,office:55,workshop:12,warehouse:16,factory:38,plant:14,school:12,clinic:10,police:8,parking:2,park:2};
 function population(){return buildings.reduce((sum,b)=>sum+(TYPES[b.type].pop>0?(Number.isFinite(b.residents)?b.residents:TYPES[b.type].pop):0),0);}
+function housingCapacity(){return buildings.reduce((sum,b)=>sum+Math.max(0,TYPES[b.type].pop||0),0);}
 function jobCapacity(){return buildings.reduce((sum,b)=>sum+(JOBS[b.type]||0)*(1+((b.level||1)-1)*.18),0);}
 function employedResidents(){return Math.min(population(),jobCapacity());}
+function housingDemand(){
+ const capacity=housingCapacity(),residents=population(),vacancies=Math.max(0,capacity-residents);
+ if(!capacity||vacancies<1)return 0;
+ const jobsAvailable=Math.max(0,jobCapacity()-residents*.65);
+ const attraction=buildings.filter(b=>TYPES[b.type].pop>0).reduce((sum,b)=>sum+districtAttractiveness(b),0)/Math.max(1,buildings.filter(b=>TYPES[b.type].pop>0).length);
+ return Math.round(Math.max(0,Math.min(100,(jobsAvailable/Math.max(8,vacancies*.32))*(.55+.45*attraction/100)*100)));
+}
 function updatePopulation(dt){
- const jobs=jobCapacity(),residents=population(),workforce= residents?Math.min(1,jobs/residents):0;
+ const jobs=jobCapacity(),residents=population(),workforce=residents?Math.min(1,jobs/residents):0,demand=housingDemand()/100;
  for(const b of buildings){const capacity=TYPES[b.type].pop;if(!capacity)continue;
   if(!Number.isFinite(b.residents))b.residents=capacity*.3;
   const attractiveness=districtAttractiveness(b),employmentSupport=.55+.45*workforce;
   const target=capacity*(.2+.8*attractiveness/100)*employmentSupport;
-  const rate=capacity*.004*dt;
+  const migrationSpeed=.12+.88*demand;
+  const rate=capacity*.004*migrationSpeed*dt;
   if(b.residents<target)b.residents=Math.min(target,b.residents+rate);
   else if(b.residents>target)b.residents=Math.max(target,b.residents-rate*.7);
  }
@@ -774,7 +783,7 @@ function buildingIncome(b){
 }
 function totalIncome(){return buildings.reduce((sum,b)=>sum+buildingIncome(b),0);}
 function updateMetrics(){
- $('money').textContent=moneyText(money);const inc=totalIncome();$('income').textContent=(inc>=0?'+':'−')+moneyText(Math.abs(inc));$('population').textContent=population().toLocaleString('ru-RU');
+ $('money').textContent=moneyText(money);const inc=totalIncome();$('income').textContent=(inc>=0?'+':'−')+moneyText(Math.abs(inc));$('population').textContent=population().toLocaleString('ru-RU');$('population').parentElement.querySelector('small').textContent='Жители · спрос '+housingDemand()+'%';
  if(candidate)updateCandidatePanel();if(selectedBuilding)updateObjectPanel();
 }
 function makeConstructionScaffold(w,d,h){
