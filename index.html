@@ -669,7 +669,7 @@ function makeBuilding(type,level=1,ghostMode=false){
  return g;
 }
 function createGhost(){
- if(ghost)scene.remove(ghost);ghost=makeBuilding(selectedType,1,true);ghost.visible=false;scene.add(ghost);
+ if(ghost){scene.remove(ghost);disposeTree(ghost);}ghost=makeBuilding(selectedType,1,true);ghost.visible=false;scene.add(ghost);
  if(!hoverOverlay){hoverOverlay=new THREE.Mesh(new THREE.BoxGeometry(TILE,.035,TILE),new THREE.MeshBasicMaterial({color:0x72d58c,transparent:true,opacity:.65,depthWrite:false}));scene.add(hoverOverlay);}
 }
 function rotationOf(value){return ((Number.isInteger(value.rotation)?value.rotation:(value.rotated?1:0))%4+4)%4;}
@@ -954,24 +954,29 @@ function spawnVoxelDemolition(b){
  const nx=4,nz=4,ny=Math.max(2,Math.min(9,Math.ceil(h/.38)));
  for(let iy=0;iy<ny;iy++)for(let ix=0;ix<nx;ix++)for(let iz=0;iz<nz;iz++){
   const material=new THREE.MeshStandardMaterial({color:colors[Math.floor(Math.random()*colors.length)],roughness:.9,transparent:true,opacity:1});
-  const mesh=new THREE.Mesh(geometry,material),lx=(ix/(nx-1)-.5)*w,lz=(iz/(nz-1)-.5)*d,ly=.18+iy*(h/ny);
+  const mesh=new THREE.Mesh(geometry.clone(),material),lx=(ix/(nx-1)-.5)*w,lz=(iz/(nz-1)-.5)*d,ly=.18+iy*(h/ny);
   mesh.position.set(cx+lx,base+ly,cz+lz);mesh.rotation.set(Math.random()*.5,Math.random()*.5,Math.random()*.5);mesh.castShadow=true;scene.add(mesh);
   const outward=new THREE.Vector3(lx,0,lz).normalize();
   voxelDebris.push({mesh,vx:outward.x*(.6+Math.random()*1.8)+(Math.random()-.5)*.8,vy:1.2+Math.random()*2.5,vz:outward.z*(.6+Math.random()*1.8)+(Math.random()-.5)*.8,rx:(Math.random()-.5)*7,ry:(Math.random()-.5)*7,rz:(Math.random()-.5)*7,life:2.2});
  }
+ geometry.dispose();
 }
 $('demolish').addEventListener('click',()=>{
  const b=selectedBuilding;if(!b)return;playSound('demolish');
  const t=TYPES[b.type],refund=Math.floor(t.cost*.4);
  spawnVoxelDemolition(b);
  for(const key of [...occupied.keys()])if(occupied.get(key)===b)occupied.delete(key);
- scene.remove(b.mesh);buildings=buildings.filter(item=>item!==b);money+=refund;
- for(let i=parkingArrivals.length-1;i>=0;i--)if(parkingArrivals[i].lot===b){scene.remove(parkingArrivals[i].mesh);parkingArrivals.splice(i,1);}for(const car of b.parkedMeshes||[])scene.remove(car);
+ for(let i=animations.length-1;i>=0;i--)if(animations[i].mesh===b.mesh){scene.remove(animations[i].scaffold);disposeTree(animations[i].scaffold);animations.splice(i,1);}
+ scene.remove(b.mesh);disposeTree(b.mesh);buildings=buildings.filter(item=>item!==b);money+=refund;
+ for(let i=parkingArrivals.length-1;i>=0;i--)if(parkingArrivals[i].lot===b){scene.remove(parkingArrivals[i].mesh);disposeTree(parkingArrivals[i].mesh);parkingArrivals.splice(i,1);}
+ for(const car of b.parkedMeshes||[]){scene.remove(car);disposeTree(car);}b.parkedMeshes=[];b.parkedSlots=[];
  selectedBuilding=null;$('objectPanel').classList.remove('show');syncCityLife();updateMetrics();showToast('Здание снесено · возвращено '+moneyText(refund));
 });
 $('upgrade').addEventListener('click',()=>{
  const b=selectedBuilding;if(!b)return;const t=TYPES[b.type],cost=Math.floor(t.cost*(.75+b.level*.6));if(money<cost)return;
- money-=cost;b.level++;scene.remove(b.mesh);b.mesh=makeBuilding(b.type,b.level);const s=footprintCells(b.x,b.z,b.type,rotationOf(b)),p=cellPosition(b.x,b.z);const cx=p.x+(s.w-1)*TILE/2,cz=p.z+(s.d-1)*TILE/2;b.mesh.position.set(cx,terrainHeightAt(cx,cz),cz);b.mesh.rotation.y=rotationOf(b)*Math.PI/2;b.mesh.userData.building=b;scene.add(b.mesh);updateMetrics();showToast('Здание улучшено');
+ money-=cost;
+ for(let i=animations.length-1;i>=0;i--)if(animations[i].mesh===b.mesh){scene.remove(animations[i].scaffold);disposeTree(animations[i].scaffold);animations.splice(i,1);}
+ scene.remove(b.mesh);disposeTree(b.mesh);b.level++;b.mesh=makeBuilding(b.type,b.level);const s=footprintCells(b.x,b.z,b.type,rotationOf(b)),p=cellPosition(b.x,b.z);const cx=p.x+(s.w-1)*TILE/2,cz=p.z+(s.d-1)*TILE/2;b.mesh.position.set(cx,terrainHeightAt(cx,cz),cz);b.mesh.rotation.y=rotationOf(b)*Math.PI/2;b.mesh.userData.building=b;scene.add(b.mesh);updateMetrics();showToast('Здание улучшено');
 });
 function makeCar(kind='sedan',addToScene=true){
  const g=new THREE.Group();
@@ -1264,7 +1269,7 @@ function animateBuildings(now,dt){
   const floor=terrainHeightAt(d.mesh.position.x,d.mesh.position.z)+.1;
   if(d.mesh.position.y<floor){d.mesh.position.y=floor;d.vy=Math.abs(d.vy)*.22;d.vx*=.72;d.vz*=.72;d.rx*=.55;d.ry*=.55;d.rz*=.55;}
   d.mesh.material.opacity=Math.max(0,Math.min(1,d.life/2.2));
-  if(d.life<=0){scene.remove(d.mesh);d.mesh.material.dispose();voxelDebris.splice(i,1);}
+  if(d.life<=0){scene.remove(d.mesh);d.mesh.geometry.dispose();d.mesh.material.dispose();voxelDebris.splice(i,1);}
  }
 }
 function updateCamera(){
