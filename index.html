@@ -42,7 +42,7 @@
 #objectPanel.show{opacity:1;visibility:visible;transform:translateX(0) translateY(-50%)}
 .object-kicker{font-size:9px;letter-spacing:.15em;color:#9dad9e;text-transform:uppercase}.object-name{font-size:17px;font-weight:820;margin-top:6px}.object-desc{color:#a6b3a6;font-size:10px;line-height:1.55;margin:9px 0}.object-stat{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #3b4940;font-size:10px;color:#9eac9f}.object-stat b{color:#eef2e9}.upgrade{width:100%;padding:10px;border-radius:8px;background:#9fc68a;color:#1c2a20;font-weight:850;font-size:10px;margin-top:7px}.upgrade:disabled{opacity:.35}.demolish{width:100%;padding:9px;border-radius:8px;background:#57342f;color:#f2c5bd;font-size:10px;font-weight:800;margin-top:7px}.demolish:hover{background:#75443c}.close-object{float:right;background:#344039;color:#d4ddd2;border-radius:7px;width:24px;height:24px}
 .toast{position:absolute;left:50%;top:19%;transform:translate(-50%,-8px);padding:10px 15px;border-radius:10px;background:#1b2720f2;border:1px solid #50624f;color:#e7eee1;font-size:10px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;white-space:nowrap}.toast.show{opacity:1;transform:translate(-50%,0)}
-#pauseLayer{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:#09110dbb;backdrop-filter:blur(9px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}#pauseLayer.show{opacity:1;visibility:visible}.pause-card{width:min(360px,calc(100% - 34px));padding:24px;border:1px solid #526456;border-radius:17px;background:#1b2520;box-shadow:0 20px 70px #0006}.pause-card h2{margin:0 0 8px;font-size:22px}.pause-card p{color:#a4b1a5;font-size:11px;line-height:1.6;margin:0 0 18px}.pause-actions{display:flex;gap:8px}.pause-actions button{flex:1;padding:11px;border-radius:9px;font-size:10px;font-weight:800;background:#9fc68a;color:#1c2a20}.pause-actions button:last-child{background:#35433a;color:#e1e9dc}
+#pauseLayer{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center;background:#09110dbb;backdrop-filter:blur(9px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}#pauseLayer.show{opacity:1;visibility:visible}.pause-card{width:min(360px,calc(100% - 34px));padding:24px;border:1px solid #526456;border-radius:17px;background:#1b2520;box-shadow:0 20px 70px #0006}.pause-card h2{margin:0 0 8px;font-size:22px}.pause-card p{color:#a4b1a5;font-size:11px;line-height:1.6;margin:0 0 18px}.pause-actions{display:flex;gap:8px}.pause-actions button{flex:1;padding:11px;border-radius:9px;font-size:10px;font-weight:800;background:#9fc68a;color:#1c2a20}.pause-actions button:last-child{background:#35433a;color:#e1e9dc}.reward-ad-button{display:flex;width:100%;flex-direction:column;gap:5px;margin:0 0 8px;padding:13px 15px;border:1px solid #718b60;border-radius:11px;background:linear-gradient(110deg,#344d36,#263c30);color:#eff7e8;text-align:left}.reward-ad-button span{font-size:9px;letter-spacing:1.35px;font-weight:850;color:#b9d5a5}.reward-ad-button strong{font-size:13px}.reward-ad-button:disabled{opacity:.52;cursor:not-allowed}.ad-note{min-height:14px;margin:0 0 14px;color:#aab8a7;font-size:10px;line-height:1.4}
 @media(max-width:850px){.build-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.build-dock{max-height:42vh;overflow-y:auto}.build-item{padding:7px}.build-copy b{font-size:9px}}
 @media(max-width:600px){
  #menu{padding:25px;background:linear-gradient(90deg,rgba(13,20,17,.92),rgba(13,20,17,.55)),linear-gradient(0deg,rgba(10,15,12,.5),transparent)}
@@ -169,7 +169,7 @@
 </div>
 
 <div id="pauseLayer">
- <div class="pause-card"><h2>Город на паузе</h2><p>Твой город сохранён в этом браузере. Можно продолжить строительство или вернуться в главное меню.</p><div class="pause-actions"><button id="resume">Продолжить</button><button id="toMenu">Главное меню</button></div></div>
+ <div class="pause-card"><h2>Город на паузе</h2><p>Твой город сохранён в этом браузере. Можно продолжить строительство или вернуться в главное меню.</p><button id="rewardAdButton" class="reward-ad-button" type="button" disabled><span>ГОРОДСКОЙ ГРАНТ</span><strong>Посмотреть рекламу · +₽ 5 000</strong></button><div class="ad-note" id="rewardAdNote">Реклама доступна после запуска игры на Яндекс Играх.</div><div class="pause-actions"><button id="resume">Продолжить</button><button id="toMenu">Главное меню</button></div></div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -221,6 +221,7 @@ const ICONS={
 };
 function iconSvg(type){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(ICONS[type]||ICONS.house)+'</svg>';}
 let money=18000,buildings=[],selectedType=null,candidate=null,selectedBuilding=null,category='residential',buildMode=false,roadMode=false,roadStart=null,gameRunning=false,gameTimeMs=0;
+let yandexSDK=null,yandexSDKReady=false,yandexSDKStatus='loading',adInProgress=false,gameplayActive=false;
 let lastTick=performance.now(),lastFrame=performance.now(),lastSave=performance.now(),toastTimer=null,ghost=null,hoverOverlay=null,ghostCell=null;
 let cameraAzimuth=Math.PI/4,cameraZoom=1.15,targetX=0,targetZ=0,goalTargetX=0,goalTargetZ=0;
 let spectatorActive=false,spectatorAgent=null,spectatorYawOffset=0,spectatorPitch=.025;
@@ -798,6 +799,36 @@ function updateCandidatePanel(){
 }
 function hideCandidate(){candidate=null;roadStart=null;$('candidatePanel').classList.remove('show');clearRoadPreview();if(ghost)ghost.visible=false;if(hoverOverlay)hoverOverlay.visible=false;}
 function showToast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1900);}
+function setYandexGameplay(active){
+ gameplayActive=!!active;
+ if(!yandexSDKReady)return;
+ try{const api=yandexSDK.features&&yandexSDK.features.GameplayAPI;if(gameplayActive)api&&api.start();else api&&api.stop();}catch(e){console.warn('Yandex GameplayAPI error',e);}
+}
+function updateRewardAdUI(){
+ const button=$('rewardAdButton'),note=$('rewardAdNote');if(!button||!note)return;
+ button.disabled=!yandexSDKReady||adInProgress;
+ note.textContent=yandexSDKReady?'Награда начисляется только после засчитанного просмотра рекламы.':yandexSDKStatus==='loading'?'Подключаем рекламный SDK…':'Реклама будет доступна в версии, запущенной на платформе Яндекс Игр.';
+}
+async function initYandexGamesSDK(){
+ const host=location.hostname;
+ const yandexHost=/(^|\\.)yandex\\.(ru|com|by|kz|uz|net)$/i.test(host);
+ if(!window.YaGames&&!yandexHost){yandexSDKStatus='unavailable';updateRewardAdUI();return;}
+ try{
+  if(!window.YaGames){
+   await new Promise((resolve,reject)=>{
+    const script=document.createElement('script');script.src='/sdk.js';script.async=true;
+    script.onload=resolve;script.onerror=()=>reject(new Error('Не удалось загрузить /sdk.js'));document.head.appendChild(script);
+   });
+  }
+  if(!window.YaGames)throw new Error('Объект YaGames не найден после загрузки SDK');
+  yandexSDK=await window.YaGames.init();
+  yandexSDKReady=true;yandexSDKStatus='ready';
+  if(yandexSDK.features&&yandexSDK.features.LoadingAPI)yandexSDK.features.LoadingAPI.ready();
+  setYandexGameplay(gameplayActive);
+ }catch(e){yandexSDKStatus='error';console.warn('Yandex Games SDK initialization failed',e);}
+ updateRewardAdUI();
+}
+
 const JOBS={cafe:8,shop:10,market:24,office:55,workshop:12,warehouse:16,factory:38,plant:14,school:12,clinic:10,police:8,parking:2,park:2};
 function population(){return buildings.reduce((sum,b)=>sum+(TYPES[b.type].pop>0?(Number.isFinite(b.residents)?b.residents:TYPES[b.type].pop):0),0);}
 function housingCapacity(){return buildings.reduce((sum,b)=>sum+Math.max(0,TYPES[b.type].pop||0),0);}
@@ -1554,7 +1585,7 @@ function startGame(continueSave){
  if(spectatorActive)exitSpectator();
  if(!continueSave){localStorage.removeItem('empireDistrictSave');clearCity();gameTimeMs=0;}
  else loadGame();
- gameRunning=true;lastTick=performance.now();lastSave=lastTick;$('menu').classList.add('hidden');$('gameUI').classList.add('active');$('pauseLayer').classList.remove('show');
+ gameRunning=true;setYandexGameplay(true);lastTick=performance.now();lastSave=lastTick;$('menu').classList.add('hidden');$('gameUI').classList.add('active');$('pauseLayer').classList.remove('show');
  buildMode=false;roadMode=false;selectedType=null;hideCandidate();if(ghost)ghost.visible=false;
  renderBuildGrid(continueSave?'residential':'infrastructure');updateMetrics();
  if(!continueSave){selectRoadTool();showToast('Начни с прокладки первой улицы');}
@@ -1579,9 +1610,25 @@ $('soundButton').addEventListener('click',()=>{
  if(soundEnabled){initAudio();playSound('tap');}
 });
 $('saveButton').addEventListener('click',()=>saveGame(false));
-$('pauseButton').addEventListener('click',()=>{$('pauseLayer').classList.add('show');saveGame(true);});
-$('resume').addEventListener('click',()=>$('pauseLayer').classList.remove('show'));
-$('toMenu').addEventListener('click',()=>{if(spectatorActive)exitSpectator();$('pauseLayer').classList.remove('show');saveGame(true);gameRunning=false;$('gameUI').classList.remove('active');$('menu').classList.remove('hidden');refreshContinue();});
+$('pauseButton').addEventListener('click',()=>{$('pauseLayer').classList.add('show');setYandexGameplay(false);saveGame(true);});
+$('resume').addEventListener('click',()=>{$('pauseLayer').classList.remove('show');setYandexGameplay(gameRunning);});
+$('rewardAdButton').addEventListener('click',()=>{
+ if(!yandexSDKReady||adInProgress)return;
+ adInProgress=true;let rewardGranted=false,finished=false;updateRewardAdUI();setYandexGameplay(false);
+ const finish=()=>{if(finished)return;finished=true;adInProgress=false;updateRewardAdUI();if(gameRunning&&!$('pauseLayer').classList.contains('show'))setYandexGameplay(true);};
+ try{
+  yandexSDK.adv.showRewardedVideo({callbacks:{
+   onOpen:()=>setYandexGameplay(false),
+   onRewarded:()=>{
+    if(rewardGranted)return;rewardGranted=true;money+=5000;updateMetrics();saveGame(true);
+    $('rewardAdNote').textContent='Грант получен: +₽ 5 000. Деньги уже добавлены в бюджет города.';
+   },
+   onClose:()=>finish(),
+   onError:(error)=>{console.warn('Rewarded ad error',error);$('rewardAdNote').textContent='Не удалось загрузить рекламу. Попробуй позже.';finish();}
+  }});
+ }catch(error){console.warn('Rewarded ad call failed',error);$('rewardAdNote').textContent='Реклама временно недоступна. Попробуй позже.';finish();}
+});
+$('toMenu').addEventListener('click',()=>{setYandexGameplay(false);if(spectatorActive)exitSpectator();$('pauseLayer').classList.remove('show');saveGame(true);gameRunning=false;$('gameUI').classList.remove('active');$('menu').classList.remove('hidden');refreshContinue();});
 function loop(now){
  requestAnimationFrame(loop);const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
  const paused=$('pauseLayer').classList.contains('show');
@@ -1593,6 +1640,8 @@ function loop(now){
  updateCamera();updateDayNight(gameTimeMs);animateBuildings(now,dt);renderer.render(scene,spectatorActive?spectatorCamera:camera);
 }
 resize();addEventListener('resize',resize);requestAnimationFrame(loop);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)setYandexGameplay(false);else if(gameRunning&&!$('pauseLayer').classList.contains('show')&&!adInProgress)setYandexGameplay(true);});
+initYandexGamesSDK();
 })();
 </script>
 </body>
