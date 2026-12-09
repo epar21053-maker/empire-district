@@ -176,7 +176,7 @@ const ICONS={
 '
 };
 function iconSvg(type){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(ICONS[type]||ICONS.house)+'</svg>';}
-let money=18000,buildings=[],selectedType=null,candidate=null,selectedBuilding=null,category='residential',buildMode=false,gameRunning=false;
+let money=18000,buildings=[],selectedType=null,candidate=null,selectedBuilding=null,category='residential',buildMode=false,roadMode=false,roadStart=null,gameRunning=false;
 let lastTick=performance.now(),lastFrame=performance.now(),lastSave=performance.now(),toastTimer=null,ghost=null,hoverOverlay=null,ghostCell=null;
 let cameraAzimuth=Math.PI/4,cameraZoom=1.15,targetX=0,targetZ=0,goalTargetX=0,goalTargetZ=0;
 const occupied=new Map(),roads=new Map(),roadObjects=new Map(),vehicles=[],pedestrians=[],activePointers=new Map();
@@ -373,17 +373,57 @@ function showGhostAt(x,z){
  hoverOverlay.material.color.set(check.valid?0x52d47e:0xf0645c);
  hoverOverlay.material.opacity=check.valid?.48:.58;
 }
+function buildRoadPath(a,b){
+ const path=[{x:a.x,z:a.z}],push=(x,z)=>{const prev=path[path.length-1];if(prev.x!==x||prev.z!==z)path.push({x,z});};
+ let x=a.x,z=a.z;
+ while(x!==b.x){x+=Math.sign(b.x-x);push(x,z);}
+ while(z!==b.z){z+=Math.sign(b.z-z);push(x,z);}
+ return path;
+}
+function roadPathCheck(path){
+ let valid=path.length>=2,reason=valid?'':'Дорога должна иметь длину хотя бы в две клетки',newCells=0;
+ for(const p of path){
+  if(p.x<0||p.z<0||p.x>=COUNT||p.z>=COUNT){valid=false;reason='Маршрут выходит за границы карты';continue;}
+  if(occupied.has(roadKey(p.x,p.z))){valid=false;reason='Маршрут проходит через здание';}
+  if(!roads.has(roadKey(p.x,p.z)))newCells++;
+ }
+ if(newCells===0){valid=false;reason='В выбранном маршруте нет новых участков';}
+ const touchesCity=path.some(p=>roadNeighbours(p.x,p.z).length>0||[{x:p.x-1,z:p.z},{x:p.x+1,z:p.z},{x:p.x,z:p.z-1},{x:p.x,z:p.z+1}].some(n=>occupied.has(roadKey(n.x,n.z))));
+ if(roads.size>0&&!touchesCity){valid=false;reason='Новая дорога должна соединяться с существующей улицей или зданием';}
+ const cost=newCells*ROAD_COST;if(money<cost){valid=false;reason='Недостаточно средств на прокладку дороги';}
+ return{valid,reason,newCells,cost};
+}
+function drawRoadPreview(path){
+ clearRoadPreview();
+ const check=roadPathCheck(path),mat=new THREE.MeshBasicMaterial({color:check.valid?0x45d57b:0xe75d54,transparent:true,opacity:.48,depthWrite:false});
+ for(const p of path){
+  if(p.x<0||p.z<0||p.x>=COUNT||p.z>=COUNT)continue;
+  const at=cellPosition(p.x,p.z),tile=new THREE.Mesh(new THREE.BoxGeometry(TILE*.92,.12,TILE*.92),mat.clone());
+  tile.position.set(at.x,.23,at.z);roadPreviewGroup.add(tile);
+ }
+}
 function updateCandidatePanel(){
  if(!candidate){$('candidatePanel').classList.remove('show');return;}
- const t=TYPES[selectedType],c=candidateCheck(candidate.x,candidate.z),panel=$('candidatePanel');
- $('candidateName').textContent=t.name;$('candidateDesc').textContent=c.valid?'Участок свободен. Подтверди размещение здания.':c.reason;
- $('candidateCost').textContent=moneyText(t.cost);$('candidateSize').textContent=c.w+' × '+c.d+' клетки';
- $('candidateStateText').textContent=c.valid?'Участок свободен':'Строительство невозможно';
- $('candidateState').classList.toggle('valid',c.valid);
- $('confirmBuild').disabled=!c.valid;$('confirmBuild').textContent=c.valid?'Подтвердить':'Недоступно';
+ const panel=$('candidatePanel');
+ if(candidate.kind==='road'){
+  const c=roadPathCheck(candidate.path);
+  $('candidateName').textContent='Уличная дорога';
+  $('candidateDesc').textContent=c.valid?'Маршрут готов. Проверь соединение и подтверди строительство.':c.reason;
+  $('candidateCost').textContent=moneyText(c.cost);$('candidateSize').textContent=c.newCells+' секций';
+  $('candidateStateText').textContent=c.valid?'Маршрут доступен':'Невозможно проложить';
+  $('candidateState').classList.toggle('valid',c.valid);
+  $('confirmBuild').disabled=!c.valid;$('confirmBuild').textContent=c.valid?'Проложить дорогу':'Недоступно';
+ }else{
+  const t=TYPES[selectedType],c=candidateCheck(candidate.x,candidate.z);
+  $('candidateName').textContent=t.name;$('candidateDesc').textContent=c.valid?'Участок свободен. Подтверди размещение здания.':c.reason;
+  $('candidateCost').textContent=moneyText(t.cost);$('candidateSize').textContent=c.w+' × '+c.d+' клетки';
+  $('candidateStateText').textContent=c.valid?'Участок свободен':'Строительство невозможно';
+  $('candidateState').classList.toggle('valid',c.valid);
+  $('confirmBuild').disabled=!c.valid;$('confirmBuild').textContent=c.valid?'Подтвердить':'Недоступно';
+ }
  panel.classList.add('show');
 }
-function hideCandidate(){candidate=null;$('candidatePanel').classList.remove('show');if(ghost)ghost.visible=false;if(hoverOverlay)hoverOverlay.visible=false;}
+function hideCandidate(){candidate=null;roadStart=null;$('candidatePanel').classList.remove('show');clearRoadPreview();if(ghost)ghost.visible=false;if(hoverOverlay)hoverOverlay.visible=false;}
 function showToast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),1900);}
 function totalIncome(){return buildings.reduce((sum,b)=>sum+TYPES[b.type].income*(1+(b.level-1)*.45),0);}
 function population(){return buildings.reduce((sum,b)=>sum+TYPES[b.type].pop,0);}
@@ -399,25 +439,46 @@ function createBuilding(b,animate=true){
 }
 const animations=[];
 function buildConfirmed(){
- if(!candidate||!selectedType)return;const check=candidateCheck(candidate.x,candidate.z),t=TYPES[selectedType];
+ if(!candidate)return;
+ if(candidate.kind==='road'){
+  const check=roadPathCheck(candidate.path);if(!check.valid){updateCandidatePanel();return;}
+  money-=check.cost;
+  for(const p of candidate.path)addRoadCell(p.x,p.z);
+  rebuildRoadGraphics();hideCandidate();syncCityLife();updateMetrics();showToast('Дорога проложена · '+check.newCells+' секций');return;
+ }
+ if(!selectedType)return;
+ const check=candidateCheck(candidate.x,candidate.z),t=TYPES[selectedType];
  if(!check.valid){updateCandidatePanel();return;}
  if(money<t.cost){showToast('Недостаточно средств');return;}
  money-=t.cost;const b={type:selectedType,x:candidate.x,z:candidate.z,level:1,rotated};buildings.push(b);createBuilding(b,true);
- hideCandidate();selectedBuilding=null;$('objectPanel').classList.remove('show');updateMetrics();showToast(t.name+' построено');
+ hideCandidate();selectedBuilding=null;$('objectPanel').classList.remove('show');updateMetrics();syncCityLife();showToast(t.name+' построено');
 }
 $('confirmBuild').addEventListener('click',buildConfirmed);
 $('cancelBuild').addEventListener('click',()=>{hideCandidate();showToast('Размещение отменено');});
 function renderBuildGrid(cat){
  category=cat;document.querySelectorAll('.category').forEach(el=>el.classList.toggle('active',el.dataset.category===cat));
  const grid=$('buildGrid');grid.innerHTML='';
+ if(cat==='infrastructure'){
+  const button=document.createElement('button');button.className='build-item road-tool'+(roadMode?' active':'');
+  button.innerHTML='<span class="build-icon">'+iconSvg('road')+'</span><span class="build-copy"><b>Прокладка дороги</b><small>'+moneyText(ROAD_COST)+' / секция</small></span>';
+  button.addEventListener('click',selectRoadTool);grid.appendChild(button);
+ }
  Object.keys(TYPES).filter(key=>TYPES[key].category===cat).forEach(key=>{
   const t=TYPES[key],button=document.createElement('button');button.className='build-item'+(selectedType===key?' active':'');button.dataset.type=key;
   button.innerHTML='<span class="build-icon">'+iconSvg(t.icon)+'</span><span class="build-copy"><b>'+t.name+'</b><small>'+moneyText(t.cost)+' · <em>'+(t.income>=0?'+':'')+moneyText(t.income)+'/мин</em></small></span>';
   button.addEventListener('click',()=>selectBuildingType(key));grid.appendChild(button);
  });
 }
+function selectRoadTool(){
+ selectedType=null;roadMode=true;buildMode=true;rotated=false;selectedBuilding=null;hideCandidate();
+ $('objectPanel').classList.remove('show');if(ghost)ghost.visible=false;
+ document.querySelectorAll('.build-item').forEach(el=>el.classList.toggle('active',el.classList.contains('road-tool')));
+ $('modeText').textContent='ПРОКЛАДКА УЛИЦ · УКАЖИ НАЧАЛО И КОНЕЦ МАРШРУТА';
+ $('dockHint').textContent='Клик по началу · затем по конечной клетке';
+ showToast('Выбери начало будущей улицы');
+}
 function selectBuildingType(type){
- selectedType=type;rotated=false;selectedBuilding=null;hideCandidate();$('objectPanel').classList.remove('show');createGhost();
+ selectedType=type;roadMode=false;rotated=false;selectedBuilding=null;hideCandidate();$('objectPanel').classList.remove('show');createGhost();
  document.querySelectorAll('.build-item').forEach(el=>el.classList.toggle('active',el.dataset.type===type));
  buildMode=true;$('modeText').textContent='РЕЖИМ РАЗМЕЩЕНИЯ · ВЫБЕРИ КЛЕТКУ';
  $('dockHint').textContent='R — повернуть · клик — выбрать участок';
