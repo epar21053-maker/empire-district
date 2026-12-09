@@ -2,28 +2,31 @@
 
 A browser-based city-building simulator prototype.
 
-## Current features
+## Current city systems
 
-- Main menu with **New City** and **Continue**.
-- Large 45 × 45 city grid arranged in blocks.
-- Two-cell-wide road network with sidewalks and lane markings.
-- Animated cars and pedestrians moving around the city.
-- Four construction categories: residential, commercial, industrial, and public services.
-- Sixteen procedural 3D building types, drawn from Three.js geometry (no emoji or stock building icons).
-- Select a building, choose a cell, inspect the green/red placement preview, then explicitly confirm construction.
+- Main menu with new-city and continue options.
+- Open 45 × 45 building grid. The road network is **not pre-generated**.
+- Player-built roads: choose the Infrastructure category, select road construction, click a start cell and an end cell, inspect the route preview, then confirm.
+- Roads have asphalt, sidewalks, curb edges, centre markings, and junction crosswalks. New buildings must have road access.
+- Road-connected traffic with several vehicle models: private cars, vans, delivery vehicles, buses, and trucks.
+- Pedestrians walk along the sidewalks and use animated limbs.
+- Building a police station dispatches patrol cars with flashing lights.
+- Parking is a constructible, income-generating lot with marked bays and parked cars.
+- Demolition returns 40% of a building's base cost.
+- Residential, commercial, industrial, public-service, and infrastructure construction categories.
+- Sixteen procedural building types, built from Three.js geometry and custom SVG interface icons.
 - Multi-cell footprints, rotation with **R**, building inspection, and upgrades.
-- Smooth camera rotation, wheel zoom, touch pinch zoom, and on-screen zoom controls.
-- Browser save, manual save, and autosave.
+- Smooth camera rotation, wheel and pinch zoom, and on-screen zoom controls.
+- Browser saves include both buildings and the player-built road network.
 
 ## Controls
 
-- **Select a building** from the construction dock.
-- **Move the pointer** over the map to preview placement.
-- **Click/tap a cell** to select the footprint.
-- **Green** means the footprint is available; **red** means blocked or unaffordable.
-- Press **Confirm** to build, or **Cancel** to back out.
-- Drag to rotate the camera; use the mouse wheel or pinch to zoom.
-- Press **R** to rotate a building footprint.
+- **Infrastructure → Road construction:** click a start cell, then an end cell to preview a street route. Confirm to pay and build it.
+- **Place a building:** choose a category and building, select a cell, check the green/red footprint preview, then confirm.
+- **Road access:** building footprints must touch a player-built road.
+- **Rotate:** press **R** while choosing a building.
+- **Demolish:** select a building and use the demolition button in its details panel.
+- **Camera:** drag to rotate, use the mouse wheel or pinch to zoom, or use the on-screen +/− controls.
 
 ## Run locally
 
@@ -37,4 +40,4 @@ https://epar21053-maker.github.io/empire-district/
 
 ## Notes
 
-This is an evolving game prototype. Economy balance, richer city services, construction effects, sound, and platform-specific integrations can be expanded in later versions.
+This is an evolving prototype. Traffic and pedestrian behaviour is a lightweight road-graph simulation, not full traffic engineering yet. The next stages can add traffic lights, road classes, zoning demand, public transport, services coverage, and more detailed city economics.
