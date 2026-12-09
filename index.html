@@ -693,7 +693,7 @@ function advanceRoadAgent(agent,dt,walker=false){
    if(sameEdge&&other.progress>agent.progress)gap=(other.progress-agent.progress)*TILE;
    const oneCellAhead=other.current.x===agent.next.x&&other.current.z===agent.next.z&&other.previous&&other.previous.x===agent.current.x&&other.previous.z===agent.current.z;
    if(oneCellAhead)gap=Math.min(gap,(1-agent.progress+other.progress)*TILE);
-   if(gap>0&&gap<1.55)movementScale=Math.min(movementScale,Math.max(0,(gap-.78)/.77));
+   if(gap>0&&gap<1.95)movementScale=Math.min(movementScale,Math.max(0,(gap-1.15)/.8));
   }
  }
  agent.progress+=agent.speed*movementScale*dt/TILE;
