@@ -486,7 +486,7 @@ function selectBuildingType(type){
 }
 document.querySelectorAll('.category').forEach(el=>el.addEventListener('click',()=>renderBuildGrid(el.dataset.category)));
 function openObject(b){
- selectedBuilding=b;hideCandidate();buildMode=false;selectedType=null;if(ghost)ghost.visible=false;
+ selectedBuilding=b;hideCandidate();buildMode=false;roadMode=false;selectedType=null;if(ghost)ghost.visible=false;
  $('objectPanel').classList.add('show');updateObjectPanel();
 }
 function updateObjectPanel(){
@@ -495,6 +495,13 @@ function updateObjectPanel(){
  const cost=Math.floor(t.cost*(.75+b.level*.6));$('upgrade').textContent='Улучшить · '+moneyText(cost);$('upgrade').disabled=money<cost;
 }
 $('closeObject').addEventListener('click',()=>{$('objectPanel').classList.remove('show');selectedBuilding=null;});
+$('demolish').addEventListener('click',()=>{
+ const b=selectedBuilding;if(!b)return;
+ const t=TYPES[b.type],refund=Math.floor(t.cost*.4);
+ for(const key of [...occupied.keys()])if(occupied.get(key)===b)occupied.delete(key);
+ scene.remove(b.mesh);buildings=buildings.filter(item=>item!==b);money+=refund;
+ selectedBuilding=null;$('objectPanel').classList.remove('show');syncCityLife();updateMetrics();showToast('Здание снесено · возвращено '+moneyText(refund));
+});
 $('upgrade').addEventListener('click',()=>{
  const b=selectedBuilding;if(!b)return;const t=TYPES[b.type],cost=Math.floor(t.cost*(.75+b.level*.6));if(money<cost)return;
  money-=cost;b.level++;scene.remove(b.mesh);b.mesh=makeBuilding(b.type,b.level);const s=footprintCells(b.x,b.z,b.type,b.rotated),p=cellPosition(b.x,b.z);b.mesh.position.set(p.x+(s.w-1)*TILE/2,0,p.z+(s.d-1)*TILE/2);b.mesh.userData.building=b;scene.add(b.mesh);updateMetrics();showToast('Здание улучшено');
@@ -574,7 +581,11 @@ function hitBuilding(e){
 function pointerMove(e){
  const active=activePointers.get(e.pointerId);
  if(!active){
-  if(activePointers.size===0&&buildMode&&selectedType&&!candidate){
+  if(activePointers.size===0&&buildMode&&roadMode&&!candidate){
+   const cell=hitCell(e);
+   if(cell&&roadStart)drawRoadPreview(buildRoadPath(roadStart,cell));
+   else if(!roadStart)clearRoadPreview();
+  }else if(activePointers.size===0&&buildMode&&selectedType&&!candidate){
    const cell=hitCell(e);
    if(cell){hoverCell=cell;showGhostAt(cell.x,cell.z);}
    else{hoverCell=null;if(ghost)ghost.visible=false;if(hoverOverlay)hoverOverlay.visible=false;}
@@ -592,7 +603,9 @@ function pointerMove(e){
   active.lastDist=dist;
  }
  active.x=e.clientX;active.y=e.clientY;
- if(activePointers.size===1&&buildMode&&selectedType&&!candidate){
+ if(activePointers.size===1&&buildMode&&roadMode&&!candidate&&roadStart){
+  const cell=hitCell(e);if(cell)drawRoadPreview(buildRoadPath(roadStart,cell));else clearRoadPreview();
+ }else if(activePointers.size===1&&buildMode&&selectedType&&!candidate){
   const cell=hitCell(e);if(cell){hoverCell=cell;showGhostAt(cell.x,cell.z);}
   else{hoverCell=null;if(ghost)ghost.visible=false;if(hoverOverlay)hoverOverlay.visible=false;}
  }
@@ -608,6 +621,12 @@ canvas.addEventListener('pointerup',e=>{
  activePointers.delete(e.pointerId);
  if(wasTap){
   const b=hitBuilding(e);
+  if(roadMode){
+   const cell=hitCell(e);if(!cell)return;
+   if(occupied.has(roadKey(cell.x,cell.z))){showToast('Здесь уже стоит здание');return;}
+   if(!roadStart){roadStart={x:cell.x,z:cell.z};showToast('Теперь выбери конечную клетку улицы');return;}
+   const path=buildRoadPath(roadStart,cell);candidate={kind:'road',path};drawRoadPreview(path);updateCandidatePanel();return;
+  }
   if(b&&!buildMode){openObject(b);return;}
   if(selectedType){
    const cell=hitCell(e);if(cell){setCandidate(cell.x,cell.z);return;}
@@ -617,7 +636,7 @@ canvas.addEventListener('pointerup',e=>{
 canvas.addEventListener('pointercancel',e=>activePointers.delete(e.pointerId));
 canvas.addEventListener('wheel',e=>setZoom(camera.userData.zoomGoal*Math.exp(-e.deltaY*.001)),{passive:true});
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'){hideCandidate();selectedType=null;buildMode=false;if(ghost)ghost.visible=false;}
+ if(e.key==='Escape'){hideCandidate();selectedType=null;roadMode=false;buildMode=false;if(ghost)ghost.visible=false;}
  if((e.key==='r'||e.key==='R')&&selectedType){rotated=!rotated;createGhost();if(candidate){showGhostAt(candidate.x,candidate.z);updateCandidatePanel();}}
 });
 function saveGame(silent=false){
