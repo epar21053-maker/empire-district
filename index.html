@@ -69,6 +69,15 @@
 .day-clock{align-self:center;min-width:55px;padding:7px 9px;border:1px solid #76986b;border-radius:8px;background:#213e2a;color:#ffe6a5;font-variant-numeric:tabular-nums;font-weight:800;font-size:12px;text-align:center}.tool-button.muted{opacity:.55}.tool-button{background:#31543a;border:1px solid #678a5e}.tool-button svg{stroke:#eaffd8}
 #menu{background:linear-gradient(90deg,rgba(9,28,17,.94),rgba(11,37,19,.78) 42%,rgba(15,48,23,.12)),linear-gradient(0deg,rgba(8,24,14,.4),transparent 48%)}.menu-title span{color:#b7ef79}.menu-eyebrow{color:#b8e889}.menu-button.primary{background:linear-gradient(110deg,#a5e36b,#d2f17e)}
 @media(max-width:700px){.mode-controls{top:73px;left:auto;right:12px;transform:none}.mode-control{padding:8px 10px;font-size:10px}.mode-text{top:70px;left:12px;right:auto;max-width:48%;font-size:8px}.day-clock{min-width:43px;padding:6px 5px;font-size:10px}.top-actions{gap:5px}}
+
+.menu-content{width:min(490px,100%);max-height:calc(100dvh - 34px);overflow:auto;padding:8px 8px 10px 0;scrollbar-width:thin}.logo-row{margin-bottom:clamp(24px,5vh,48px)}
+.menu-secondary{display:flex;gap:8px;max-width:390px;margin-top:9px}.menu-secondary button{flex:1;padding:11px 13px;border:1px solid #71847766;border-radius:10px;background:#1d2b22bd;color:#e0e9dc;text-align:left;font-size:11px;font-weight:750;transition:background .2s,border .2s}.menu-secondary button:hover{background:#344a38;border-color:#9cbd91}.menu-secondary button span{display:block;color:#9eafa0;font-size:9px;font-weight:500;margin-top:4px}.menu-version{margin-top:20px;color:#75877a;font-size:8px;letter-spacing:.16em}
+.info-layer{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:18px;background:#080e0bd9;backdrop-filter:blur(12px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}.info-layer.show{opacity:1;visibility:visible}.info-card{width:min(620px,100%);max-height:min(82dvh,760px);overflow:auto;padding:clamp(18px,4vw,30px);border:1px solid #506454;border-radius:18px;background:linear-gradient(145deg,#26352b,#18221c);box-shadow:0 24px 80px #0008}
+.info-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px}.info-kicker{color:#a6c58e;font-size:9px;letter-spacing:.2em;font-weight:800}.info-title{font-size:clamp(24px,5vw,34px);letter-spacing:-.04em;margin:7px 0 0}.info-close{width:34px;height:34px;border-radius:9px;background:#3a4b3e;color:#eaf0e5;font-size:20px}
+.setting-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;border-top:1px solid #ffffff17}.setting-copy b{display:block;font-size:12px}.setting-copy small{display:block;color:#a6b3a6;font-size:10px;line-height:1.5;margin-top:4px}.setting-control{min-width:132px;max-width:48%;padding:9px 10px;border:1px solid #627567;border-radius:9px;background:#17231b;color:#edf2e9;font:inherit;font-size:11px}.setting-check{width:19px;height:19px;accent-color:#a9c994}
+.help-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.help-item{padding:13px;border:1px solid #ffffff16;border-radius:11px;background:#ffffff08}.help-item b{display:block;font-size:12px;margin-bottom:6px;color:#dce9d5}.help-item p{margin:0;color:#aab8aa;font-size:10px;line-height:1.65}.help-note{margin-top:14px;padding:12px;border-left:2px solid #a9c994;background:#ffffff08;color:#b8c5b7;font-size:10px;line-height:1.65}
+@media(max-width:700px){#menu{align-items:flex-start;padding:20px 18px}.menu-content{max-height:calc(100dvh - 40px);padding-right:3px}.logo-row{margin-bottom:25px}.menu-title{font-size:clamp(42px,12vw,62px)}.menu-copy{font-size:12px;margin-bottom:22px}.menu-buttons{grid-template-columns:1fr}.menu-button{padding:13px 15px}.menu-secondary{gap:7px}.menu-secondary button{padding:10px}.menu-footer{margin-top:22px}.help-grid{grid-template-columns:1fr}.info-layer{padding:10px}.info-card{max-height:90dvh}}
+
 </style>
 </head>
 <body>
@@ -87,10 +96,24 @@
    <button class="menu-button primary" id="newCity">Новый город<span>Начать с чистого участка</span></button>
    <button class="menu-button" id="continueCity">Продолжить<span>Загрузить сохранённый город</span></button>
   </div>
-  <div class="menu-footer">СТРОЙКА · ЭКОНОМИКА · ГОРОДСКАЯ ЖИЗНЬ</div>
+  <div class="menu-secondary"><button id="openSettings">Настройки<span>Графика, звук и сохранение</span></button><button id="openHelp">Как играть<span>Управление и основы города</span></button></div>
+  <div class="menu-footer">СТРОЙКА · ЭКОНОМИКА · ГОРОДСКАЯ ЖИЗНЬ</div><div class="menu-version">EARLY ACCESS · БРАУЗЕРНАЯ ВЕРСИЯ</div>
  </div>
 </section>
 
+<div class="info-layer" id="settingsLayer" aria-hidden="true"><section class="info-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="info-head"><div><div class="info-kicker">ПАРАМЕТРЫ ИГРЫ</div><h2 class="info-title" id="settingsTitle">Настройки</h2></div><button class="info-close" data-close="settingsLayer" aria-label="Закрыть">×</button></div>
+<div class="setting-row"><div class="setting-copy"><b>Качество графики</b><small>Влияет на чёткость изображения и тени. Можно менять прямо во время игры.</small></div><select class="setting-control" id="graphicsQuality"><option value="low">Производительность</option><option value="balanced">Сбалансированное</option><option value="high">Высокое</option></select></div>
+<div class="setting-row"><div class="setting-copy"><b>Звуковые эффекты</b><small>Звуки строительства и взаимодействия с городом.</small></div><input class="setting-check" type="checkbox" id="soundSetting" checked></div>
+<div class="setting-row"><div class="setting-copy"><b>Автосохранение</b><small>Автоматически сохранять город каждые 30 секунд.</small></div><input class="setting-check" type="checkbox" id="autosaveSetting" checked></div><div class="help-note">Настройки сохраняются в этом браузере. Режим производительности отключает динамические тени и снижает нагрузку на слабые устройства.</div></section></div>
+<div class="info-layer" id="helpLayer" aria-hidden="true"><section class="info-card" role="dialog" aria-modal="true" aria-labelledby="helpTitle"><div class="info-head"><div><div class="info-kicker">КРАТКОЕ РУКОВОДСТВО</div><h2 class="info-title" id="helpTitle">Как играть</h2></div><button class="info-close" data-close="helpLayer" aria-label="Закрыть">×</button></div>
+<div class="help-grid">
+<div class="help-item"><b>01 · Начни с дорог</b><p>Выбери инструмент дороги в нижней панели и проложи улицы. Дороги связывают районы и дают зданиям доступ к городской сети.</p></div>
+<div class="help-item"><b>02 · Размещай здания</b><p>Открой категорию жилья, торговли, промышленности или инфраструктуры. Выбери объект и найди свободное место рядом с дорогой.</p></div>
+<div class="help-item"><b>03 · Подтверди стройку</b><p>Зелёный контур означает, что место подходит, красный — что оно занято или недоступно. Проверь цену и нажми подтверждение.</p></div>
+<div class="help-item"><b>04 · Поворачивай постройки</b><p>Нажми R на клавиатуре, чтобы повернуть выбранное здание. На телефоне используй кнопку поворота в панели размещения.</p></div>
+<div class="help-item"><b>05 · Развивай экономику</b><p>Жильё увеличивает население. Рабочие места, магазины и общественные здания помогают городу расти. Следи за бюджетом и балансом.</p></div>
+<div class="help-item"><b>06 · Исследуй город</b><p>Выйди из режима строительства, чтобы перемещаться по карте. Используй масштабирование и режим наблюдения за случайным прохожим.</p></div></div>
+<div class="help-note"><b>Управление:</b> мышь или свайп — перемещение камеры; колесо мыши или жест двумя пальцами — масштаб; R — поворот здания; Esc — отмена текущего выбора. Сохраняй город кнопкой сохранения или включи автосохранение.</div></section></div>
 <div id="gameUI">
  <header class="topbar">
   <div class="brand">
@@ -200,8 +223,13 @@ const scene=new THREE.Scene();scene.background=new THREE.Color(0x82c9f0);scene.f
 const camera=new THREE.OrthographicCamera(-24,24,18,-18,.1,180);
 camera.position.set(44,55,44);camera.lookAt(0,0,0);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.75));renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.outputEncoding=THREE.sRGBEncoding;
+const savedPrefs=(()=>{try{return JSON.parse(localStorage.getItem('empireDistrictSettings')||'{}')}catch(e){return {}}})();
+let graphicsQuality=['low','balanced','high'].includes(savedPrefs.graphicsQuality)?savedPrefs.graphicsQuality:'balanced';
+let autosaveEnabled=savedPrefs.autosave!==false;
+function persistSettings(){localStorage.setItem('empireDistrictSettings',JSON.stringify({graphicsQuality,autosave:autosaveEnabled,soundEnabled}));}
+function applyGraphicsQuality(){const dpr=window.devicePixelRatio||1;const ratio=graphicsQuality==='low'?Math.min(dpr,1):graphicsQuality==='high'?Math.min(dpr,1.75):Math.min(dpr,1.35);renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=graphicsQuality!=='low';}
+applyGraphicsQuality();
+renderer.shadowMap.enabled=graphicsQuality!=='low';renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.92;$('world').appendChild(renderer.domElement);
 const hemi=new THREE.HemisphereLight(0xc8ddf0,0x263b24,.72);scene.add(hemi);
 const moon=new THREE.DirectionalLight(0x647dc5,.0);moon.position.set(22,38,-28);scene.add(moon);
@@ -1442,7 +1470,7 @@ canvas.addEventListener('pointerup',e=>{
 canvas.addEventListener('pointercancel',e=>activePointers.delete(e.pointerId));
 canvas.addEventListener('wheel',e=>setZoom(camera.userData.zoomGoal*Math.exp(-e.deltaY*.001)),{passive:true});
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'){hideCandidate();selectedType=null;roadMode=false;buildMode=false;if(ghost)ghost.visible=false;}
+ if(e.key==='Escape'){if($('settingsLayer').classList.contains('show')){closeInfoLayer('settingsLayer');return;}if($('helpLayer').classList.contains('show')){closeInfoLayer('helpLayer');return;}hideCandidate();selectedType=null;roadMode=false;buildMode=false;if(ghost)ghost.visible=false;}
  if((e.key==='r'||e.key==='R')&&selectedType)rotatePlacement();
 });
 function saveGame(silent=false){
@@ -1509,12 +1537,21 @@ function startGame(continueSave){
  renderBuildGrid(continueSave?'residential':'infrastructure');updateMetrics();
  if(!continueSave){selectRoadTool();showToast('Начни с прокладки первой улицы');}
 }
+function openInfoLayer(id){$(id).classList.add('show');$(id).setAttribute('aria-hidden','false');}
+function closeInfoLayer(id){$(id).classList.remove('show');$(id).setAttribute('aria-hidden','true');}
+$('openSettings').addEventListener('click',()=>{$('graphicsQuality').value=graphicsQuality;$('soundSetting').checked=soundEnabled;$('autosaveSetting').checked=autosaveEnabled;openInfoLayer('settingsLayer');});
+$('openHelp').addEventListener('click',()=>openInfoLayer('helpLayer'));
+document.querySelectorAll('[data-close]').forEach(btn=>btn.addEventListener('click',()=>closeInfoLayer(btn.dataset.close)));
+['settingsLayer','helpLayer'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target===$(id))closeInfoLayer(id);}));
+$('graphicsQuality').addEventListener('change',e=>{graphicsQuality=e.target.value;applyGraphicsQuality();persistSettings();});
+$('soundSetting').addEventListener('change',e=>{soundEnabled=e.target.checked;$('soundButton').classList.toggle('muted',!soundEnabled);$('soundButton').title=soundEnabled?'Звук включён':'Звук выключен';persistSettings();if(soundEnabled){initAudio();playSound('tap');}});
+$('autosaveSetting').addEventListener('change',e=>{autosaveEnabled=e.target.checked;persistSettings();if(autosaveEnabled&&gameRunning)saveGame(true);});
 $('newCity').addEventListener('click',()=>startGame(false));
 $('continueCity').addEventListener('click',()=>startGame(true));
 function refreshContinue(){const has=!!localStorage.getItem('empireDistrictSave');$('continueCity').disabled=!has;$('continueCity').style.opacity=has?'1':'.45';}
 refreshContinue();
 $('soundButton').addEventListener('click',()=>{
- soundEnabled=!soundEnabled;$('soundButton').classList.toggle('muted',!soundEnabled);
+ soundEnabled=!soundEnabled;persistSettings();$('soundButton').classList.toggle('muted',!soundEnabled);
  $('soundButton').title=soundEnabled?'Звук включён':'Звук выключен';
  $('soundButton').innerHTML=soundEnabled?'<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="M16 9a5 5 0 0 1 0 6M18.5 6a9 9 0 0 1 0 12"/></svg>':'<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6l-5 4H4Z"/><path d="m17 9 5 6m0-6-5 6"/></svg>';
  if(soundEnabled){initAudio();playSound('tap');}
@@ -1528,7 +1565,7 @@ function loop(now){
  const paused=$('pauseLayer').classList.contains('show');
  if(gameRunning&&!paused){updateTraffic(dt);updateParking(dt);
   if(now-lastTick>=1000){const elapsed=(now-lastTick)/1000;updatePopulation(elapsed);money+=totalIncome()/60*elapsed;lastTick=now;updateMetrics();}
-  if(now-lastSave>30000)saveGame(true);
+  if(autosaveEnabled&&now-lastSave>30000)saveGame(true);
  }else lastTick=now;
  if(gameRunning&&!paused)gameTimeMs+=dt*1000;
  updateCamera();updateDayNight(gameTimeMs);animateBuildings(now,dt);renderer.render(scene,camera);
