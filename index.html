@@ -3,172 +3,348 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#111916">
+<meta name="theme-color" content="#e9eee8">
 <title>Empire District</title>
 <style>
-:root{--bg:#111916;--panel:#1b2621;--panel2:#24332b;--line:#35483d;--text:#edf4ed;--muted:#9aafa0;--lime:#b8e986;--gold:#f3c96b;--red:#ed8b7b}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}button{font:inherit;color:inherit;border:0;cursor:pointer}#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
-.topbar{position:absolute;top:14px;left:14px;right:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}.brand,.stats,.top-actions{display:flex;align-items:center;gap:9px;pointer-events:auto}.brand-mark{width:36px;height:36px;border-radius:11px;background:var(--lime);color:#152019;display:grid;place-items:center;font-weight:900;font-size:19px}.brand-name{font-weight:850;letter-spacing:.11em;font-size:13px}.brand-sub{font-size:10px;color:var(--muted);letter-spacing:.16em;margin-top:2px}.stat{background:#17211ddf;border:1px solid #34463c;border-radius:12px;padding:8px 12px;min-width:100px;backdrop-filter:blur(12px)}.stat small{display:block;color:var(--muted);font-size:10px;letter-spacing:.08em;text-transform:uppercase}.stat strong{font-size:16px;font-variant-numeric:tabular-nums}.icon-btn{width:38px;height:38px;border-radius:11px;background:#17211de8;border:1px solid var(--line);font-size:17px}
-.panel{position:absolute;background:#17211deF;border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 50px #0005;backdrop-filter:blur(16px)}.left-panel{left:14px;top:78px;width:210px;padding:14px}.panel-title{font-size:11px;color:var(--muted);letter-spacing:.13em;text-transform:uppercase;margin-bottom:12px}.objective{font-size:13px;line-height:1.45;color:#dce9de;margin-bottom:12px}.progress{height:5px;border-radius:9px;background:#34443a;overflow:hidden}.progress>i{display:block;height:100%;width:0;background:var(--lime);transition:width .25s}.objective-meta{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;margin-top:6px}.district-info{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.mini-stat{background:#202e26;border-radius:10px;padding:9px}.mini-stat span{display:block;color:var(--muted);font-size:10px}.mini-stat b{display:block;font-size:15px;margin-top:3px}
-.bottom-panel{left:50%;bottom:14px;transform:translateX(-50%);width:min(620px,calc(100% - 28px));padding:12px}.build-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px}.build-head b{font-size:12px;letter-spacing:.1em;text-transform:uppercase}.build-head span{font-size:10px;color:var(--muted)}.buildings{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.build-card{min-width:0;background:#223128;border:1px solid #35483c;border-radius:12px;padding:10px 7px;text-align:left;transition:.15s}.build-card:hover{border-color:#9fcf75;background:#2b3c30}.build-card.active{border-color:var(--lime);background:#344a37;box-shadow:inset 0 0 0 1px #b8e98655}.build-icon{font-size:22px;display:block;margin-bottom:5px}.build-card b{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.build-card small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
-.right-panel{right:14px;top:78px;width:220px;padding:14px;display:none}.right-panel.show{display:block}.detail-name{font-size:17px;font-weight:800;margin:2px 0 4px}.detail-desc{font-size:11px;color:var(--muted);line-height:1.45}.detail-row{display:flex;justify-content:space-between;font-size:12px;margin:12px 0;color:var(--muted)}.detail-row b{color:var(--text)}.action-btn{width:100%;padding:11px;border-radius:10px;background:var(--lime);color:#17211b;font-weight:800;font-size:12px;margin-top:8px}.action-btn:disabled{opacity:.4;cursor:not-allowed}.secondary-btn{width:100%;padding:10px;border-radius:10px;background:#2a3a30;color:var(--text);font-size:12px;margin-top:7px;border:1px solid var(--line)}
-.toast{position:absolute;left:50%;top:80px;transform:translate(-50%,-10px);background:#17211df2;border:1px solid var(--line);border-radius:12px;padding:10px 15px;font-size:12px;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}.toast.show{opacity:1;transform:translate(-50%,0)}.hint{position:absolute;bottom:112px;left:50%;transform:translateX(-50%);font-size:11px;color:#d7e5d8;background:#17211dc9;border:1px solid #35483d;border-radius:20px;padding:7px 12px;pointer-events:none;white-space:nowrap}.mobile-help{display:none}
-@media(max-width:700px){.topbar{top:9px;left:9px;right:9px;flex-wrap:wrap}.brand{gap:7px}.brand-mark{width:31px;height:31px}.brand-name{font-size:11px}.brand-sub{font-size:8px}.stats{margin-left:auto;gap:5px}.stat{min-width:75px;padding:6px 8px}.stat strong{font-size:13px}.stat small{font-size:9px}.top-actions{display:none}.left-panel{left:9px;top:58px;width:154px;padding:10px}.panel-title{font-size:9px;margin-bottom:7px}.objective{font-size:10px;margin-bottom:8px}.district-info{gap:5px;margin-top:8px}.mini-stat{padding:6px}.mini-stat span{font-size:8px}.mini-stat b{font-size:12px}.right-panel{right:9px;top:58px;width:180px;padding:11px}.bottom-panel{bottom:8px;width:calc(100% - 18px);padding:9px}.buildings{gap:5px}.build-card{padding:8px 5px}.build-icon{font-size:18px;margin-bottom:3px}.build-card b{font-size:9px}.build-card small{font-size:8px}.build-head{margin-bottom:7px}.build-head b{font-size:10px}.build-head span{font-size:9px}.hint{bottom:102px;font-size:9px;padding:6px 9px}.toast{top:60px;font-size:10px}}
-@media(max-width:390px){.left-panel{width:135px}.stat{min-width:68px}.right-panel{width:160px}.build-card b{font-size:8px}}
+:root{
+ --ink:#24332b;--muted:#87948b;--paper:#f7f8f4;--line:#e4e9e2;--green:#597c61;
+ --green-dark:#294b36;--lime:#c8ed9c;--gold:#d8aa55;--shadow:0 12px 40px #22352a14;
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#dce7dc;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+#world{position:fixed;inset:0}
+#world canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+.hud{position:absolute;inset:0;pointer-events:none}
+.top{position:absolute;top:20px;left:22px;right:22px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand,.economy,.top-actions{display:flex;align-items:center;pointer-events:auto}
+.brand{gap:11px}
+.brand-mark{width:39px;height:39px;border-radius:13px;background:#294b36;color:#e5f4db;display:grid;place-items:center;font-size:19px;font-weight:900;box-shadow:0 5px 16px #294b362c}
+.brand-name{font-size:12px;font-weight:850;letter-spacing:.16em}
+.brand-sub{font-size:10px;color:#758379;margin-top:3px;letter-spacing:.08em}
+.economy{gap:8px}
+.econ-card{min-width:118px;background:#ffffffed;border:1px solid #fff;border-radius:14px;padding:9px 14px;box-shadow:var(--shadow);backdrop-filter:blur(14px)}
+.econ-card small{display:block;font-size:9px;color:#829086;letter-spacing:.12em;text-transform:uppercase;margin-bottom:3px}
+.econ-card strong{font-size:16px;font-weight:780;font-variant-numeric:tabular-nums}
+.econ-card.income strong{color:#527d59}
+.top-actions{gap:7px}
+.round-btn{width:39px;height:39px;border-radius:13px;background:#ffffffed;border:1px solid white;box-shadow:var(--shadow);font-size:16px;transition:transform .2s,background .2s}
+.round-btn:hover{transform:translateY(-2px);background:white}
+.round-btn:active{transform:scale(.94)}
+.statusline{position:absolute;top:82px;left:24px;padding:8px 12px;border-radius:10px;background:#ffffffc9;border:1px solid #ffffffdd;color:#6d7e71;font-size:10px;letter-spacing:.08em;backdrop-filter:blur(12px);pointer-events:none;transition:opacity .25s,transform .25s}
+.statusline.hidden{opacity:0;transform:translateY(-5px)}
+.build-dock{position:absolute;left:50%;bottom:20px;transform:translate(-50%,0);width:min(720px,calc(100% - 36px));padding:10px;background:#f9faf7ed;border:1px solid #ffffff;border-radius:20px;box-shadow:0 18px 55px #253c2b24;backdrop-filter:blur(20px);pointer-events:auto;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.dock-head{display:flex;align-items:center;justify-content:space-between;padding:1px 5px 9px}
+.dock-title{font-size:10px;font-weight:850;letter-spacing:.14em;text-transform:uppercase;color:#738177}
+.dock-hint{font-size:10px;color:#98a39a}
+.build-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.build-item{display:flex;align-items:center;gap:10px;min-width:0;padding:9px 10px;text-align:left;background:transparent;border:1px solid transparent;border-radius:13px;transition:background .22s,border-color .22s,transform .22s}
+.build-item:hover{background:#eff4ed;transform:translateY(-2px)}
+.build-item:active{transform:scale(.98)}
+.build-item.active{background:#e8f1e4;border-color:#bad2b6;box-shadow:inset 0 0 0 1px #fff}
+.build-icon{flex:0 0 36px;width:36px;height:36px;display:grid;place-items:center;border-radius:11px;background:#edf1eb;font-size:18px}
+.build-item.active .build-icon{background:#d7e9d1}
+.build-copy{min-width:0}
+.build-copy b{display:block;font-size:11px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.build-copy small{display:block;margin-top:4px;color:#87948a;font-size:9px;white-space:nowrap}
+.build-copy em{font-style:normal;color:#5a805e;font-weight:700}
+.cancel-build{display:none;margin:0 auto 7px;background:#eff3ed;padding:7px 12px;border-radius:9px;font-size:10px;color:#607166}
+.object-card{position:absolute;right:22px;top:50%;transform:translate(12px,-50%);width:225px;padding:17px;background:#fbfcf9f2;border:1px solid white;border-radius:17px;box-shadow:0 15px 44px #233c2b20;backdrop-filter:blur(18px);pointer-events:auto;opacity:0;visibility:hidden;transition:opacity .24s,transform .28s cubic-bezier(.2,.8,.2,1),visibility .24s}
+.object-card.open{opacity:1;visibility:visible;transform:translate(0,-50%)}
+.object-top{display:flex;align-items:start;justify-content:space-between;gap:8px}
+.object-kicker{font-size:9px;color:#8b988d;letter-spacing:.13em;text-transform:uppercase}
+.object-name{font-size:17px;font-weight:820;margin-top:4px}
+.object-close{width:25px;height:25px;border-radius:8px;background:#edf1eb;color:#748177}
+.object-description{font-size:10px;line-height:1.55;color:#8a978e;margin:10px 0 14px}
+.object-stats{display:flex;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line);font-size:10px;color:#87948a}
+.object-stats b{font-size:11px;color:#34473a}
+.upgrade{width:100%;padding:11px;border-radius:11px;background:#294b36;color:#f5f8f1;font-size:11px;font-weight:800;transition:background .2s,transform .2s}
+.upgrade:hover{background:#365e43;transform:translateY(-1px)}
+.upgrade:disabled{opacity:.42;cursor:not-allowed;transform:none}
+.toast{position:absolute;top:19%;left:50%;transform:translate(-50%,-8px);padding:10px 15px;border-radius:12px;background:#263d2e;color:#f4f8ef;font-size:11px;box-shadow:0 8px 28px #1e342733;opacity:0;transition:opacity .22s,transform .22s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.mode-pill{position:absolute;left:50%;bottom:138px;transform:translate(-50%,8px);padding:9px 13px;border:1px solid #fff;background:#f9faf2e8;border-radius:99px;box-shadow:var(--shadow);font-size:10px;color:#5d7162;opacity:0;visibility:hidden;transition:opacity .2s,transform .2s;pointer-events:none;white-space:nowrap}
+.mode-pill.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+@media(max-width:700px){
+ .top{top:10px;left:11px;right:11px;align-items:flex-start}
+ .brand{gap:7px}.brand-mark{width:33px;height:33px;border-radius:11px;font-size:16px}
+ .brand-name{font-size:10px}.brand-sub{font-size:8px}
+ .economy{gap:5px}.econ-card{min-width:84px;padding:7px 9px;border-radius:11px}.econ-card small{font-size:8px}.econ-card strong{font-size:13px}
+ .top-actions{display:none}.statusline{top:56px;left:11px;font-size:9px;padding:6px 9px}
+ .build-dock{bottom:9px;width:calc(100% - 18px);padding:8px;border-radius:16px}
+ .dock-head{padding:0 3px 7px}.dock-title{font-size:9px}.dock-hint{font-size:8px}
+ .build-list{gap:3px}.build-item{display:flex;flex-direction:column;justify-content:center;gap:4px;padding:7px 3px;border-radius:11px}
+ .build-icon{width:31px;height:29px;flex-basis:29px;border-radius:9px;font-size:16px}
+ .build-copy{text-align:center}.build-copy b{font-size:9px}.build-copy small{font-size:8px;margin-top:3px}
+ .object-card{top:auto;bottom:115px;right:10px;width:190px;padding:12px;border-radius:14px;transform:translateY(8px)}
+ .object-card.open{transform:translateY(0)}.object-name{font-size:15px}.object-description{margin:7px 0 10px}
+ .object-stats{padding:8px 0}.upgrade{padding:9px}
+ .mode-pill{bottom:123px;font-size:9px}.toast{top:70px;font-size:10px}
+}
+@media(max-width:390px){.brand-sub{display:none}.brand-name{font-size:9px}.econ-card{min-width:75px}.build-copy b{font-size:8px}.dock-hint{display:none}}
 </style>
 </head>
 <body>
-<div id="game"></div>
-<div class="topbar">
- <div class="brand"><div class="brand-mark">E</div><div><div class="brand-name">EMPIRE DISTRICT</div><div class="brand-sub">BUILD YOUR LEGACY</div></div></div>
- <div class="stats">
-  <div class="stat"><small>Капитал</small><strong id="money">₽ 2 500</strong></div>
-  <div class="stat"><small>Доход / мин</small><strong id="income">₽ 0</strong></div>
- </div>
- <div class="top-actions"><button class="icon-btn" id="saveBtn" title="Сохранить">↧</button><button class="icon-btn" id="soundBtn" title="Звук">♫</button></div>
+<div id="world"></div>
+<div class="hud">
+ <header class="top">
+  <div class="brand"><div class="brand-mark">E</div><div><div class="brand-name">EMPIRE DISTRICT</div><div class="brand-sub">ТВОЙ ГОРОД. ТВОИ ПРАВИЛА.</div></div></div>
+  <div class="economy">
+   <div class="econ-card"><small>Баланс</small><strong id="money">₽ 2 500</strong></div>
+   <div class="econ-card income"><small>Доход / мин</small><strong id="income">+₽ 0</strong></div>
+  </div>
+  <div class="top-actions"><button class="round-btn" id="save" title="Сохранить">↧</button><button class="round-btn" id="center" title="Вернуть камеру">⌖</button></div>
+ </header>
+ <div class="statusline" id="status">РАЙОН 01 <span style="color:#b0bdb2"> / </span> ОСНОВАНИЕ ИМПЕРИИ</div>
+ <section class="build-dock">
+  <div class="dock-head"><span class="dock-title">Построить</span><span class="dock-hint" id="dockHint">Выбери здание</span></div>
+  <button class="cancel-build" id="cancelBuild">Отменить строительство · Esc</button>
+  <div class="build-list">
+   <button class="build-item active" data-type="cafe"><span class="build-icon">☕</span><span class="build-copy"><b>Кофейня</b><small>₽ 500 · <em>+90/мин</em></small></span></button>
+   <button class="build-item" data-type="shop"><span class="build-icon">▣</span><span class="build-copy"><b>Маркет</b><small>₽ 900 · <em>+160/мин</em></small></span></button>
+   <button class="build-item" data-type="factory"><span class="build-icon">⚙</span><span class="build-copy"><b>Фабрика</b><small>₽ 1 500 · <em>+300/мин</em></small></span></button>
+   <button class="build-item" data-type="office"><span class="build-icon">▥</span><span class="build-copy"><b>Бизнес-центр</b><small>₽ 2 500 · <em>+520/мин</em></small></span></button>
+  </div>
+ </section>
+ <aside class="object-card" id="objectCard">
+  <div class="object-top"><div><div class="object-kicker">Недвижимость</div><div class="object-name" id="objectName">Кофейня</div></div><button class="object-close" id="closeObject">×</button></div>
+  <p class="object-description" id="objectDescription"></p>
+  <div class="object-stats"><span>Доход / мин</span><b id="objectIncome">₽ 90</b></div>
+  <div class="object-stats"><span>Уровень</span><b id="objectLevel">1</b></div>
+  <button class="upgrade" id="upgrade">Улучшить · ₽ 400</button>
+ </aside>
+ <div class="mode-pill" id="modePill">Нажми на подсвеченный участок, чтобы разместить здание</div>
+ <div class="toast" id="toast"></div>
 </div>
-<aside class="panel left-panel">
- <div class="panel-title">Развитие района</div>
- <div class="objective" id="objective">Построй первую кофейню и начни развивать свой район.</div>
- <div class="progress"><i id="goalProgress"></i></div>
- <div class="objective-meta"><span id="goalLabel">Первая постройка</span><span id="goalCount">0 / 1</span></div>
- <div class="district-info">
-  <div class="mini-stat"><span>Построек</span><b id="buildingCount">0</b></div>
-  <div class="mini-stat"><span>Уровень</span><b id="level">1</b></div>
- </div>
-</aside>
-<aside class="panel right-panel" id="details">
- <div class="panel-title">Объект района</div><div class="detail-name" id="detailName">Кофейня</div><div class="detail-desc" id="detailDesc"></div>
- <div class="detail-row"><span>Прибыль / мин</span><b id="detailIncome">₽ 0</b></div>
- <div class="detail-row"><span>Уровень</span><b id="detailLevel">1</b></div>
- <button class="action-btn" id="upgradeBtn">Улучшить · ₽ 0</button><button class="secondary-btn" id="closeDetails">Закрыть</button>
-</aside>
-<section class="panel bottom-panel">
- <div class="build-head"><b>Строительство</b><span>Выбери объект, затем свободную клетку</span></div>
- <div class="buildings" id="buildings">
-  <button class="build-card active" data-type="cafe"><span class="build-icon">☕</span><b>Кофейня</b><small>₽ 500 · +₽ 90/мин</small></button>
-  <button class="build-card" data-type="shop"><span class="build-icon">🛍️</span><b>Магазин</b><small>₽ 900 · +₽ 160/мин</small></button>
-  <button class="build-card" data-type="factory"><span class="build-icon">🏭</span><b>Фабрика</b><small>₽ 1 500 · +₽ 300/мин</small></button>
-  <button class="build-card" data-type="office"><span class="build-icon">🏢</span><b>Офис</b><small>₽ 2 500 · +₽ 520/мин</small></button>
- </div>
-</section>
-<div class="hint" id="hint">Нажми на свободную клетку, чтобы построить объект</div>
-<div class="toast" id="toast"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-(()=>{
+(()=> {
 'use strict';
 const $=id=>document.getElementById(id);
-const fmt=n=>'₽ '+Math.floor(n).toLocaleString('ru-RU');
+const moneyText=n=>'₽ '+Math.floor(n).toLocaleString('ru-RU');
 const TYPES={
- cafe:{name:'Кофейня',desc:'Небольшое уютное кафе. Хорошая отправная точка для будущего делового района.',cost:500,income:90,color:0xc58b5c,icon:'☕',scale:1},
- shop:{name:'Магазин',desc:'Торговая точка с товарами повседневного спроса. Стабильный денежный поток.',cost:900,income:160,color:0x78a9a0,icon:'🛍️',scale:1.08},
- factory:{name:'Фабрика',desc:'Производство приносит больше прибыли, но требует серьёзных вложений.',cost:1500,income:300,color:0x82919a,icon:'🏭',scale:1.18},
- office:{name:'Офисный центр',desc:'Современный бизнес-центр. Высокая доходность и престиж района.',cost:2500,income:520,color:0x7f9cc7,icon:'🏢',scale:1.3}
+ cafe:{name:'Кофейня',description:'Небольшое городское кафе с постоянным потоком посетителей.',cost:500,income:90,color:0xc58b65,kind:0},
+ shop:{name:'Маркет',description:'Магазин у дома. Торговля приносит стабильную ежедневную выручку.',cost:900,income:160,color:0x78a99a,kind:1},
+ factory:{name:'Фабрика',description:'Производственная площадка для масштабирования городского бизнеса.',cost:1500,income:300,color:0x8e9ba0,kind:2},
+ office:{name:'Бизнес-центр',description:'Современный офисный комплекс с высокой доходностью.',cost:2500,income:520,color:0x829cc6,kind:3}
 };
-let money=2500,buildings=[],selectedType='cafe',selectedBuilding=null,level=1,expanded=false,lastTick=Date.now(),toastTimer;
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eb7a2);scene.fog=new THREE.Fog(0x9eb7a2,22,55);
-const camera=new THREE.PerspectiveCamera(36,innerWidth/innerHeight,.1,100);camera.position.set(13,16,18);camera.lookAt(0,0,0);
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;$('game').appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe9f4e9,0x596b5c,1.25));
-const sun=new THREE.DirectionalLight(0xfff0d4,1.35);sun.position.set(-8,18,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-20;sun.shadow.camera.right=20;sun.shadow.camera.top=20;sun.shadow.camera.bottom=-20;scene.add(sun);
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x829b7f,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
-const grid=new THREE.Group();scene.add(grid);
-const tileMeshes=[],buildingMeshes=[];
+const COUNT=13,TILE=1.35,HALF=(COUNT-1)/2;
+let cash=2500,buildings=[],selectedType='cafe',selectedBuilding=null,buildMode=true,ghost=null,hoveredTile=null;
+let lastTick=performance.now(),toastTimeout=null,animations=[],cameraTarget={x:0,z:0},cameraGoal={azimuth:Math.PI/4,zoom:1};
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xdce7dc);scene.fog=new THREE.Fog(0xdce7dc,32,72);
+const camera=new THREE.OrthographicCamera(-12,12,12,-12,.1,120);
+camera.position.set(19,24,19);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+$('world').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xf5fbf1,0x80917f,1.35));
+const sun=new THREE.DirectionalLight(0xfff2dc,2.1);sun.position.set(-12,22,13);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-23;sun.shadow.camera.right=23;sun.shadow.camera.top=23;sun.shadow.camera.bottom=-23;sun.shadow.bias=-.0002;scene.add(sun);
+const material=(color,roughness=.86,extra={})=>new THREE.MeshStandardMaterial({color,roughness,...extra});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(200,200),material(0x9eb59b,1));ground.rotation.x=-Math.PI/2;ground.position.y=-.42;ground.receiveShadow=true;scene.add(ground);
+const board=new THREE.Mesh(new THREE.BoxGeometry(COUNT*TILE+.46,.48,COUNT*TILE+.46),material(0x788b76,1));board.position.y=-.27;board.receiveShadow=true;board.castShadow=true;scene.add(board);
+const topBoard=new THREE.Mesh(new THREE.BoxGeometry(COUNT*TILE+.18,.12,COUNT*TILE+.18),material(0xd0d8c8,1));topBoard.position.y=-.015;topBoard.receiveShadow=true;scene.add(topBoard);
+const tiles=[],buildingRoots=[];
 const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
-const SIZE=7,HALF=3;
-function tilePos(x,z){return{x:x-HALF,z:z-HALF}}
-function makeGrid(){
- for(let z=0;z<SIZE;z++)for(let x=0;x<SIZE;x++){
-  const p=tilePos(x,z),g=new THREE.Group();g.position.set(p.x,0,p.z);
-  const base=new THREE.Mesh(new THREE.BoxGeometry(.96,.18,.96),new THREE.MeshStandardMaterial({color:(x+z)%2?0xb5c6a9:0xc2d0b6,roughness:.95}));base.position.y=-.03;base.receiveShadow=true;g.add(base);
-  const edge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.97,.19,.97)),new THREE.LineBasicMaterial({color:0x758d75,transparent:true,opacity:.38}));edge.position.y=-.03;g.add(edge);
-  g.userData={x,z,occupied:false};grid.add(g);tileMeshes.push(g);
+function pos(x,z){return{x:(x-HALF)*TILE,z:(z-HALF)*TILE};}
+function createTiles(){
+ for(let z=0;z<COUNT;z++)for(let x=0;x<COUNT;x++){
+  const p=pos(x,z);
+  const m=new THREE.Mesh(new THREE.BoxGeometry(TILE-.045,.065,TILE-.045),material((x+z)%2?0xcbd5c5:0xd3dccd,1));
+  m.position.set(p.x,.075,p.z);m.receiveShadow=true;m.userData={tile:true,x,z,baseColor:(x+z)%2?0xcbd5c5:0xd3dccd};scene.add(m);tiles.push(m);
  }
 }
-makeGrid();
-function makeTree(x,z,s=1){
+createTiles();
+function makeTree(x,z,scale=1){
  const g=new THREE.Group();g.position.set(x,0,z);
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.07,.1,.48,6),new THREE.MeshStandardMaterial({color:0x75563d}));trunk.position.y=.24;trunk.castShadow=true;g.add(trunk);
- const leaves=new THREE.Mesh(new THREE.IcosahedronGeometry(.42*s,1),new THREE.MeshStandardMaterial({color:0x527b56,roughness:1}));leaves.position.y=.72*s;leaves.castShadow=true;g.add(leaves);scene.add(g);
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.58,7),material(0x806248));trunk.position.y=.26;trunk.castShadow=true;g.add(trunk);
+ const leaves=new THREE.Mesh(new THREE.IcosahedronGeometry(.52*scale,1),material(0x638666,1));leaves.position.y=.76*scale;leaves.castShadow=true;g.add(leaves);
+ const shade=new THREE.Mesh(new THREE.CircleGeometry(.37*scale,10),material(0x718c70,1));shade.rotation.x=-Math.PI/2;shade.position.y=.006;g.add(shade);scene.add(g);
 }
-[[-5,-3],[-5,1],[-4,5],[4,-5],[5,1],[5,5],[-1,-5],[2,5]].forEach((p,i)=>makeTree(p[0],p[1],.8+(i%3)*.15));
-function makeBuilding(type,x,z,lvl=1){
- const t=TYPES[type],g=new THREE.Group();g.position.set(x-HALF,.07,z-HALF);g.userData={type,x,z,level:lvl};
- const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:.72});
- const base=new THREE.Mesh(new THREE.BoxGeometry(.76,.16,.76),mat(0x566b5c));base.position.y=.02;base.castShadow=true;base.receiveShadow=true;g.add(base);
- const h=(type==='factory'?1.0:type==='office'?1.45:.72)*(.85+lvl*.15);
- const body=new THREE.Mesh(new THREE.BoxGeometry(.62,h,.62),mat(t.color));body.position.y=.1+h/2;body.castShadow=true;body.receiveShadow=true;g.add(body);
- const roof=new THREE.Mesh(new THREE.BoxGeometry(.68,.1,.68),mat(0xe5d6b7));roof.position.y=.1+h+.04;roof.castShadow=true;g.add(roof);
- const winMat=mat(0xd9e8d8);
- for(let i=0;i<2;i++){const w=new THREE.Mesh(new THREE.BoxGeometry(.12,.17,.025),winMat);w.position.set(-.16+i*.32,.2+h*.55,.316);g.add(w);}
- if(type==='factory'){const chimney=new THREE.Mesh(new THREE.CylinderGeometry(.08,.1,.65,8),mat(0x68777a));chimney.position.set(.2,h+.43,-.12);chimney.castShadow=true;g.add(chimney);}
- if(type==='office'){for(let i=0;i<3;i++){const w=new THREE.Mesh(new THREE.BoxGeometry(.5,.035,.025),mat(0xd8e8ed));w.position.set(0,.22+i*.28,.316);g.add(w);}}
- if(type==='cafe'){const awning=new THREE.Mesh(new THREE.BoxGeometry(.76,.08,.28),mat(0xf1dfbd));awning.position.set(0,.45,.43);g.add(awning);}
- scene.add(g);buildingMeshes.push(g);return g;
+[[-11,-7],[-11,1],[-10,9],[10,-9],[11,-1],[10,8],[-4,-11],[4,11]].forEach((p,i)=>makeTree(p[0],p[1],.8+(i%3)*.1));
+function buildingModel(type,level=1,transparent=false){
+ const t=TYPES[type],g=new THREE.Group();
+ const mat=(c,op=1)=>material(c,.78,{transparent:op<1,opacity:op,depthWrite:op===1});
+ const base=new THREE.Mesh(new THREE.BoxGeometry(.98,.16,.98),mat(0x637466,transparent?.43:1));base.position.y=.09;base.castShadow=true;base.receiveShadow=true;g.add(base);
+ let height=type==='factory'?1.12:type==='office'?1.62:type==='shop'?.94:.8;height*=1+(level-1)*.12;
+ const body=new THREE.Mesh(new THREE.BoxGeometry(.78,height,.78),mat(t.color,transparent?.43:1));body.position.y=.17+height/2;body.castShadow=!transparent;body.receiveShadow=true;g.add(body);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(.84,.12,.84),mat(type==='office'?0x344c5a:0xe8dfce,transparent?.43:1));roof.position.y=.17+height+.05;roof.castShadow=!transparent;g.add(roof);
+ const glass=mat(0xd9eee7,transparent?.35:1);
+ const front=type==='office'?3:2;
+ for(let row=0;row<front;row++)for(let col=0;col<2;col++){
+  const win=new THREE.Mesh(new THREE.BoxGeometry(type==='office'?.19:.18,.14,.025),glass);
+  win.position.set(-.22+col*.44,.3+row*(height/front*.75),.397);g.add(win);
+ }
+ if(type==='cafe'){
+  const awning=new THREE.Mesh(new THREE.BoxGeometry(.9,.09,.38),mat(0xf1dfbd,transparent?.43:1));awning.position.set(0,.65,.53);g.add(awning);
+  const sign=new THREE.Mesh(new THREE.BoxGeometry(.38,.13,.035),mat(0x47634a,transparent?.43:1));sign.position.set(0,.83,.405);g.add(sign);
+ }
+ if(type==='shop'){
+  const canopy=new THREE.Mesh(new THREE.BoxGeometry(.9,.1,.36),mat(0xf3eee1,transparent?.43:1));canopy.position.set(0,.58,.52);g.add(canopy);
+ }
+ if(type==='factory'){
+  for(let i=0;i<2;i++){const chimney=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.63,8),mat(0x677a7a,transparent?.43:1));chimney.position.set(-.22+i*.45,height+.52,-.18);chimney.castShadow=!transparent;g.add(chimney);}
+ }
+ if(type==='office'){
+  const side=new THREE.Mesh(new THREE.BoxGeometry(.08,height*.86,.81),mat(0x4c6a83,transparent?.43:1));side.position.set(.4,.17+height/2,0);g.add(side);
+ }
+ return g;
 }
-function occupied(x,z){return buildings.some(b=>b.x===x&&b.z===z)}
+function findBuildingAt(x,z){return buildings.find(b=>b.x===x&&b.z===z);}
+function makeRing(){
+ const ring=new THREE.Mesh(new THREE.RingGeometry(.48,.57,40),new THREE.MeshBasicMaterial({color:0x85b97a,transparent:true,opacity:.8,side:THREE.DoubleSide}));
+ ring.rotation.x=-Math.PI/2;ring.position.y=.13;ring.visible=false;scene.add(ring);return ring;
+}
+const selectionRing=makeRing();
+function createGhost(){
+ if(ghost)scene.remove(ghost);
+ ghost=buildingModel(selectedType,1,true);ghost.visible=false;ghost.scale.setScalar(.92);scene.add(ghost);
+}
+createGhost();
+function showToast(message){
+ const el=$('toast');el.textContent=message;el.classList.add('show');clearTimeout(toastTimeout);toastTimeout=setTimeout(()=>el.classList.remove('show'),1900);
+}
+function totalIncome(){return buildings.reduce((sum,b)=>sum+TYPES[b.type].income*(1+(b.level-1)*.55),0);}
+function costUpgrade(b){return Math.floor(TYPES[b.type].cost*(.8+b.level*.62));}
+function refreshEconomy(){
+ $('money').textContent=moneyText(cash);$('income').textContent='+'+moneyText(totalIncome()).replace('₽ ','₽ ');
+ if(selectedBuilding)refreshInspector();
+}
+function refreshInspector(){
+ const b=selectedBuilding;if(!b)return;
+ $('objectName').textContent=TYPES[b.type].name;$('objectDescription').textContent=TYPES[b.type].description;
+ $('objectIncome').textContent=moneyText(TYPES[b.type].income*(1+(b.level-1)*.55));
+ $('objectLevel').textContent=String(b.level);
+ const cost=costUpgrade(b);$('upgrade').textContent='Улучшить · '+moneyText(cost);$('upgrade').disabled=cash<cost;
+}
+function openInspector(b){
+ selectedBuilding=b;$('objectCard').classList.add('open');selectionRing.visible=true;
+ const p=pos(b.x,b.z);selectionRing.position.set(p.x,.16,p.z);refreshInspector();
+}
+function closeInspector(){selectedBuilding=null;$('objectCard').classList.remove('open');selectionRing.visible=false;}
+function animateBuild(mesh){
+ mesh.scale.setScalar(.72);mesh.position.y=-.38;
+ animations.push({kind:'build',mesh,start:performance.now(),duration:580});
+ const ring=new THREE.Mesh(new THREE.RingGeometry(.3,.42,40),new THREE.MeshBasicMaterial({color:0xe8f5d6,transparent:true,opacity:.85,side:THREE.DoubleSide}));
+ ring.rotation.x=-Math.PI/2;ring.position.set(mesh.position.x,.16,mesh.position.z);scene.add(ring);
+ animations.push({kind:'ring',mesh:ring,start:performance.now(),duration:620});
+}
 function place(type,x,z){
- const t=TYPES[type];if(occupied(x,z))return false;
- if(money<t.cost){notify('Не хватает средств');return false;}
- money-=t.cost;const mesh=makeBuilding(type,x,z);buildings.push({type,x,z,level:1,mesh});tileMeshes.find(m=>m.userData.x===x&&m.userData.z===z).userData.occupied=true;
- selectedBuilding=null;updateUI();notify(t.name+' построена');return true;
+ const t=TYPES[type];if(findBuildingAt(x,z))return false;
+ if(cash<t.cost){showToast('Недостаточно средств');return false;}
+ cash-=t.cost;
+ const p=pos(x,z),mesh=buildingModel(type);mesh.position.set(p.x,-.38,p.z);mesh.userData.building=true;mesh.traverse(o=>{if(o.isMesh)o.userData.buildingRoot=mesh;});scene.add(mesh);buildingRoots.push(mesh);
+ const b={type,x,z,level:1,mesh};buildings.push(b);animateBuild(mesh);refreshEconomy();
+ closeInspector();showToast(t.name+' построена');setBuildMode(false);return true;
 }
-function incomePerMinute(){return buildings.reduce((s,b)=>s+TYPES[b.type].income*(1+(b.level-1)*.65),0)}
-function upgradeCost(b){return Math.floor(TYPES[b.type].cost*(.8+b.level*.65))}
-function updateUI(){
- $('money').textContent=fmt(money);$('income').textContent=fmt(incomePerMinute());
- $('buildingCount').textContent=buildings.length;$('level').textContent=level;
- const target=level===1?1:level===2?4:level===3?8:12;
- $('goalProgress').style.width=Math.min(100,buildings.length/target*100)+'%';
- $('goalCount').textContent=Math.min(buildings.length,target)+' / '+target;
- $('goalLabel').textContent=level===1?'Первая постройка':'Развитие района';
- $('objective').textContent=level===1?'Построй первую кофейню и начни развивать свой район.':level===2?'Расширяй бизнес: построй ещё '+Math.max(0,4-buildings.length)+' объекта.':'Создай процветающий деловой район и увеличивай прибыль.';
- if(buildings.length>=4&&level===2){level=3;notify('Новый уровень района!');}
- if(buildings.length>=1&&level===1){level=2;}
- updateDetails();
+function rebuild(b){
+ scene.remove(b.mesh);const i=buildingRoots.indexOf(b.mesh);if(i>=0)buildingRoots.splice(i,1);
+ const p=pos(b.x,b.z);b.mesh=buildingModel(b.type,b.level);b.mesh.position.set(p.x,-.38,p.z);b.mesh.traverse(o=>{if(o.isMesh)o.userData.buildingRoot=b.mesh;});scene.add(b.mesh);buildingRoots.push(b.mesh);animateBuild(b.mesh);
 }
-function updateDetails(){
- const panel=$('details');if(!selectedBuilding){panel.classList.remove('show');return;}
- panel.classList.add('show');const b=selectedBuilding,t=TYPES[b.type];
- $('detailName').textContent=t.name;$('detailDesc').textContent=t.desc;
- $('detailIncome').textContent=fmt(t.income*(1+(b.level-1)*.65));
- $('detailLevel').textContent=b.level;$('upgradeBtn').textContent='Улучшить · '+fmt(upgradeCost(b));
- $('upgradeBtn').disabled=money<upgradeCost(b);
+$('upgrade').addEventListener('click',()=>{
+ if(!selectedBuilding)return;const b=selectedBuilding,cost=costUpgrade(b);if(cash<cost)return;
+ cash-=cost;b.level++;rebuild(b);refreshEconomy();showToast('Здание улучшено до '+b.level+' уровня');
+});
+$('closeObject').addEventListener('click',closeInspector);
+function setBuildMode(on){
+ buildMode=on;ghost.visible=on;$('modePill').classList.toggle('show',on);$('cancelBuild').style.display=on?'block':'none';
+ $('dockHint').textContent=on?'Укажи свободную клетку':'Выбери здание';
 }
-function upgrade(){
- if(!selectedBuilding)return;const b=selectedBuilding,c=upgradeCost(b);if(money<c){notify('Не хватает средств');return;}
- money-=c;b.level++;scene.remove(b.mesh);const i=buildingMeshes.indexOf(b.mesh);if(i>=0)buildingMeshes.splice(i,1);b.mesh=makeBuilding(b.type,b.x,b.z,b.level);updateUI();notify('Уровень объекта повышен');
+function selectType(type){
+ selectedType=type;document.querySelectorAll('.build-item').forEach(el=>el.classList.toggle('active',el.dataset.type===type));
+ createGhost();closeInspector();setBuildMode(true);
 }
-function notify(s){const el=$('toast');el.textContent=s;el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),1900);}
-function chooseType(type){selectedType=type;document.querySelectorAll('.build-card').forEach(b=>b.classList.toggle('active',b.dataset.type===type));$('hint').textContent='Выбран объект: '+TYPES[type].name+' · нажми на свободную клетку';}
-document.querySelectorAll('.build-card').forEach(b=>b.addEventListener('click',()=>chooseType(b.dataset.type)));
-$('upgradeBtn').addEventListener('click',upgrade);$('closeDetails').addEventListener('click',()=>{selectedBuilding=null;updateDetails()});
-function save(){const data={money,buildings:buildings.map(({type,x,z,level})=>({type,x,z,level})),level,savedAt:Date.now()};localStorage.setItem('empireDistrictSave',JSON.stringify(data));notify('Игра сохранена');}
+document.querySelectorAll('.build-item').forEach(el=>el.addEventListener('click',()=>selectType(el.dataset.type)));
+$('cancelBuild').addEventListener('click',()=>{setBuildMode(false);closeInspector();});
+function save(){
+ const data={cash,buildings:buildings.map(({type,x,z,level})=>({type,x,z,level}))};
+ localStorage.setItem('empireDistrictSave',JSON.stringify(data));showToast('Прогресс сохранён');
+}
+$('save').addEventListener('click',save);
+$('center').addEventListener('click',()=>{cameraGoal.azimuth=Math.PI/4;cameraGoal.zoom=1;cameraTarget.x=0;cameraTarget.z=0;});
 function load(){
- try{const raw=localStorage.getItem('empireDistrictSave');if(!raw)return;const d=JSON.parse(raw);money=d.money??2500;level=d.level??1;(d.buildings||[]).forEach(b=>{if(TYPES[b.type]&&!occupied(b.x,b.z)){const mesh=makeBuilding(b.type,b.x,b.z,b.level||1);buildings.push({...b,mesh});const tile=tileMeshes.find(m=>m.userData.x===b.x&&m.userData.z===b.z);if(tile)tile.userData.occupied=true;}});updateUI();}catch(e){console.warn('Save load failed',e);}
+ try{const data=JSON.parse(localStorage.getItem('empireDistrictSave')||'null');if(!data)return;
+ cash=Number.isFinite(data.cash)?data.cash:2500;
+ (data.buildings||[]).forEach(item=>{
+  if(!TYPES[item.type]||!Number.isInteger(item.x)||!Number.isInteger(item.z)||item.x<0||item.x>=COUNT||item.z<0||item.z>=COUNT||findBuildingAt(item.x,item.z))return;
+  const p=pos(item.x,item.z),level=Math.max(1,item.level||1),mesh=buildingModel(item.type,level);mesh.position.set(p.x,0,p.z);mesh.traverse(o=>{if(o.isMesh)o.userData.buildingRoot=mesh;});scene.add(mesh);buildingRoots.push(mesh);buildings.push({type:item.type,x:item.x,z:item.z,level,mesh});
+ });refreshEconomy();
+ }catch(e){console.warn('Could not load save',e);}
 }
-$('saveBtn').addEventListener('click',save);
-$('soundBtn').addEventListener('click',()=>notify('Звуки появятся в следующем обновлении'));
-let dragging=false,lastX=0,lastY=0,rotY=0,zoom=1;
-renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});
-renderer.domElement.addEventListener('pointerup',e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;dragging=false;if(Math.abs(dx)+Math.abs(dy)<8)handleTap(e);});
-renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;rotY-=dx*.006;camera.position.x=Math.sin(rotY)*22*zoom;camera.position.z=Math.cos(rotY)*22*zoom;camera.position.y=Math.max(9,Math.min(25,camera.position.y-dy*.04));camera.lookAt(0,0,0)});
-renderer.domElement.addEventListener('wheel',e=>{zoom=Math.max(.7,Math.min(1.45,zoom+e.deltaY*.0007));camera.position.x=Math.sin(rotY)*22*zoom;camera.position.z=Math.cos(rotY)*22*zoom;camera.position.y=16*zoom;camera.lookAt(0,0,0);});
-function handleTap(e){
- const r=renderer.domElement.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;raycaster.setFromCamera(pointer,camera);
- const hits=raycaster.intersectObjects([...buildingMeshes,...tileMeshes],true);if(!hits.length)return;
- let root=hits[0].object;
- while(root&&root!==scene&&!(root.userData&&(root.userData.type||Number.isInteger(root.userData.x))))root=root.parent;
- if(!root||root===scene)return;
- const building=buildings.find(b=>b.mesh===root);
- if(building){selectedBuilding=building;updateDetails();$('hint').textContent='Выбран объект · улучшай его или выбери строительство';return;}
- const tile=Number.isInteger(root.userData.x)?root:null;
- if(tile){if(tile.userData.occupied){notify('Клетка уже занята');return;}if(place(selectedType,tile.userData.x,tile.userData.z))$('hint').textContent='Выбери следующий объект или продолжай строить';}
+function updateCamera(){
+ const radius=30/camera.zoom,az=cameraGoal.azimuth;
+ const cx=cameraTarget.x+Math.sin(az)*radius,cz=cameraTarget.z+Math.cos(az)*radius;
+ const desired=new THREE.Vector3(cx, radius*.92, cz);
+ camera.position.lerp(desired,.075);camera.lookAt(cameraTarget.x,0,cameraTarget.z);
 }
-function animate(){requestAnimationFrame(animate);const now=Date.now();if(now-lastTick>=1000){const elapsed=Math.min(5,(now-lastTick)/1000);money+=incomePerMinute()/60*elapsed;lastTick=now;updateUI();}renderer.render(scene,camera);}
-load();updateUI();animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+function resize(){
+ const w=innerWidth,h=innerHeight,aspect=w/h,view=aspect<1?15.7:20.8;
+ camera.left=-view*aspect/2;camera.right=view*aspect/2;camera.top=view/2;camera.bottom=-view/2;camera.updateProjectionMatrix();renderer.setSize(w,h);
+}
+let pointerDown=null,dragging=false,downPoint={x:0,y:0},lastPoint={x:0,y:0},dragMoved=false;
+const canvas=renderer.domElement;
+function setPointerFromEvent(e){
+ const r=canvas.getBoundingClientRect();pointer.x=((e.clientX-r.left)/r.width)*2-1;pointer.y=-((e.clientY-r.top)/r.height)*2+1;
+ raycaster.setFromCamera(pointer,camera);
+}
+function tileUnderPointer(){
+ const hits=raycaster.intersectObjects(tiles,false);return hits.length?hits[0].object:null;
+}
+function updateGhostForPointer(){
+ if(!buildMode)return;const tile=tileUnderPointer();
+ if(!tile){ghost.visible=false;if(hoveredTile){hoveredTile.material.color.setHex(hoveredTile.userData.baseColor);hoveredTile=null;}return;}
+ if(hoveredTile&&hoveredTile!==tile)hoveredTile.material.color.setHex(hoveredTile.userData.baseColor);
+ hoveredTile=tile;const x=tile.userData.x,z=tile.userData.z,p=pos(x,z),occupied=!!findBuildingAt(x,z),affordable=cash>=TYPES[selectedType].cost;
+ tile.material.color.setHex(occupied?0xc9a49a:affordable?0xb7d2aa:0xd6b4a9);
+ ghost.visible=!occupied;ghost.position.set(p.x,.13,p.z);ghost.rotation.y=0;
+ ghost.scale.setScalar(.94+Math.sin(performance.now()*.004)*.025);
+ ghost.traverse(o=>{if(o.isMesh)o.material.opacity=affordable?.42:.18;});
+}
+function handleClick(){
+ const buildingHits=raycaster.intersectObjects(buildingRoots,true);
+ if(buildingHits.length){
+  let root=buildingHits[0].object;while(root&&!root.userData.building)root=root.parent;
+  if(root){const b=buildings.find(item=>item.mesh===root);if(b){openInspector(b);if(buildMode)setBuildMode(false);return;}}
+ }
+ const tile=tileUnderPointer();if(!tile)return;
+ const x=tile.userData.x,z=tile.userData.z;
+ if(buildMode){if(findBuildingAt(x,z)){const b=findBuildingAt(x,z);openInspector(b);setBuildMode(false);return;}place(selectedType,x,z);}
+ else{const b=findBuildingAt(x,z);if(b)openInspector(b);}
+}
+canvas.addEventListener('pointerdown',e=>{
+ pointerDown=e.pointerId;dragging=true;dragMoved=false;downPoint={x:e.clientX,y:e.clientY};lastPoint={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove',e=>{
+ setPointerFromEvent(e);
+ if(dragging&&pointerDown===e.pointerId){
+  const dx=e.clientX-lastPoint.x,dy=e.clientY-lastPoint.y;lastPoint={x:e.clientX,y:e.clientY};
+  if(Math.hypot(e.clientX-downPoint.x,e.clientY-downPoint.y)>5)dragMoved=true;
+  if(dragMoved){cameraGoal.azimuth-=dx*.006;cameraTarget.x+=dx*.018;cameraTarget.z+=dy*.018;}
+ }else updateGhostForPointer();
+});
+canvas.addEventListener('pointerup',e=>{
+ if(pointerDown!==e.pointerId)return;dragging=false;pointerDown=null;
+ if(!dragMoved){setPointerFromEvent(e);handleClick();}
+});
+canvas.addEventListener('pointercancel',()=>{dragging=false;pointerDown=null;});
+canvas.addEventListener('wheel',e=>{cameraGoal.zoom=Math.max(.68,Math.min(1.65,cameraGoal.zoom*Math.exp(-e.deltaY*.001)));},{passive:true});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){setBuildMode(false);closeInspector();}});
+function animateEffects(now){
+ for(let i=animations.length-1;i>=0;i--){
+  const a=animations[i],t=Math.min(1,(now-a.start)/a.duration),ease=1-Math.pow(1-t,3);
+  if(a.kind==='build'){a.mesh.scale.setScalar(.72+.28*ease);a.mesh.position.y=-.38+.38*ease;}
+  else{a.mesh.scale.setScalar(.65+ease*1.3);a.mesh.material.opacity=.85*(1-t);a.mesh.position.y=.16+t*.04;}
+  if(t>=1){if(a.kind==='ring')scene.remove(a.mesh);animations.splice(i,1);}
+ }
+ if(selectionRing.visible)selectionRing.rotation.z=now*.00035;
+}
+function loop(now){
+ requestAnimationFrame(loop);const elapsed=Math.min(.25,(now-lastTick)/1000);
+ if(now-lastTick>=1000){const mins=(now-lastTick)/60000;cash+=totalIncome()*mins;lastTick=now;refreshEconomy();}
+ updateCamera();animateEffects(now);renderer.render(scene,camera);
+}
+load();refreshEconomy();resize();requestAnimationFrame(loop);addEventListener('resize',resize);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
 })();
 </script>
