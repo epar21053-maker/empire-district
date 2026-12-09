@@ -1336,11 +1336,12 @@ $('toMenu').addEventListener('click',()=>{$('pauseLayer').classList.remove('show
 function loop(now){
  requestAnimationFrame(loop);const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
  updateTraffic(dt);updateParking(dt);
- if(gameRunning){
+ const paused=$('pauseLayer').classList.contains('show');
+ if(gameRunning&&!paused){
   if(now-lastTick>=1000){const elapsed=(now-lastTick)/1000;updatePopulation(elapsed);money+=totalIncome()/60*elapsed;lastTick=now;updateMetrics();}
   if(now-lastSave>30000)saveGame(true);
- }
- const paused=$('pauseLayer').classList.contains('show');if(gameRunning&&!paused)gameTimeMs+=dt*1000;
+ }else lastTick=now;
+ if(gameRunning&&!paused)gameTimeMs+=dt*1000;
  updateCamera();updateDayNight(gameTimeMs);animateBuildings(now,dt);renderer.render(scene,camera);
 }
 resize();addEventListener('resize',resize);requestAnimationFrame(loop);
