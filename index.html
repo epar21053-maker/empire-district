@@ -69,7 +69,7 @@
 .menu-secondary{display:flex;gap:8px;max-width:390px;margin-top:9px}.menu-secondary button{flex:1;padding:11px 13px;border:1px solid #71847766;border-radius:10px;background:#1d2b22bd;color:#e0e9dc;text-align:left;font-size:11px;font-weight:750;transition:background .2s,border .2s}.menu-secondary button:hover{background:#344a38;border-color:#9cbd91}.menu-secondary button span{display:block;color:#9eafa0;font-size:9px;font-weight:500;margin-top:4px}.menu-version{margin-top:20px;color:#75877a;font-size:8px;letter-spacing:.16em}
 .info-layer{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:18px;background:#080e0bd9;backdrop-filter:blur(12px);opacity:0;visibility:hidden;transition:opacity .25s,visibility .25s}.info-layer.show{opacity:1;visibility:visible}.info-card{width:min(620px,100%);max-height:min(82dvh,760px);overflow:auto;padding:clamp(18px,4vw,30px);border:1px solid #506454;border-radius:18px;background:linear-gradient(145deg,#26352b,#18221c);box-shadow:0 24px 80px #0008}
 .info-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px}.info-kicker{color:#a6c58e;font-size:9px;letter-spacing:.2em;font-weight:800}.info-title{font-size:clamp(24px,5vw,34px);letter-spacing:-.04em;margin:7px 0 0}.info-close{width:34px;height:34px;border-radius:9px;background:#3a4b3e;color:#eaf0e5;font-size:20px}
-.setting-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;border-top:1px solid #ffffff17}.setting-copy b{display:block;font-size:12px}.setting-copy small{display:block;color:#a6b3a6;font-size:10px;line-height:1.5;margin-top:4px}.setting-control{min-width:132px;max-width:48%;padding:9px 10px;border:1px solid #627567;border-radius:9px;background:#17231b;color:#edf2e9;font:inherit;font-size:11px}.setting-check{width:19px;height:19px;accent-color:#a9c994}
+.setting-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 0;border-top:1px solid #ffffff17}.setting-copy b{display:block;font-size:12px}.setting-copy small{display:block;color:#a6b3a6;font-size:10px;line-height:1.5;margin-top:4px}.setting-control{min-width:132px;max-width:48%;padding:9px 10px;border:1px solid #627567;border-radius:9px;background:#17231b;color:#edf2e9;font:inherit;font-size:11px}.setting-check{width:19px;height:19px;accent-color:#a9c994}.music-range{width:min(150px,38vw);accent-color:#a9c994;cursor:pointer}.music-value{display:inline-block;min-width:34px;margin-left:7px;color:#dce9d5;font-size:10px;font-variant-numeric:tabular-nums;text-align:right}.music-file-button{padding:9px 12px;border:1px solid #627567;border-radius:9px;background:#26372d;color:#e7efe2;font-size:10px;font-weight:750}.music-file-name{display:block;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#a6b3a6;font-size:9px;margin-top:5px}
 .help-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.help-item{padding:13px;border:1px solid #ffffff16;border-radius:11px;background:#ffffff08}.help-item b{display:block;font-size:12px;margin-bottom:6px;color:#dce9d5}.help-item p{margin:0;color:#aab8aa;font-size:10px;line-height:1.65}.help-note{margin-top:14px;padding:12px;border-left:2px solid #a9c994;background:#ffffff08;color:#b8c5b7;font-size:10px;line-height:1.65}
 
 
@@ -78,6 +78,7 @@
 </head>
 <body>
 <div id="world"></div>
+<audio id="backgroundMusic" preload="none" loop></audio>
 
 <section id="menu">
  <div class="menu-content">
@@ -100,7 +101,10 @@
 <div class="info-layer" id="settingsLayer" aria-hidden="true"><section class="info-card" role="dialog" aria-modal="true" aria-labelledby="settingsTitle"><div class="info-head"><div><div class="info-kicker">ПАРАМЕТРЫ ИГРЫ</div><h2 class="info-title" id="settingsTitle">Настройки</h2></div><button class="info-close" data-close="settingsLayer" aria-label="Закрыть">×</button></div>
 <div class="setting-row"><div class="setting-copy"><b>Качество графики</b><small>Влияет на чёткость изображения и тени. Можно менять прямо во время игры.</small></div><select class="setting-control" id="graphicsQuality"><option value="low">Производительность</option><option value="balanced">Сбалансированное</option><option value="high">Высокое</option></select></div>
 <div class="setting-row"><div class="setting-copy"><b>Звуковые эффекты</b><small>Звуки строительства и взаимодействия с городом.</small></div><input class="setting-check" type="checkbox" id="soundSetting" checked></div>
-<div class="setting-row"><div class="setting-copy"><b>Автосохранение</b><small>Автоматически сохранять город каждые 30 секунд.</small></div><input class="setting-check" type="checkbox" id="autosaveSetting" checked></div><div class="help-note">Настройки сохраняются в этом браузере. Режим производительности отключает динамические тени и снижает нагрузку на рендеринг.</div></section></div>
+<div class="setting-row"><div class="setting-copy"><b>Фоновая музыка</b><small>Спокойный саундтрек города. Музыка плавно затихает при паузе.</small></div><input class="setting-check" type="checkbox" id="musicSetting" checked></div>
+<div class="setting-row"><div class="setting-copy"><b>Громкость музыки</b><small>Отдельно от звуков строительства и интерфейса.</small></div><div><input class="music-range" type="range" id="musicVolumeSetting" min="0" max="100" step="1" value="22"><span class="music-value" id="musicVolumeValue">22%</span></div></div>
+<div class="setting-row"><div class="setting-copy"><b>Свой саундтрек</b><small>Выбери MP3 один раз — игра сохранит его в этом браузере.</small><span class="music-file-name" id="musicFileName">Файл не выбран</span></div><div><button class="music-file-button" id="chooseMusicButton" type="button">Выбрать MP3</button><input id="musicFileInput" type="file" accept="audio/*,.mp3,.ogg,.wav" hidden></div></div>
+<div class="setting-row"><div class="setting-copy"><b>Автосохранение</b><small>Автоматически сохранять город каждые 30 секунд.</small></div><input class="setting-check" type="checkbox" id="autosaveSetting" checked></div><div class="help-note">Настройки и выбранная музыка хранятся локально в этом браузере. Режим производительности отключает динамические тени и снижает нагрузку на рендеринг.</div></section></div>
 <div class="info-layer" id="helpLayer" aria-hidden="true"><section class="info-card" role="dialog" aria-modal="true" aria-labelledby="helpTitle"><div class="info-head"><div><div class="info-kicker">КРАТКОЕ РУКОВОДСТВО</div><h2 class="info-title" id="helpTitle">Как играть</h2></div><button class="info-close" data-close="helpLayer" aria-label="Закрыть">×</button></div>
 <div class="help-grid">
 <div class="help-item"><b>01 · Начни с дорог</b><p>Выбери инструмент дороги в нижней панели и проложи улицы. Дороги связывают районы и дают зданиям доступ к городской сети.</p></div>
@@ -227,9 +231,55 @@ spectatorCamera.position.set(0,1.5,0);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
 const savedPrefs=(()=>{try{return JSON.parse(localStorage.getItem('empireDistrictSettings')||'{}')}catch(e){return {}}})();
 let soundEnabled=savedPrefs.soundEnabled!==false;
+let musicEnabled=savedPrefs.musicEnabled!==false;
+let musicVolume=Number.isFinite(savedPrefs.musicVolume)?Math.max(0,Math.min(1,savedPrefs.musicVolume)):.22;
+let musicObjectUrl=null,musicTarget=0,musicFileName='',musicDbPromise=null;
+const backgroundMusic=$('backgroundMusic');
 let graphicsQuality=['low','balanced','high'].includes(savedPrefs.graphicsQuality)?savedPrefs.graphicsQuality:'balanced';
 let autosaveEnabled=savedPrefs.autosave!==false;
-function persistSettings(){localStorage.setItem('empireDistrictSettings',JSON.stringify({graphicsQuality,autosave:autosaveEnabled,soundEnabled}));}
+function persistSettings(){localStorage.setItem('empireDistrictSettings',JSON.stringify({graphicsQuality,autosave:autosaveEnabled,soundEnabled,musicEnabled,musicVolume}));}
+function openMusicDatabase(){
+ if(!window.indexedDB)return Promise.reject(new Error('IndexedDB недоступна'));
+ if(musicDbPromise)return musicDbPromise;
+ musicDbPromise=new Promise((resolve,reject)=>{
+  const request=indexedDB.open('empireDistrictAudio',1);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('music'))db.createObjectStore('music');};
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>reject(request.error||new Error('Не удалось открыть хранилище музыки'));
+ });
+ return musicDbPromise;
+}
+function setMusicFile(blob,name){
+ if(musicObjectUrl)URL.revokeObjectURL(musicObjectUrl);
+ musicObjectUrl=URL.createObjectURL(blob);backgroundMusic.src=musicObjectUrl;backgroundMusic.load();
+ musicFileName=name||'Urban Calm';$('musicFileName').textContent=musicFileName;
+ $('musicFileName').title=musicFileName;
+}
+async function restoreMusicFile(){
+ try{
+  const db=await openMusicDatabase();
+  const item=await new Promise((resolve,reject)=>{const tx=db.transaction('music','readonly'),req=tx.objectStore('music').get('background');req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+  if(item&&item.blob instanceof Blob)setMusicFile(item.blob,item.name);
+ }catch(error){console.warn('Saved soundtrack could not be restored',error);}
+}
+async function saveMusicFile(file){
+ const db=await openMusicDatabase();
+ await new Promise((resolve,reject)=>{
+  const tx=db.transaction('music','readwrite');tx.objectStore('music').put({blob:file,name:file.name},'background');
+  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Не удалось сохранить музыку'));tx.onabort=()=>reject(tx.error||new Error('Сохранение музыки отменено'));
+ });
+ setMusicFile(file,file.name);
+}
+function startBackgroundMusic(){
+ if(!musicEnabled||!backgroundMusic.src)return;
+ backgroundMusic.play().then(()=>{musicTarget=musicVolume;}).catch(error=>{musicTarget=0;console.warn('Background music playback was blocked',error);});
+}
+function updateBackgroundMusic(dt){
+ const active=gameRunning&&!$('pauseLayer').classList.contains('show')&&!document.hidden&&musicEnabled&&!!backgroundMusic.src;
+ const target=active?musicVolume:0;musicTarget=target;
+ backgroundMusic.volume+=(target-backgroundMusic.volume)*Math.min(1,dt*1.8);
+ if(target===0&&backgroundMusic.volume<.004&&!backgroundMusic.paused)backgroundMusic.pause();
+}
 function applyGraphicsQuality(){const dpr=window.devicePixelRatio||1;const ratio=graphicsQuality==='low'?Math.min(dpr,1):graphicsQuality==='high'?Math.min(dpr,1.5):Math.min(dpr,1.25);renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=graphicsQuality!=='low';}
 applyGraphicsQuality();
 renderer.shadowMap.enabled=graphicsQuality!=='low';renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.outputEncoding=THREE.sRGBEncoding;
@@ -1827,20 +1877,30 @@ function startGame(continueSave){
  if(spectatorActive)exitSpectator();
  if(!continueSave){localStorage.removeItem('empireDistrictSave');clearCity();gameTimeMs=0;}
  else loadGame();
- gameRunning=true;setYandexGameplay(true);lastTick=performance.now();lastSave=lastTick;$('menu').classList.add('hidden');$('gameUI').classList.add('active');$('pauseLayer').classList.remove('show');
+ gameRunning=true;setYandexGameplay(true);lastTick=performance.now();lastSave=lastTick;startBackgroundMusic();$('menu').classList.add('hidden');$('gameUI').classList.add('active');$('pauseLayer').classList.remove('show');
  buildMode=false;roadMode=false;selectedType=null;hideCandidate();if(ghost)ghost.visible=false;
  renderBuildGrid(continueSave?'residential':'infrastructure');updateMetrics();
  if(!continueSave){selectRoadTool();showToast('Начни с прокладки первой улицы');}
 }
 function openInfoLayer(id){$(id).classList.add('show');$(id).setAttribute('aria-hidden','false');}
 function closeInfoLayer(id){$(id).classList.remove('show');$(id).setAttribute('aria-hidden','true');}
-$('openSettings').addEventListener('click',()=>{$('graphicsQuality').value=graphicsQuality;$('soundSetting').checked=soundEnabled;$('autosaveSetting').checked=autosaveEnabled;openInfoLayer('settingsLayer');});
+$('openSettings').addEventListener('click',()=>{$('graphicsQuality').value=graphicsQuality;$('soundSetting').checked=soundEnabled;$('autosaveSetting').checked=autosaveEnabled;$('musicSetting').checked=musicEnabled;$('musicVolumeSetting').value=Math.round(musicVolume*100);$('musicVolumeValue').textContent=Math.round(musicVolume*100)+'%';$('musicFileName').textContent=musicFileName||'Файл не выбран';openInfoLayer('settingsLayer');});
 $('openHelp').addEventListener('click',()=>openInfoLayer('helpLayer'));
 document.querySelectorAll('[data-close]').forEach(btn=>btn.addEventListener('click',()=>closeInfoLayer(btn.dataset.close)));
 ['settingsLayer','helpLayer'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target===$(id))closeInfoLayer(id);}));
 $('graphicsQuality').addEventListener('change',e=>{graphicsQuality=e.target.value;applyGraphicsQuality();persistSettings();});
 $('soundSetting').addEventListener('change',e=>{soundEnabled=e.target.checked;$('soundButton').classList.toggle('muted',!soundEnabled);$('soundButton').title=soundEnabled?'Звук включён':'Звук выключен';persistSettings();if(soundEnabled){initAudio();playSound('tap');}});
 $('autosaveSetting').addEventListener('change',e=>{autosaveEnabled=e.target.checked;persistSettings();if(autosaveEnabled&&gameRunning)saveGame(true);});
+$('musicSetting').addEventListener('change',e=>{musicEnabled=e.target.checked;persistSettings();if(musicEnabled&&gameRunning&&!$('pauseLayer').classList.contains('show'))startBackgroundMusic();else if(!musicEnabled)musicTarget=0;});
+$('musicVolumeSetting').addEventListener('input',e=>{musicVolume=Math.max(0,Math.min(1,Number(e.target.value)/100));$('musicVolumeValue').textContent=Math.round(musicVolume*100)+'%';persistSettings();if(musicTarget>0)musicTarget=musicVolume;});
+$('chooseMusicButton').addEventListener('click',()=>$('musicFileInput').click());
+$('musicFileInput').addEventListener('change',async e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ if(!file.type.startsWith('audio/')&&!/\.(mp3|ogg|wav|m4a|aac)$/i.test(file.name)){showToast('Выбери аудиофайл MP3, OGG или WAV');e.target.value='';return;}
+ try{await saveMusicFile(file);showToast('Саундтрек сохранён в этом браузере');if(gameRunning&&!$('pauseLayer').classList.contains('show')&&musicEnabled)startBackgroundMusic();}
+ catch(error){console.warn('Could not save soundtrack',error);showToast('Не удалось сохранить аудиофайл');}
+ e.target.value='';
+});
 $('newCity').addEventListener('click',()=>startGame(false));
 $('continueCity').addEventListener('click',()=>startGame(true));
 function refreshContinue(){const has=!!localStorage.getItem('empireDistrictSave');$('continueCity').disabled=!has;$('continueCity').style.opacity=has?'1':'.45';}
@@ -1852,8 +1912,8 @@ $('soundButton').addEventListener('click',()=>{
  if(soundEnabled){initAudio();playSound('tap');}
 });
 $('saveButton').addEventListener('click',()=>saveGame(false));
-$('pauseButton').addEventListener('click',()=>{$('pauseLayer').classList.add('show');setYandexGameplay(false);saveGame(true);});
-$('resume').addEventListener('click',()=>{$('pauseLayer').classList.remove('show');setYandexGameplay(gameRunning);});
+$('pauseButton').addEventListener('click',()=>{$('pauseLayer').classList.add('show');musicTarget=0;setYandexGameplay(false);saveGame(true);});
+$('resume').addEventListener('click',()=>{$('pauseLayer').classList.remove('show');setYandexGameplay(gameRunning);if(gameRunning)startBackgroundMusic();});
 $('rewardAdButton').addEventListener('click',()=>{
  if(!yandexSDKReady||adInProgress)return;
  adInProgress=true;let rewardGranted=false,finished=false;updateRewardAdUI();setYandexGameplay(false);
@@ -1870,7 +1930,7 @@ $('rewardAdButton').addEventListener('click',()=>{
   }});
  }catch(error){console.warn('Rewarded ad call failed',error);$('rewardAdNote').textContent='Реклама временно недоступна. Попробуй позже.';finish();}
 });
-$('toMenu').addEventListener('click',()=>{setYandexGameplay(false);if(spectatorActive)exitSpectator();$('pauseLayer').classList.remove('show');saveGame(true);gameRunning=false;$('gameUI').classList.remove('active');$('menu').classList.remove('hidden');refreshContinue();});
+$('toMenu').addEventListener('click',()=>{musicTarget=0;setYandexGameplay(false);if(spectatorActive)exitSpectator();$('pauseLayer').classList.remove('show');saveGame(true);gameRunning=false;$('gameUI').classList.remove('active');$('menu').classList.remove('hidden');refreshContinue();});
 let shadowRefreshAt=0;
 function loop(now){
  requestAnimationFrame(loop);const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
@@ -1880,10 +1940,11 @@ function loop(now){
   if(autosaveEnabled&&now-lastSave>30000)saveGame(true);
  }else lastTick=now;
  if(gameRunning&&!paused)gameTimeMs+=dt*1000;
- updateKeyboardCamera(dt);updateCamera();updateDayNight(gameTimeMs);animateBuildings(now,dt);if(renderer.shadowMap.enabled&&now-shadowRefreshAt>500){renderer.shadowMap.needsUpdate=true;shadowRefreshAt=now;}renderer.render(scene,spectatorActive?spectatorCamera:camera);
+ updateBackgroundMusic(dt);updateKeyboardCamera(dt);updateCamera();updateDayNight(gameTimeMs);animateBuildings(now,dt);if(renderer.shadowMap.enabled&&now-shadowRefreshAt>500){renderer.shadowMap.needsUpdate=true;shadowRefreshAt=now;}renderer.render(scene,spectatorActive?spectatorCamera:camera);
 }
 resize();addEventListener('resize',resize);requestAnimationFrame(loop);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)setYandexGameplay(false);else if(gameRunning&&!$('pauseLayer').classList.contains('show')&&!adInProgress)setYandexGameplay(true);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){setYandexGameplay(false);musicTarget=0;backgroundMusic.pause();}else if(gameRunning&&!$('pauseLayer').classList.contains('show')&&!adInProgress){setYandexGameplay(true);startBackgroundMusic();}});
+restoreMusicFile();
 initYandexGamesSDK();
 })();
 </script>
