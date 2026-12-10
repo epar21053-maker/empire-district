@@ -1319,7 +1319,7 @@ function buildingDoorAccess(building){
  const roadHorizontal=neighbours.some(n=>n.z===road.z&&n.x!==road.x);
  const side=roadHorizontal?Math.sign(center.z-rp.z)*.69:Math.sign(center.x-rp.x)*.69;
  const sidewalk=roadHorizontal?{x:rp.x,z:rp.z+side}:{x:rp.x+side,z:rp.z};
- return {building,road,door,sidewalk,side};
+ return {building,road,door,sidewalk,side,openAir:building.type==='park'}
 }
 function findRoadRoute(start,goal){
  if(!start||!goal)return null;
@@ -1440,7 +1440,7 @@ function syncCityLife(){
 }
 function beginPedestrianDoorTrip(agent,access,returning){
  if(!access)return false;
- agent.tripState='entering';agent.tripTimer=0;agent.tripReturning=returning;
+ agent.tripState='entering';agent.tripTimer=0;agent.tripReturning=returning;agent.tripAccess=access;
  agent.tripStart=agent.mesh.position.clone();agent.tripDoor={x:access.door.x,y:terrainHeightAt(access.door.x,access.door.z)+.207,z:access.door.z};
  agent.tripSidewalk={x:access.sidewalk.x,y:terrainHeightAt(access.sidewalk.x,access.sidewalk.z)+.207,z:access.sidewalk.z};
  agent.side=access.side;agent.mesh.visible=true;return true;
@@ -1450,7 +1450,7 @@ function updatePedestrianDoorTrip(agent,dt){
  if(agent.tripState==='entering'){
   const t=Math.min(1,agent.tripTimer/.82),e=t*t*(3-2*t);
   agent.mesh.position.lerpVectors(agent.tripStart,new THREE.Vector3(agent.tripDoor.x,agent.tripDoor.y,agent.tripDoor.z),e);
-  if(t>=1){agent.mesh.visible=false;agent.tripState='inside';agent.tripTimer=0;agent.insideDuration=3+Math.random()*5;}
+  if(t>=1){if(!agent.tripAccess?.openAir)agent.mesh.visible=false;agent.tripState='inside';agent.tripTimer=0;agent.insideDuration=3+Math.random()*5;}
   return true;
  }
  if(agent.tripState==='inside'){
