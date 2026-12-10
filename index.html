@@ -295,18 +295,25 @@ function roadNeighbours(x,z){return[{x:x-1,z},{x:x+1,z},{x,z:z-1},{x,z:z+1}].fil
 function box(g,w,h,d,x,y,z,mat,cast=false,receive=false){
  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=receive;g.add(m);return m;
 }
-function addTrafficSignal(g,x,z){
+function addTrafficSignal(g,x,z,corners){
  const poleMat=new THREE.MeshStandardMaterial({color:0x26343a,metalness:.55,roughness:.48});
  const housingMat=new THREE.MeshStandardMaterial({color:0x202a2d,roughness:.62});
- const makeLamp=(color)=>new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.08,roughness:.35});
- const red=makeLamp(0xf04438),amber=makeLamp(0xffc247),green=makeLamp(0x43cf72);
- const lamps=[];
- for(const [sx,sz] of [[-.43,-.43],[.43,-.43],[-.43,.43],[.43,.43]]){
-  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.56,7),poleMat);pole.position.set(sx,.48,sz);g.add(pole);
-  const axis=sx*sz>0?'horizontal':'vertical';
-  const head=new THREE.Mesh(new THREE.BoxGeometry(.14,.37,.13),housingMat);head.position.set(sx,.83,sz);head.rotation.y=axis==='horizontal'?Math.PI/2:0;g.add(head);
-  const set=[],toward=axis==='horizontal'?(sx>0?1:-1):(sz>0?1:-1);
-  for(let i=0;i<3;i++){const bulb=new THREE.Mesh(new THREE.BoxGeometry(.075,.075,.025),[red,amber,green][i]);bulb.position.set(sx+(axis==='horizontal'?toward*.071:0),.94-i*.105,sz+(axis==='vertical'?toward*.071:0));if(axis==='horizontal')bulb.rotation.y=Math.PI/2;g.add(bulb);set.push(bulb);}
+ const makeLamp=color=>new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.08,roughness:.35});
+ const red=makeLamp(0xf04438),amber=makeLamp(0xffc247),green=makeLamp(0x43cf72),lamps=[];
+ for(const [sx,sz] of corners){
+  // Each signal head faces the approaching traffic on the nearest connected arm.
+  const facesX=Math.abs(sx)>=Math.abs(sz);
+  const axis=facesX?'horizontal':'vertical',toward=facesX?sx:sz;
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.022,.032,.62,7),poleMat);
+  pole.position.set(sx*.43,.51,sz*.43);g.add(pole);
+  const head=new THREE.Mesh(new THREE.BoxGeometry(.14,.39,.13),housingMat);
+  head.position.set(sx*.43,.91,sz*.43);head.rotation.y=facesX?Math.PI/2:0;g.add(head);
+  const set=[];
+  for(let i=0;i<3;i++){
+   const bulb=new THREE.Mesh(new THREE.BoxGeometry(.078,.078,.026),[red,amber,green][i]);
+   bulb.position.set(sx*.43+(facesX?toward*.073:0),1.025-i*.11,sz*.43+(facesX?0:toward*.073));
+   if(facesX)bulb.rotation.y=Math.PI/2;g.add(bulb);set.push(bulb);
+  }
   lamps.push({set,axis});
  }
  trafficSignals.push({x,z,lamps});
@@ -358,7 +365,14 @@ function makeRoadSurface(x,z){
   box(g,.24,.035,TILE,-.69,.19,0,sidewalk);box(g,.24,.035,TILE,.69,.19,0,sidewalk);
   box(g,.035,.04,TILE,-.56,.205,0,curb);box(g,.035,.04,TILE,.56,.205,0,curb);
  }
- if(connections>=3)addTrafficSignal(g,x,z);
+ if(connections>=3){
+  // A junction signal must have physical clearance: never place a pole into a building footprint.
+  const clearCorners=[[-1,-1],[1,-1],[-1,1],[1,1]].filter(([sx,sz])=>{
+   const nx=x+sx,nz=z+sz;
+   return nx>=0&&nz>=0&&nx<COUNT&&nz<COUNT&&!occupied.has(roadKey(nx,nz));
+  });
+  if(clearCorners.length>=2)addTrafficSignal(g,x,z,clearCorners);
+ }
  const markingH=new THREE.BoxGeometry(.52,.018,.035),markingV=new THREE.BoxGeometry(.035,.018,.52);
  if(horizontal&&!(vertical)){
   box(g,.48,.018,.035,0,.195,0,yellow,false);
@@ -369,8 +383,9 @@ function makeRoadSurface(x,z){
  }else if(horizontal&&vertical&&connections>=3){
   // Stop centre markings before a T or four-way junction; crossings follow real approaches.
   const zebra=ROAD_MATERIALS.zebra;
-  const paintCrossingX=x=>{for(let i=0;i<5;i++){const z=-.30+i*.15;box(g,.035,.012,.095,x,.198,z,zebra,false);}};
-  const paintCrossingZ=z=>{for(let i=0;i<5;i++){const x=-.30+i*.15;box(g,.095,.012,.035,x,.198,z,zebra,false);}};
+  // Broad zebra bars span the full carriageway; each bar is separated by dark asphalt.
+  const paintCrossingX=x=>{for(let i=0;i<6;i++){const z=-.39+i*.156;box(g,.105,.018,.78,x,.204,z,zebra,false);}};
+  const paintCrossingZ=z=>{for(let i=0;i<6;i++){const x=-.39+i*.156;box(g,.78,.018,.105,x,.204,z,zebra,false);}};
   if(west)paintCrossingX(-.48);if(east)paintCrossingX(.48);
   if(north)paintCrossingZ(-.48);if(south)paintCrossingZ(.48);
  }else if(horizontal&&vertical){
@@ -380,20 +395,23 @@ function makeRoadSurface(x,z){
   box(g,.045,.018,.045,0,.195,0,yellow,false);
  }
  if((Math.abs(x*3+z*5)%4===0)&&(horizontal||vertical)){
-  const side=horizontal?-.69:-.69,along=horizontal?'z':'x';
   const poleMat=new THREE.MeshStandardMaterial({color:0x263943,metalness:.72,roughness:.32});
   const trimMat=new THREE.MeshStandardMaterial({color:0x536c72,metalness:.68,roughness:.3});
   const lampMat=new THREE.MeshStandardMaterial({color:0x293d45,metalness:.55,roughness:.34});
   const glowMat=new THREE.MeshStandardMaterial({color:0xffe2a0,emissive:0xffb84a,emissiveIntensity:.08,roughness:.3});
-  const base=new THREE.Mesh(new THREE.CylinderGeometry(.085,.105,.09,10),poleMat);base.position.set(horizontal?0:side,.245,horizontal?side:0);g.add(base);
-  // Lower, slimmer streetlight: its head now sits around 1.4 world units above the pavement.
-  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.027,.048,1.12,8),poleMat);pole.position.set(horizontal?0:side,.82,horizontal?side:0);pole.castShadow=true;g.add(pole);
-  const collar=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.055,8),trimMat);collar.position.set(horizontal?0:side,1.39,horizontal?side:0);g.add(collar);
-  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.019,.026,.30,7),poleMat);arm.rotation.z=horizontal?0:Math.PI/2;arm.rotation.x=horizontal?Math.PI/2:0;arm.position.set(horizontal?0:side*.56,1.43,horizontal?side*.56:0);g.add(arm);
-  const head=new THREE.Group();head.position.set(horizontal?0:side*.29,1.42,horizontal?side*.29:0);
-  const housing=new THREE.Mesh(new THREE.BoxGeometry(.23,.06,.15),lampMat);head.add(housing);
-  const lens=new THREE.Mesh(new THREE.BoxGeometry(.18,.014,.11),glowMat);lens.position.y=-.036;head.add(lens);g.add(head);
-  const light=new THREE.PointLight(0xffc66d,0,6,1.8);light.position.set(head.position.x,1.34,head.position.z);g.add(light);streetLights.push({light,bulb:lens});
+  // Put the pole, curved outreach and luminaire on one continuous vertical assembly.
+  const side=-.70,px=horizontal?0:side,pz=horizontal?side:0;
+  const base=new THREE.Mesh(new THREE.CylinderGeometry(.085,.105,.09,10),poleMat);base.position.set(px,.245,pz);g.add(base);
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.027,.048,1.48,8),poleMat);pole.position.set(px,.99,pz);pole.castShadow=true;g.add(pole);
+  const collar=new THREE.Mesh(new THREE.CylinderGeometry(.052,.052,.055,8),trimMat);collar.position.set(px,1.72,pz);g.add(collar);
+  const arm=new THREE.Mesh(new THREE.CylinderGeometry(.018,.026,.43,7),poleMat);
+  arm.rotation.z=horizontal?0:Math.PI/2;arm.rotation.x=horizontal?Math.PI/2:0;
+  arm.position.set(horizontal?0:px*.70,1.77,horizontal?pz*.70:0);g.add(arm);
+  const head=new THREE.Group();head.position.set(horizontal?0:px*.40,1.75,horizontal?pz*.40:0);
+  const housing=new THREE.Mesh(new THREE.BoxGeometry(.28,.075,.19),lampMat);head.add(housing);
+  const lens=new THREE.Mesh(new THREE.BoxGeometry(.23,.018,.15),glowMat);lens.position.y=-.047;head.add(lens);
+  const cap=new THREE.Mesh(new THREE.BoxGeometry(.31,.025,.21),trimMat);cap.position.y=.047;head.add(cap);g.add(head);
+  const light=new THREE.PointLight(0xffc66d,0,7,1.7);light.position.set(head.position.x,1.68,head.position.z);g.add(light);streetLights.push({light,bulb:lens});
  }
  g.userData={x,z};return g;
 }
@@ -1361,8 +1379,9 @@ function syncCityLife(){
  for(let i=0;i<ambientCount;i++)spawnRoadVehicle(fleet[i%fleet.length]);
  const policeCount=buildings.filter(b=>b.type==='police').length;
  if(policeCount>0)for(let i=0;i<Math.min(2,policeCount);i++)spawnRoadVehicle('police');
- const walkers=Math.min(36,Math.floor(residents/12),Math.floor(roads.size*.5));
- const people=['adult','adult','worker','child','adult'];
+ // Keep a visible crowd proportional to residents, while road length is the hard safety cap.
+ const walkers=Math.min(30,Math.ceil(residents/6),Math.max(2,Math.floor(roads.size*.85)));
+ const people=['adult','adult','worker','child','adult','adult','worker'];
  for(let i=0;i<walkers;i++)spawnRoadPedestrian(people[i%people.length]);
 }
 function advanceRoadAgent(agent,dt,walker=false){
@@ -1706,7 +1725,7 @@ function loop(now){
  requestAnimationFrame(loop);const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
  const paused=$('pauseLayer').classList.contains('show');
  if(gameRunning&&!paused){updateTraffic(dt);updateParking(dt);
-  if(now-lastTick>=1000){const elapsed=(now-lastTick)/1000;updatePopulation(elapsed);money+=totalIncome()/60*elapsed;lastTick=now;updateMetrics();const residentsNow=population();if(Math.abs(residentsNow-lastLifePopulation)>=Math.max(10,Math.ceil(lastLifePopulation*.15)))syncCityLife();}
+  if(now-lastTick>=1000){const elapsed=(now-lastTick)/1000;updatePopulation(elapsed);money+=totalIncome()/60*elapsed;lastTick=now;updateMetrics();const residentsNow=population();if(Math.abs(residentsNow-lastLifePopulation)>=Math.max(4,Math.ceil(lastLifePopulation*.08)))syncCityLife();}
   if(autosaveEnabled&&now-lastSave>30000)saveGame(true);
  }else lastTick=now;
  if(gameRunning&&!paused)gameTimeMs+=dt*1000;
