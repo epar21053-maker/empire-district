@@ -1572,7 +1572,10 @@ function pointerMove(e){
  if(activePointers.size===1&&active.dragging){
   if(Math.abs(e.clientX-active.startX)+Math.abs(e.clientY-active.startY)>4)active.moved=true;
   if(active.moved){
-   const scale=.045/Math.max(.55,camera.userData.zoomGoal),az=Math.PI/4;goalTargetX+=(-dx*Math.cos(az)+dy*Math.sin(az))*scale;goalTargetZ+=(dx*Math.sin(az)+dy*Math.cos(az))*scale;goalTargetX=Math.max(-54,Math.min(54,goalTargetX));goalTargetZ=Math.max(-54,Math.min(54,goalTargetZ));
+   const scale=.045/Math.max(.55,camera.userData.zoomGoal),az=Math.PI/4;
+   // Drag the map with the pointer: the world follows the hand instead of moving against it.
+   goalTargetX+=(dx*Math.cos(az)-dy*Math.sin(az))*scale;
+   goalTargetZ+=(-dx*Math.sin(az)-dy*Math.cos(az))*scale;goalTargetX=Math.max(-54,Math.min(54,goalTargetX));goalTargetZ=Math.max(-54,Math.min(54,goalTargetZ));
   }
  }
  if(activePointers.size===2){
