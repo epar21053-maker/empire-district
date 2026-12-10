@@ -218,6 +218,7 @@ const ICONS={
 function iconSvg(type){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(ICONS[type]||ICONS.house)+'</svg>';}
 let money=30000,buildings=[],selectedType=null,candidate=null,selectedBuilding=null,category='residential',buildMode=false,roadMode=false,roadStart=null,gameRunning=false,gameTimeMs=0;
 let yandexSDK=null,yandexSDKReady=false,yandexSDKStatus='loading',adInProgress=false,gameplayActive=false;
+let yandexPlayer=null,yandexPlayerReady=false,cloudSaveTimer=null,cloudSavePending=null,lastCloudSaveAt=0;
 let lastTick=performance.now(),lastFrame=performance.now(),lastSave=performance.now(),toastTimer=null,ghost=null,hoverOverlay=null,ghostCell=null;
 let cameraAzimuth=Math.PI/4,cameraZoom=1.15,targetX=0,targetZ=0,goalTargetX=0,goalTargetZ=0;
 let spectatorActive=false,spectatorAgent=null,spectatorYawOffset=0,spectatorPitch=.025;
@@ -795,6 +796,41 @@ function updateRewardAdUI(){
  button.disabled=!yandexSDKReady||adInProgress;
  note.textContent=yandexSDKReady?'Награда начисляется только после засчитанного просмотра рекламы.':yandexSDKStatus==='loading'?'Подключаем рекламный SDK…':'Реклама будет доступна в версии, запущенной на платформе Яндекс Игр.';
 }
+function queueYandexCloudSave(data,flush=false){
+ if(!yandexPlayerReady||!yandexPlayer||!data)return;
+ cloudSavePending=data;
+ if(cloudSaveTimer)clearTimeout(cloudSaveTimer);
+ const wait=flush?0:Math.max(0,15000-(Date.now()-lastCloudSaveAt));
+ cloudSaveTimer=setTimeout(async()=>{
+  const snapshot=cloudSavePending;cloudSavePending=null;cloudSaveTimer=null;
+  if(!snapshot)return;
+  try{
+   if(JSON.stringify(snapshot).length>190*1024)throw new Error('Сохранение превышает безопасный лимит облачных данных');
+   await yandexPlayer.setData({empireDistrictSave:snapshot},!!flush);
+   lastCloudSaveAt=Date.now();
+  }catch(error){cloudSavePending=snapshot;console.warn('Yandex cloud save failed',error);}
+  if(cloudSavePending&&!cloudSaveTimer)queueYandexCloudSave(cloudSavePending,false);
+ },wait);
+}
+function flushYandexCloudSave(){
+ if(!yandexPlayerReady)return;
+ try{const raw=localStorage.getItem('empireDistrictSave');if(raw)queueYandexCloudSave(JSON.parse(raw),true);}catch(error){console.warn('Could not prepare cloud save',error);}
+}
+async function syncYandexCloudSave(){
+ if(!yandexPlayerReady||!yandexPlayer)return;
+ try{
+  const result=await yandexPlayer.getData(['empireDistrictSave']);
+  const cloud=result&&result.empireDistrictSave;
+  let local=null;
+  try{local=JSON.parse(localStorage.getItem('empireDistrictSave')||'null');}catch(error){console.warn('Local save is unreadable',error);}
+  const validCloud=cloud&&typeof cloud==='object'&&Array.isArray(cloud.roads)&&Array.isArray(cloud.buildings);
+  if(validCloud&&!gameRunning&&(!local||Number(cloud.updated||0)>Number(local.updated||0))){
+   localStorage.setItem('empireDistrictSave',JSON.stringify(cloud));
+  }else if(local&&(!validCloud||Number(local.updated||0)>Number(cloud.updated||0))){
+   queueYandexCloudSave(local,true);
+  }
+ }catch(error){console.warn('Yandex cloud save sync failed; local progress remains available',error);}
+}
 async function initYandexGamesSDK(){
  const host=location.hostname;
  const yandexHost=/(^|\.)yandex\.(ru|com|by|kz|uz|net)$/i.test(host);
@@ -810,6 +846,11 @@ async function initYandexGamesSDK(){
   yandexSDK=await window.YaGames.init();
   yandexSDKReady=true;yandexSDKStatus='ready';
   if(yandexSDK.features&&yandexSDK.features.LoadingAPI)yandexSDK.features.LoadingAPI.ready();
+  try{
+   yandexPlayer=await yandexSDK.getPlayer({scopes:false});
+   yandexPlayerReady=!!yandexPlayer;
+   if(yandexPlayerReady)await syncYandexCloudSave();
+  }catch(playerError){console.warn('Yandex Player API unavailable; local saves will be used',playerError);}
   setYandexGameplay(gameplayActive);
  }catch(e){yandexSDKStatus='error';console.warn('Yandex Games SDK initialization failed',e);}
  updateRewardAdUI();
@@ -1823,7 +1864,7 @@ addEventListener('blur',()=>{cameraPanKeys.clear();musicTarget=0;backgroundMusic
 addEventListener('focus',()=>{if(gameRunning&&!$('pauseLayer').classList.contains('show')&&!adInProgress){setYandexGameplay(true);startBackgroundMusic();}});
 function saveGame(silent=false){
  const data={money,gameTimeMs,roads:[...roads.values()],buildings:buildings.map(b=>({type:b.type,x:b.x,z:b.z,level:b.level,rotation:rotationOf(b),residents:Math.floor(b.residents||0),migrationRemainder:Number.isFinite(b.migrationRemainder)?b.migrationRemainder:0})),version:7,updated:Date.now()};
- localStorage.setItem('empireDistrictSave',JSON.stringify(data));lastSave=performance.now();if(!silent)showToast('Город сохранён');
+ localStorage.setItem('empireDistrictSave',JSON.stringify(data));queueYandexCloudSave(data,!silent);lastSave=performance.now();if(!silent)showToast('Город сохранён');
 }
 function clearCity(){
  for(const b of buildings){
@@ -1933,7 +1974,7 @@ $('rewardAdButton').addEventListener('click',()=>{
   });
  }catch(error){console.warn('Rewarded ad call failed',error);$('rewardAdNote').textContent='Реклама временно недоступна. Попробуй позже.';finish();}
 });
-$('toMenu').addEventListener('click',()=>{musicTarget=0;setYandexGameplay(false);if(spectatorActive)exitSpectator();$('pauseLayer').classList.remove('show');saveGame(true);gameRunning=false;$('gameUI').classList.remove('active');$('menu').classList.remove('hidden');refreshContinue();});
+$('toMenu').addEventListener('click',()=>{musicTarget=0;setYandexGameplay(false);if(spectatorActive)exitSpectator();$('pauseLayer').classList.remove('show');saveGame(true);flushYandexCloudSave();gameRunning=false;$('gameUI').classList.remove('active');$('menu').classList.remove('hidden');refreshContinue();});
 let shadowRefreshAt=0;
 function loop(now){
  requestAnimationFrame(loop);const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
@@ -1946,7 +1987,8 @@ function loop(now){
  updateBackgroundMusic(dt);updateKeyboardCamera(dt);updateCamera();updateDayNight(gameTimeMs);animateBuildings(now,dt);if(renderer.shadowMap.enabled&&now-shadowRefreshAt>500){renderer.shadowMap.needsUpdate=true;shadowRefreshAt=now;}renderer.render(scene,spectatorActive?spectatorCamera:camera);
 }
 resize();addEventListener('resize',resize);requestAnimationFrame(loop);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){setYandexGameplay(false);musicTarget=0;backgroundMusic.pause();}else if(gameRunning&&!$('pauseLayer').classList.contains('show')&&!adInProgress){setYandexGameplay(true);startBackgroundMusic();}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){setYandexGameplay(false);musicTarget=0;backgroundMusic.pause();flushYandexCloudSave();}else if(gameRunning&&!$('pauseLayer').classList.contains('show')&&!adInProgress){setYandexGameplay(true);startBackgroundMusic();}});
+addEventListener('pagehide',flushYandexCloudSave);
 restoreMusicFile();
 initYandexGamesSDK();
 })();
