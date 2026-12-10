@@ -404,21 +404,46 @@ function addRoadCell(x,z){
  if(occupied.has(key))return false;
  roads.set(key,{x,z});return true;
 }
-function makeTree(parent,x,y,z,s=1){
- const bark=new THREE.MeshStandardMaterial({color:0x65462f,roughness:1}),leafA=new THREE.MeshStandardMaterial({color:0x267d31,roughness:1}),leafB=new THREE.MeshStandardMaterial({color:0x3eaa3b,roughness:1}),leafC=new THREE.MeshStandardMaterial({color:0x76c94a,roughness:1});
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.045*s,.105*s,.66*s,9),bark);trunk.position.set(x,y+.33*s,z);trunk.castShadow=false;trunk.receiveShadow=false;parent.add(trunk);
- for(let i=0;i<3;i++){const branch=new THREE.Mesh(new THREE.CylinderGeometry(.018*s,.035*s,.28*s,7),bark);branch.position.set(x+(i-1)*.12*s,y+.57*s,z+(i%2?.10:-.10)*s);branch.rotation.z=(i-1)*.5;branch.castShadow=false;branch.receiveShadow=false;parent.add(branch);}
- const crowns=[[-.16,.68,0,.34,leafA],[.16,.78,.02,.37,leafB],[0,.91,.14,.32,leafC],[0,.72,-.17,.34,leafB]];
- for(const [ox,oy,oz,r,mat] of crowns){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(r*s,2),mat);crown.position.set(x+ox*s,y+oy*s,z+oz*s);crown.scale.set(1,.94,1);crown.castShadow=false;crown.receiveShadow=false;parent.add(crown);}
-}
 function scatterTerrainTrees(){
+ // Batch the entire distant tree population into eight instanced draws.
+ // Every tree keeps its own position, scale and heading, but shares GPU geometry/materials.
  let seed=8127;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
- const decor=new THREE.Group();
- for(let i=0;i<64;i++){
+ const count=64,decor=new THREE.Group(),dummy=new THREE.Object3D();
+ const bark=new THREE.MeshStandardMaterial({color:0x65462f,roughness:1});
+ const leafA=new THREE.MeshStandardMaterial({color:0x267d31,roughness:1});
+ const leafB=new THREE.MeshStandardMaterial({color:0x3eaa3b,roughness:1});
+ const leafC=new THREE.MeshStandardMaterial({color:0x76c94a,roughness:1});
+ const trunkGeo=new THREE.CylinderGeometry(.045,.105,.66,7);
+ const branchGeo=new THREE.CylinderGeometry(.018,.035,.28,5);
+ const crownGeo=new THREE.IcosahedronGeometry(.34,1);
+ const parts=[
+  {geo:trunkGeo,mat:bark,offset:[0,.33,0],scale:[1,1,1],rot:[0,0,0]},
+  {geo:branchGeo,mat:bark,offset:[-.12,.57,-.10],scale:[1,1,1],rot:[0,0,-.5]},
+  {geo:branchGeo,mat:bark,offset:[0,.57,.10],scale:[1,1,1],rot:[0,0,0]},
+  {geo:branchGeo,mat:bark,offset:[.12,.57,-.10],scale:[1,1,1],rot:[0,0,.5]},
+  {geo:crownGeo,mat:leafA,offset:[-.16,.68,0],scale:[1,.94,1],rot:[0,0,0]},
+  {geo:new THREE.IcosahedronGeometry(.37,1),mat:leafB,offset:[.16,.78,.02],scale:[1,.94,1],rot:[0,0,0]},
+  {geo:new THREE.IcosahedronGeometry(.32,1),mat:leafC,offset:[0,.91,.14],scale:[1,.94,1],rot:[0,0,0]},
+  {geo:crownGeo,mat:leafB,offset:[0,.72,-.17],scale:[1,.94,1],rot:[0,0,0]}
+ ];
+ const instances=parts.map(part=>{
+  const mesh=new THREE.InstancedMesh(part.geo,part.mat,count);
+  mesh.castShadow=false;mesh.receiveShadow=false;mesh.frustumCulled=true;
+  mesh.userData.sharedInstanceResources=true;decor.add(mesh);return mesh;
+ });
+ for(let i=0;i<count;i++){
   const angle=rand()*Math.PI*2,r=82+rand()*68,x=Math.cos(angle)*r,z=Math.sin(angle)*r;
-  const scale=.75+rand()*.85,tree=new THREE.Group();makeTree(tree,0,0,0,scale);
-  tree.position.set(x,terrainHeightAt(x,z)-.06,z);tree.rotation.y=rand()*Math.PI*2;decor.add(tree);
+  const scale=.75+rand()*.85,heading=rand()*Math.PI*2,y=terrainHeightAt(x,z)-.06;
+  for(let j=0;j<parts.length;j++){
+   const part=parts[j],ox=part.offset[0]*scale,oz=part.offset[2]*scale;
+   const rx=ox*Math.cos(heading)+oz*Math.sin(heading),rz=-ox*Math.sin(heading)+oz*Math.cos(heading);
+   dummy.position.set(x+rx,y+part.offset[1]*scale,z+rz);
+   dummy.rotation.set(part.rot[0],heading+part.rot[1],part.rot[2]);
+   dummy.scale.set(part.scale[0]*scale,part.scale[1]*scale,part.scale[2]*scale);
+   dummy.updateMatrix();instances[j].setMatrixAt(i,dummy.matrix);
+  }
  }
+ for(const mesh of instances)mesh.instanceMatrix.needsUpdate=true;
  scene.add(decor);
 }
 scatterTerrainTrees();
