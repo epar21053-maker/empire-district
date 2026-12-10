@@ -722,7 +722,7 @@ function createGhost(){
  if(!hoverOverlay){hoverOverlay=new THREE.Mesh(new THREE.BoxGeometry(TILE,.035,TILE),new THREE.MeshBasicMaterial({color:0x72d58c,transparent:true,opacity:.65,depthWrite:false}));scene.add(hoverOverlay);}
 }
 function rotationOf(value){return ((Number.isInteger(value.rotation)?value.rotation:(value.rotated?1:0))%4+4)%4;}
-function footprintCells(x,z,type,rotation=0){
+function footprintCells(x,z,type,rotation=0,requireAsphalt=true){
  const s=TYPES[type].size,turn=typeof rotation==='boolean'?(rotation?1:0):((rotation%4)+4)%4,w=turn%2?s[1]:s[0],d=turn%2?s[0]:s[1],cells=[];
  let valid=true,reason='';
  for(let dz=0;dz<d;dz++)for(let dx=0;dx<w;dx++){
@@ -730,7 +730,7 @@ function footprintCells(x,z,type,rotation=0){
   if(cx<0||cz<0||cx>=COUNT||cz>=COUNT){valid=false;reason='Участок выходит за границы карты';continue;}
   if(!isLot(cx,cz)){valid=false;reason=roads.has(roadKey(cx,cz))?'На участке проходит дорога':'Часть участка уже занята';continue;}
   if(occupied.has(cx+','+cz)){valid=false;reason='Часть участка уже занята';continue;}
-  if(!asphaltCells.has(roadKey(cx,cz))){valid=false;reason='Сначала уложи асфальт на всю площадь здания';}
+  if(requireAsphalt&&!asphaltCells.has(roadKey(cx,cz))){valid=false;reason='Сначала уложи асфальт на всю площадь здания';}
   cells.push({x:cx,z:cz});
  }
  const roadAccess=cells.some(cell=>[{x:cell.x-1,z:cell.z},{x:cell.x+1,z:cell.z},{x:cell.x,z:cell.z-1},{x:cell.x,z:cell.z+1}].some(n=>roads.has(roadKey(n.x,n.z))));
@@ -1973,7 +1973,7 @@ function loadGame(){
     const legacySize=TYPES[item.type].size,legacyTurn=rotationOf(item),legacyW=legacyTurn%2?legacySize[1]:legacySize[0],legacyD=legacyTurn%2?legacySize[0]:legacySize[1];
     for(let dz=0;dz<legacyD;dz++)for(let dx=0;dx<legacyW;dx++)addAsphaltCell(item.x+dx,item.z+dz);
    }
-   const cells=footprintCells(item.x,item.z,item.type,rotationOf(item));
+   const cells=footprintCells(item.x,item.z,item.type,rotationOf(item),false);
    if(!cells.valid)continue;
    const b={type:item.type,x:item.x,z:item.z,level:Math.max(1,item.level||1),rotation:rotationOf(item),residents:Number.isFinite(item.residents)?Math.max(0,Math.min(TYPES[item.type].pop,Math.floor(item.residents))):0,migrationRemainder:Number.isFinite(item.migrationRemainder)?Math.max(0,item.migrationRemainder):0};buildings.push(b);createBuilding(b,false);
   }
