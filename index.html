@@ -1613,7 +1613,7 @@ function updateDayNight(now){
  scene.fog.color.copy(nightFog).lerp(dayFog,Math.pow(daylight,.72));
  scene.fog.near=75+185*daylight;scene.fog.far=210+220*daylight;
  for(const item of streetLights){item.light.intensity=night*1.45;item.bulb.material.emissiveIntensity=.06+night*2.8;}
- const updateCarLights=mesh=>{for(const light of mesh?.userData?.headlights||[])light.intensity=night*4.6;};
+ const updateCarLights=mesh=>{for(const light of mesh?.userData?.headlights||[])light.intensity=night*28;};
  for(const vehicle of vehicles)updateCarLights(vehicle.mesh);
  for(const arrival of parkingArrivals)updateCarLights(arrival.mesh);
  for(const building of buildings)for(const car of building.parkedMeshes||[])updateCarLights(car);
