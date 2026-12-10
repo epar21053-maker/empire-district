@@ -633,7 +633,13 @@ function makeBuilding(type,level=1,ghostMode=false){
   // Tree clusters form a planted perimeter without blocking the entrances.
   const treeSpots=[[-.39,-.39],[0,-.43],[-.43,.05],[.43,.05],[-.39,.40],[0,.43],[.39,.40]];
   for(let i=0;i<treeSpots.length;i++){
-   const [tx,tz]=treeSpots[i];makeTree(g,tx*w,.31,tz*d,i%3===0?1.05:.88);
+   const [tx,tz]=treeSpots[i],scale=i%3===0?1.05:.88,px=tx*w,pz=tz*d;
+   const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.055*scale,.075*scale,.38*scale,7),M(0x765039));
+   trunk.position.set(px,.48*scale,pz);g.add(trunk);
+   const crown=new THREE.Mesh(new THREE.SphereGeometry(.30*scale,9,7),M(i%2?0x347d3c:0x438e43));
+   crown.scale.set(.92,1.22,.92);crown.position.set(px,.79*scale,pz);g.add(crown);
+   const crownTop=new THREE.Mesh(new THREE.SphereGeometry(.20*scale,8,6),M(0x579f4b));
+   crownTop.position.set(px-.08*scale,.99*scale,pz+.025*scale);g.add(crownTop);
   }
   // Flower beds: low edging, rich flower dots and shrubs.
   const flowerColors=[0xf1c85a,0xe66e78,0xf4eee0,0x9c83d6];
@@ -1621,25 +1627,41 @@ function beginPedestrianDoorTrip(agent,access,returning){
  agent.tripSidewalk={x:access.sidewalk.x,y:terrainHeightAt(access.sidewalk.x,access.sidewalk.z)+.207,z:access.sidewalk.z};
  agent.side=access.side;agent.mesh.visible=true;return true;
 }
+function setPedestrianFade(agent,amount){
+ const alpha=Math.max(0,Math.min(1,amount));
+ agent.mesh.traverse(obj=>{
+  if(!obj.isMesh||!obj.material)return;
+  const materials=Array.isArray(obj.material)?obj.material:[obj.material];
+  for(const material of materials){
+   if(material.userData.pedestrianBaseOpacity===undefined)material.userData.pedestrianBaseOpacity=material.opacity;
+   material.transparent=true;material.opacity=material.userData.pedestrianBaseOpacity*alpha;
+   material.depthWrite=alpha>.98;
+  }
+ });
+ agent.mesh.visible=alpha>.015;
+}
 function updatePedestrianDoorTrip(agent,dt){
  agent.tripTimer=(agent.tripTimer||0)+dt;
  if(agent.tripState==='entering'){
-  const t=Math.min(1,agent.tripTimer/.82),e=t*t*(3-2*t);
+  const t=Math.min(1,agent.tripTimer/1.05),e=t*t*(3-2*t);
   agent.mesh.position.lerpVectors(agent.tripStart,new THREE.Vector3(agent.tripDoor.x,agent.tripDoor.y,agent.tripDoor.z),e);
-  if(t>=1){if(!agent.tripAccess?.openAir)agent.mesh.visible=false;agent.tripState='inside';agent.tripTimer=0;agent.insideDuration=3+Math.random()*5;}
+  setPedestrianFade(agent,agent.tripAccess?.openAir?1:1-e);
+  if(t>=1){if(!agent.tripAccess?.openAir)setPedestrianFade(agent,0);agent.tripState='inside';agent.tripTimer=0;agent.insideDuration=3+Math.random()*5;}
   return true;
  }
  if(agent.tripState==='inside'){
+  setPedestrianFade(agent,0);
   if(agent.tripTimer>=agent.insideDuration){
-   agent.mesh.position.set(agent.tripDoor.x,agent.tripDoor.y,agent.tripDoor.z);agent.mesh.visible=true;
+   agent.mesh.position.set(agent.tripDoor.x,agent.tripDoor.y,agent.tripDoor.z);setPedestrianFade(agent,0);
    agent.tripState='exiting';agent.tripTimer=0;agent.tripStart=agent.mesh.position.clone();
   }
   return true;
  }
  if(agent.tripState==='exiting'){
-  const t=Math.min(1,agent.tripTimer/.82),e=t*t*(3-2*t);
+  const t=Math.min(1,agent.tripTimer/1.05),e=t*t*(3-2*t);
   agent.mesh.position.lerpVectors(agent.tripStart,new THREE.Vector3(agent.tripSidewalk.x,agent.tripSidewalk.y,agent.tripSidewalk.z),e);
-  if(t>=1){
+  setPedestrianFade(agent,agent.tripAccess?.openAir?1:e);
+  if(t>=1){setPedestrianFade(agent,1);
    agent.tripState=null;agent.tripTimer=0;agent.progress=0;
    if(!agent.tripReturning){
     agent.routeDirection=-1;agent.routeIndex=agent.routePath.length-1;
