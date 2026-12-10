@@ -1586,6 +1586,7 @@ function updatePedestrianDoorTrip(agent,dt){
      agent.destinationBuilding=trip.building;agent.destinationAccess=trip.access;agent.side=agent.homeAccess.side;
     }else{
      const nextWalk=choosePedestrianWanderRoute(agent.current,agent.previous);
+     agent.destinationAccess=null;agent.destinationBuilding=null;
      if(nextWalk&&nextWalk.length>1){agent.routePath=nextWalk;agent.routeIndex=0;agent.routeDirection=1;agent.current={...nextWalk[0]};agent.previous=null;agent.next=nextWalk[1];}
      else{agent.routePath=null;agent.routeIndex=null;agent.routeDirection=null;agent.next=pickNextRoad(agent.current,agent.previous);}
     }
@@ -1626,6 +1627,7 @@ function advanceRoadAgent(agent,dt,walker=false){
     if(beginPedestrianDoorTrip(agent,access,agent.routeDirection===-1)){agent.progress=0;break;}
     // A pedestrian without a building destination must not ping-pong over the same short edge.
     const nextWalk=choosePedestrianWanderRoute(agent.current,agent.previous);
+    agent.destinationAccess=null;agent.destinationBuilding=null;
     if(nextWalk&&nextWalk.length>1){
      agent.routePath=nextWalk;agent.routeIndex=0;agent.routeDirection=1;agent.current={...nextWalk[0]};agent.previous=null;agent.next=nextWalk[1];agent.progress=0;
     }else{agent.progress=0;agent.waitTimer=.8;}
