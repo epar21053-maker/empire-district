@@ -1640,6 +1640,9 @@ function spawnRoadVehicle(kind){
   if(oppositeDirection&&Math.abs((other.progress+progress)-1)*TILE<1.35){disposeTree(mesh);return;}
  }
  const dx=next.x-start.x,dz=next.z-start.z,lane=dx>0?-.29:dx<0?.29:dz>0?.29:-.29;
+ const from=cellPosition(start.x,start.z),to=cellPosition(next.x,next.z),offset=dx!==0?{x:0,z:lane}:{x:-lane,z:0};
+ mesh.position.set(from.x+(to.x-from.x)*progress+offset.x,terrainHeightAt(from.x+offset.x,from.z+offset.z)+.145,from.z+(to.z-from.z)*progress+offset.z);
+ mesh.rotation.y=-Math.atan2(dz,dx);
  vehicles.push({mesh,kind,current:{x:start.x,z:start.z},next,previous:null,progress,speed:kind==='bus'?.68:kind==='truck'?.62:kind==='minibus'?.76:kind==='police'?1.02:1.05,side:lane,routePath:path,routeIndex:0,routeDirection:1,commuter:false,trafficId:nextTrafficVehicleId++,junctionWait:0});
 }
 function choosePedestrianWanderRoute(start,previous=null){
@@ -1881,6 +1884,8 @@ function advanceRoadAgent(agent,dt,walker=false){
 }
 function updateTraffic(dt){
  updateTrafficSignals(dt);
+ // Remove orphaned traffic cars if their road segment was deleted or became disconnected.
+ for(let i=vehicles.length-1;i>=0;i--){const v=vehicles[i];const connected=roads.has(roadKey(v.current.x,v.current.z))&&roads.has(roadKey(v.next.x,v.next.z))&&roadNeighbours(v.current.x,v.current.z).some(n=>n.x===v.next.x&&n.z===v.next.z);if(!connected){scene.remove(v.mesh);disposeTree(v.mesh);vehicles.splice(i,1);}}
  for(const v of vehicles)advanceRoadAgent(v,dt,false);
  for(const p of pedestrians)advanceRoadAgent(p,dt,true);
 }
