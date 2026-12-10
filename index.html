@@ -94,7 +94,7 @@
    <button class="menu-button" id="continueCity">Продолжить<span>Загрузить сохранённый город</span></button>
   </div>
   <div class="menu-secondary"><button id="openSettings">Настройки<span>Графика, звук и сохранение</span></button><button id="openHelp">Как играть<span>Управление и основы города</span></button></div>
-  <div class="menu-footer">СТРОЙКА · ЭКОНОМИКА · ГОРОДСКАЯ ЖИЗНЬ</div><div class="menu-version">EARLY ACCESS · БРАУЗЕРНАЯ ВЕРСИЯ</div>
+  <div class="menu-footer">СТРОЙКА · ЭКОНОМИКА · ГОРОДСКАЯ ЖИЗНЬ</div><div class="menu-version">PC EDITION · DESKTOP BROWSER BUILD</div>
  </div>
 </section>
 
@@ -1937,7 +1937,7 @@ $('toMenu').addEventListener('click',()=>{musicTarget=0;setYandexGameplay(false)
 let shadowRefreshAt=0;
 function loop(now){
  requestAnimationFrame(loop);const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
- const paused=$('pauseLayer').classList.contains('show');
+ const paused=$('pauseLayer').classList.contains('show')||adInProgress||document.hidden;
  if(gameRunning&&!paused){updateTraffic(dt);updateParking(dt);
   if(now-lastTick>=1000){const elapsed=(now-lastTick)/1000;updatePopulation(elapsed);money+=totalIncome()/60*elapsed;lastTick=now;updateMetrics();const residentsNow=population();if(Math.abs(residentsNow-lastLifePopulation)>=Math.max(4,Math.ceil(lastLifePopulation*.08)))syncCityLife();}
   if(autosaveEnabled&&now-lastSave>30000)saveGame(true);
