@@ -1446,14 +1446,15 @@ function advanceRoadAgent(agent,dt,walker=false){
  while(agent.progress>=1&&guard++<4){
   agent.progress-=1;agent.previous=agent.current;agent.current=agent.next;
   if(agent.routePath&&Number.isInteger(agent.routeIndex)){
-   let nextIndex=agent.routeIndex+agent.routeDirection;
-   if(nextIndex>=agent.routePath.length){agent.routeDirection=-1;nextIndex=agent.routePath.length-2;if(walker)agent.waitTimer=2.5+Math.random()*4.5;}
-   else if(nextIndex<0){agent.routeDirection=1;nextIndex=1;if(walker)agent.waitTimer=2.5+Math.random()*4.5;}
-   agent.routeIndex=nextIndex;
-   const planned=agent.routePath[nextIndex];
+   const arrivedIndex=agent.routeIndex+agent.routeDirection;
+   if(arrivedIndex>=agent.routePath.length-1){agent.routeIndex=agent.routePath.length-1;agent.routeDirection=-1;if(walker)agent.waitTimer=2.5+Math.random()*4.5;}
+   else if(arrivedIndex<=0){agent.routeIndex=0;agent.routeDirection=1;if(walker)agent.waitTimer=2.5+Math.random()*4.5;}
+   else agent.routeIndex=arrivedIndex;
+   const planned=agent.routePath[agent.routeIndex+agent.routeDirection];
    const connected=planned&&roadNeighbours(agent.current.x,agent.current.z).some(n=>n.x===planned.x&&n.z===planned.z);
    if(connected)agent.next=planned;
    else{agent.routePath=null;agent.routeIndex=null;agent.routeDirection=null;agent.next=pickNextRoad(agent.current,agent.previous);}
+   if(walker&&agent.waitTimer>0)break;
   }else agent.next=pickNextRoad(agent.current,agent.previous);
   if(!agent.next){agent.next=agent.previous;agent.progress=0;break;}
  }
