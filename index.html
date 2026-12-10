@@ -133,7 +133,7 @@
   </div>
  </header>
  <div class="mode-text" id="modeText">РЕЖИМ ОБЗОРА · ПЕРЕМЕЩАЙСЯ ПО ГОРОДУ</div>
- <div class="mode-controls"><button id="moveMode" class="mode-control active">Обзор карты</button><button id="observeMode" class="mode-control observe">Наблюдать</button><button id="rotateBuild" class="mode-control" hidden>Повернуть здание <b>↻</b></button></div>
+ <div class="mode-controls"><button id="moveMode" class="mode-control active">Обзор карты</button><button id="observeMode" class="mode-control observe">Наблюдать</button><button id="rotateBuild" class="mode-control" hidden>Поворот <b>Q / E</b></button></div>
  <div class="zoom-controls"><button class="zoom-button" id="zoomIn">+</button><button class="zoom-button" id="zoomOut">−</button></div>
  <section class="build-dock">
   <div class="dock-head"><span class="dock-title">Городское строительство</span><span class="dock-hint" id="dockHint">Выбери категорию и здание</span></div>
@@ -347,14 +347,16 @@ function addTrafficSignal(g,x,z,corners){
   // Each signal head faces the approaching traffic on the nearest connected arm.
   const axis=sx*sz>0?'horizontal':'vertical';
   const facesX=axis==='horizontal',toward=facesX?sx:sz;
+  // Keep signal hardware on the outer sidewalk corner, clear of the zebra stripes.
+  const signalX=sx*.79,signalZ=sz*.79;
   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.022,.032,.62,7),poleMat);
-  pole.position.set(sx*.43,.51,sz*.43);g.add(pole);
+  pole.position.set(signalX,.51,signalZ);g.add(pole);
   const head=new THREE.Mesh(new THREE.BoxGeometry(.14,.39,.13),housingMat);
-  head.position.set(sx*.43,.91,sz*.43);head.rotation.y=facesX?Math.PI/2:0;g.add(head);
+  head.position.set(signalX,.91,signalZ);head.rotation.y=facesX?Math.PI/2:0;g.add(head);
   const set=[];
   for(let i=0;i<3;i++){
    const bulb=new THREE.Mesh(new THREE.BoxGeometry(.078,.078,.026),[red,amber,green][i]);
-   bulb.position.set(sx*.43+(facesX?toward*.073:0),1.025-i*.11,sz*.43+(facesX?0:toward*.073));
+   bulb.position.set(signalX+(facesX?toward*.073:0),1.025-i*.11,signalZ+(facesX?0:toward*.073));
    if(facesX)bulb.rotation.y=Math.PI/2;g.add(bulb);set.push(bulb);
   }
   lamps.push({set,axis});
@@ -1081,11 +1083,11 @@ function exitSpectator(){
  $('dockHint').textContent='Перетаскивай карту мышью · колесо — масштаб';$('moveMode').classList.add('active');
 }
 $('observeMode').addEventListener('click',enterSpectator);
-function rotatePlacement(){
- if(!selectedType)return;rotated=(rotated+1)%4;playSound('rotate');createGhost();
+function rotatePlacement(direction=1){
+ if(!selectedType)return;rotated=(rotated+direction+4)%4;playSound('rotate');createGhost();
  if(candidate){showGhostAt(candidate.x,candidate.z);updateCandidatePanel();}
 }
-$('rotateBuild').addEventListener('click',rotatePlacement);
+$('rotateBuild').addEventListener('click',()=>rotatePlacement(1));
 function openObject(b){
  selectedBuilding=b;hideCandidate();buildMode=false;roadMode=false;selectedType=null;if(ghost)ghost.visible=false;
  $('objectPanel').classList.add('show');updateObjectPanel();
@@ -1689,8 +1691,8 @@ function animateBuildings(now,dt){
 }
 function updateKeyboardCamera(dt){
  if(!cameraPanKeys.size||spectatorActive||!gameRunning||$('pauseLayer').classList.contains('show')||$('settingsLayer').classList.contains('show')||$('helpLayer').classList.contains('show'))return;
- const right=(cameraPanKeys.has('ArrowRight')?1:0)-(cameraPanKeys.has('ArrowLeft')?1:0);
- const up=(cameraPanKeys.has('ArrowUp')?1:0)-(cameraPanKeys.has('ArrowDown')?1:0);
+ const right=(cameraPanKeys.has('ArrowLeft')?1:0)-(cameraPanKeys.has('ArrowRight')?1:0);
+ const up=(cameraPanKeys.has('ArrowDown')?1:0)-(cameraPanKeys.has('ArrowUp')?1:0);
  if(!right&&!up)return;
  const length=Math.hypot(right,up),sx=right/length,sy=up/length;
  const speed=15/Math.max(.65,camera.zoom),az=Math.PI/4,step=speed*dt;
@@ -1857,7 +1859,9 @@ document.addEventListener('keydown',e=>{
   const tag=e.target?.tagName?.toLowerCase();
   if(tag!=='input'&&tag!=='textarea'&&tag!=='select'){cameraPanKeys.add(e.key);e.preventDefault();}
  }
- if((e.key==='r'||e.key==='R')&&selectedType)rotatePlacement();
+ if(!e.repeat&&(e.key==='q'||e.key==='Q')&&selectedType){rotatePlacement(-1);e.preventDefault();}
+ if(!e.repeat&&(e.key==='e'||e.key==='E')&&selectedType){rotatePlacement(1);e.preventDefault();}
+ if((e.key==='r'||e.key==='R')&&selectedType)rotatePlacement(1);
 });
 document.addEventListener('keyup',e=>cameraPanKeys.delete(e.key));
 addEventListener('blur',()=>{cameraPanKeys.clear();musicTarget=0;backgroundMusic.pause();setYandexGameplay(false);});
