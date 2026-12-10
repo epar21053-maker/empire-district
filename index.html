@@ -1177,6 +1177,7 @@ function enterSpectator(){
 }
 function exitSpectator(){
  if(!spectatorActive)return;
+ const exitFocus=spectatorDriving&&spectatorCar?.mesh?spectatorCar.mesh.position:spectatorPlayer?.mesh?.position;if(exitFocus){goalTargetX=exitFocus.x;goalTargetZ=exitFocus.z;}
  if(spectatorSourceAgent?.mesh)spectatorSourceAgent.mesh.visible=true;
  if(spectatorPlayer?.mesh){scene.remove(spectatorPlayer.mesh);disposeTree(spectatorPlayer.mesh);}
  if(spectatorCar?.mesh){scene.remove(spectatorCar.mesh);disposeTree(spectatorCar.mesh);}
@@ -1225,7 +1226,7 @@ function enterSpectatorCar(){
   nearby.mesh.userData.parked=false;
   spectatorCar={mesh:nearby.mesh,owner:lot};
  }else spectatorCar=nearby;
- spectatorDriving=true;spectatorCarSpeed=0;
+ spectatorDriving=true;spectatorCarSpeed=0;spectatorPlayer.mesh.visible=false;
  spectatorCar.mesh.userData.parked=false;
  spectatorCar.mesh.rotation.y=spectatorPlayer.mesh.rotation.y;
  spectatorCar.mesh.position.y=terrainHeightAt(spectatorCar.mesh.position.x,spectatorCar.mesh.position.z)+.1576;
@@ -1238,7 +1239,7 @@ function exitSpectatorCar(){
  const px=mesh.position.x+side.x*.95,pz=mesh.position.z+side.z*.95;
  spectatorPlayer.mesh.position.set(px,terrainHeightAt(px,pz)+.207,pz);
  spectatorPlayer.visualYaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));
- spectatorPlayer.mesh.rotation.y=spectatorPlayer.visualYaw;
+ spectatorPlayer.mesh.rotation.y=spectatorPlayer.visualYaw;spectatorPlayer.mesh.visible=true;
  spectatorDriving=false;spectatorCarSpeed=0;updateSpectatorActions();
  showToast('Ты вышел из машины — она осталась на месте');
 }
