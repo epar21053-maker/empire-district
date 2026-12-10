@@ -1332,27 +1332,28 @@ function findRoadRoute(start,goal){
 }
 function chooseVehicleRoute(start,previous=null){
  if(!start)return null;
- const candidates=availableRoadNodes().filter(p=>p.x!==start.x||p.z!==start.z);
- if(!candidates.length)return null;
- // Prefer a meaningful trip over oscillating between adjacent road cells.
- const pool=[];
- for(let i=0;i<Math.min(36,candidates.length);i++){
-  const candidate=candidates[Math.floor(Math.random()*candidates.length)];
-  if(pool.some(p=>p.x===candidate.x&&p.z===candidate.z))continue;
-  const distance=Math.abs(candidate.x-start.x)+Math.abs(candidate.z-start.z);
-  if(distance>=3)pool.push(candidate);
+ const startKey=roadKey(start.x,start.z),previousKey=previous?roadKey(previous.x,previous.z):null;
+ const queue=[start],cameFrom=new Map([[startKey,null]]),points=new Map([[startKey,start]]),distance=new Map([[startKey,0]]);
+ let head=0,maxDistance=0;
+ while(head<queue.length){
+  const current=queue[head++],key=roadKey(current.x,current.z),depth=distance.get(key);
+  for(const next of roadNeighbours(current.x,current.z)){
+   const nk=roadKey(next.x,next.z);
+   if(cameFrom.has(nk))continue;
+   if(key===startKey&&previousKey===nk&&roadNeighbours(start.x,start.z).length>1)continue;
+   cameFrom.set(nk,key);points.set(nk,next);distance.set(nk,depth+1);
+   maxDistance=Math.max(maxDistance,depth+1);queue.push(next);
+  }
  }
- if(!pool.length)pool.push(...candidates);
- let best=null,bestScore=-Infinity;
- for(const goal of pool){
-  const path=findRoadRoute(start,goal);
-  if(!path||path.length<2)continue;
-  if(previous&&path.length>2&&path[1].x===previous.x&&path[1].z===previous.z)continue;
-  const score=path.length+Math.random()*5;
-  if(score>bestScore){best=path;bestScore=score;}
- }
- if(!best&&previous)best=findRoadRoute(start,previous);
- return best;
+ if(!maxDistance&&previousKey&&roads.has(previousKey))return [start,previous];
+ const minimum=Math.min(3,Math.max(1,Math.floor(maxDistance*.55)));
+ const targets=[...distance.entries()].filter(([key,depth])=>key!==startKey&&depth>=minimum);
+ if(!targets.length)return null;
+ const [targetKey]=targets[Math.floor(Math.random()*targets.length)];
+ const path=[];let cursor=targetKey;
+ while(cursor){path.push(points.get(cursor));cursor=cameFrom.get(cursor);}
+ path.reverse();
+ return path.length>1?path:null;
 }
 function canEnterJunction(agent){
  const node=agent.next;if(!node)return false;
