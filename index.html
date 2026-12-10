@@ -1349,11 +1349,45 @@ function spawnRoadVehicle(kind){
  }
  vehicles.push({mesh,kind,current:{x:start.x,z:start.z},next,previous:null,progress,speed:kind==='bus'?.78:kind==='truck'?.68:kind==='police'?1.02:1.05,side:lane});
 }
-function spawnRoadPedestrian(type){
+function choosePedestrianDestination(type,start,destinations){
+ const preferred=type==='child'?['school','park']:type==='worker'?['office','workshop','factory','plant','warehouse','cafe','shop','market','park']:['cafe','shop','market','park','clinic','school','office','workshop'];
+ const ranked=destinations.filter(item=>item.road&&(!item.building||item.road.x!==start.x||item.road.z!==start.z)).map(item=>{
+  const b=item.building,d=Math.abs(item.road.x-start.x)+Math.abs(item.road.z-start.z);
+  const preference=preferred.indexOf(b.type);
+  return {...item,distance:d,score:d+(preference<0?5:preference*.8)};
+ }).sort((a,b)=>a.score-b.score);
+ // Pick among nearby reachable destinations so citizens do not all converge on one building.
+ for(const item of ranked.slice(0,Math.min(6,ranked.length))){
+  const path=findRoadRoute(start,item.road);
+  if(path&&path.length>1)return {building:item.building,path};
+ }
+ return null;
+}
+function assignPedestrianTrip(agent,destinations){
+ if(!agent.next||!agent.current)return false;
+ const trip=choosePedestrianDestination(agent.type,agent.next,destinations);
+ if(!trip)return false;
+ const onward=findRoadRoute(agent.next,trip.path[trip.path.length-1]);
+ if(!onward||onward.length<2)return false;
+ agent.routePath=[{x:agent.current.x,z:agent.current.z},...onward];
+ agent.routeIndex=0;agent.routeDirection=1;agent.destinationBuilding=trip.building;
+ return true;
+}
+function spawnRoadPedestrian(type,homeEntries=[],destinations=[]){
  const nodes=availableRoadNodes();if(!nodes.length)return;
- const start=nodes[Math.floor(Math.random()*nodes.length)],next=pickNextRoad(start,null);if(!next)return;
+ const home=homeEntries.length?homeEntries[Math.floor(Math.random()*homeEntries.length)]:null;
+ const start=home?.road||nodes[Math.floor(Math.random()*nodes.length)];
+ let path=null,destinationBuilding=null;
+ if(home){
+  const trip=choosePedestrianDestination(type,start,destinations);
+  if(trip){path=trip.path;destinationBuilding=trip.building;}
+ }
+ if(!path||path.length<2){
+  const next=pickNextRoad(start,null);if(!next)return;
+  path=[start,next];
+ }
  const mesh=makePedestrian(type,true);
- pedestrians.push({mesh,type,current:{x:start.x,z:start.z},next,previous:null,progress:Math.random()*.8,speed:type==='child'?.27:.22,side:Math.random()<.5?-.69:.69});
+ pedestrians.push({mesh,type,current:{x:start.x,z:start.z},next:path[1],previous:null,progress:.025,speed:type==='child'?.27:.22,side:Math.random()<.5?-.69:.69,routePath:path,routeIndex:0,routeDirection:1,homeBuilding:home?.building||null,destinationBuilding,waitTimer:0});
 }
 let lastLifePopulation=0;
 function syncCityLife(){
@@ -1366,6 +1400,8 @@ function syncCityLife(){
  const roadCapacity=Math.max(0,Math.floor(roads.size/3));
  const homes=buildings.filter(b=>TYPES[b.type].pop>0&&(b.residents||0)>1);
  const workplaces=buildings.filter(b=>(JOBS[b.type]||0)>0&&b.type!=='parking');
+ const homeEntries=homes.map(building=>({building,road:nearestBuildingRoad(building)})).filter(item=>item.road);
+ const destinations=buildings.filter(b=>TYPES[b.type].pop<=0&&b.type!=='parking').map(building=>({building,road:nearestBuildingRoad(building)})).filter(item=>item.road);
  const tripTarget=Math.min(10,Math.floor(residents/80),roadCapacity);
  let commuters=0;
  for(let i=0;i<tripTarget&&homes.length&&workplaces.length;i++){
@@ -1383,8 +1419,10 @@ function syncCityLife(){
  // Keep a visible crowd proportional to residents, while road length is the hard safety cap.
  const walkers=Math.min(30,Math.ceil(residents/6),Math.max(2,Math.floor(roads.size*.85)));
  const people=['adult','adult','worker','child','adult','adult','worker'];
- // Only fill the shortfall. Existing walkers keep their route, position and identity.
- for(let i=pedestrians.length;i<walkers;i++)spawnRoadPedestrian(people[i%people.length]);
+ // Upgrade older free-roaming agents into round trips without moving them to a new location.
+ for(const p of pedestrians)if(!p.routePath)assignPedestrianTrip(p,destinations);
+ // New citizens start at a residential frontage and walk to a real city destination.
+ for(let i=pedestrians.length;i<walkers;i++)spawnRoadPedestrian(people[i%people.length],homeEntries,destinations);
 }
 function advanceRoadAgent(agent,dt,walker=false){
  let movementScale=1;
@@ -1402,15 +1440,20 @@ function advanceRoadAgent(agent,dt,walker=false){
    if(gap>0&&gap<1.95)movementScale=Math.min(movementScale,Math.max(0,(gap-1.15)/.8));
   }
  }
+ if(walker&&agent.waitTimer>0){agent.waitTimer=Math.max(0,agent.waitTimer-dt);movementScale=0;}
  agent.progress+=agent.speed*movementScale*dt/TILE;
  let guard=0;
  while(agent.progress>=1&&guard++<4){
   agent.progress-=1;agent.previous=agent.current;agent.current=agent.next;
-  if(agent.commuter&&agent.routePath){
-   agent.routeIndex+=agent.routeDirection;
-   if(agent.routeIndex>=agent.routePath.length-1){agent.routeIndex=agent.routePath.length-1;agent.routeDirection=-1;}
-   else if(agent.routeIndex<=0){agent.routeIndex=0;agent.routeDirection=1;}
-   agent.next=agent.routePath[agent.routeIndex+agent.routeDirection]||agent.previous;
+  if(agent.routePath&&Number.isInteger(agent.routeIndex)){
+   let nextIndex=agent.routeIndex+agent.routeDirection;
+   if(nextIndex>=agent.routePath.length){agent.routeDirection=-1;nextIndex=agent.routePath.length-2;if(walker)agent.waitTimer=2.5+Math.random()*4.5;}
+   else if(nextIndex<0){agent.routeDirection=1;nextIndex=1;if(walker)agent.waitTimer=2.5+Math.random()*4.5;}
+   agent.routeIndex=nextIndex;
+   const planned=agent.routePath[nextIndex];
+   const connected=planned&&roadNeighbours(agent.current.x,agent.current.z).some(n=>n.x===planned.x&&n.z===planned.z);
+   if(connected)agent.next=planned;
+   else{agent.routePath=null;agent.routeIndex=null;agent.routeDirection=null;agent.next=pickNextRoad(agent.current,agent.previous);}
   }else agent.next=pickNextRoad(agent.current,agent.previous);
   if(!agent.next){agent.next=agent.previous;agent.progress=0;break;}
  }
@@ -1436,7 +1479,7 @@ function advanceRoadAgent(agent,dt,walker=false){
  agent.visualYaw+=yawDelta*Math.min(1,dt*(walker?10:7.5));
  agent.mesh.rotation.y=agent.visualYaw;
  if(walker&&agent.mesh.userData.limbs){
-  const swing=Math.sin(performance.now()*.012+agent.mesh.userData.walkOffset)*.55;
+  const swing=agent.waitTimer>0?0:Math.sin(performance.now()*.012+agent.mesh.userData.walkOffset)*.55;
   const [l,r,a,b]=agent.mesh.userData.limbs;l.rotation.x=swing;r.rotation.x=-swing;a.rotation.x=-swing*.6;b.rotation.x=swing*.6;
  }
  if(agent.kind==='police'&&agent.mesh.userData.beacon){
