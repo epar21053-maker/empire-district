@@ -61,7 +61,7 @@
 #gameUI.spectating #observeMode:before{content:'●';color:#b8eb7b;margin-right:9px}
 #gameUI.spectating .mode-text{top:auto;bottom:18px;left:50%;right:auto;transform:translateX(-50%);max-width:calc(100% - 36px);text-align:center;background:#142019c9;color:#e5efdf;border-color:#78906f;padding:9px 14px;font-size:10px;letter-spacing:.08em}
 
-.day-clock{align-self:center;min-width:55px;padding:7px 9px;border:1px solid #76986b;border-radius:8px;background:#213e2a;color:#ffe6a5;font-variant-numeric:tabular-nums;font-weight:800;font-size:12px;text-align:center}.tool-button.muted{opacity:.55}.tool-button{background:#31543a;border:1px solid #678a5e}.tool-button svg{stroke:#eaffd8}
+#spectatorActions{display:none;position:absolute;z-index:9;left:50%;bottom:22px;transform:translateX(-50%);width:min(360px,calc(100% - 28px));align-items:center;gap:8px;flex-direction:column;pointer-events:none}#gameUI.spectating #spectatorActions{display:flex}#spectatorHint{padding:7px 11px;border:1px solid #ffffff35;border-radius:9px;background:#101b16c9;color:#e3ecdf;font-size:10px;text-align:center;backdrop-filter:blur(10px)}#spectatorActionButton{pointer-events:auto;padding:12px 18px;min-width:190px;border:1px solid #cce6b6;border-radius:11px;background:linear-gradient(110deg,#a5df70,#d1ed91);color:#1b2b1c;font-size:12px;font-weight:850;box-shadow:0 8px 26px #0006}#spectatorActionButton:disabled{display:none}.day-clock{align-self:center;min-width:55px;padding:7px 9px;border:1px solid #76986b;border-radius:8px;background:#213e2a;color:#ffe6a5;font-variant-numeric:tabular-nums;font-weight:800;font-size:12px;text-align:center}.tool-button.muted{opacity:.55}.tool-button{background:#31543a;border:1px solid #678a5e}.tool-button svg{stroke:#eaffd8}
 #menu{background:linear-gradient(90deg,rgba(9,28,17,.94),rgba(11,37,19,.78) 42%,rgba(15,48,23,.12)),linear-gradient(0deg,rgba(8,24,14,.4),transparent 48%)}.menu-title span{color:#b7ef79}.menu-eyebrow{color:#b8e889}.menu-button.primary{background:linear-gradient(110deg,#a5e36b,#d2f17e)}
 
 
@@ -134,6 +134,7 @@
  </header>
  <div class="mode-text" id="modeText">РЕЖИМ ОБЗОРА · ПЕРЕМЕЩАЙСЯ ПО ГОРОДУ</div>
  <div class="mode-controls"><button id="moveMode" class="mode-control active">Обзор карты</button><button id="observeMode" class="mode-control observe">Наблюдать</button><button id="rotateBuild" class="mode-control" hidden>Поворот <b>Q / E</b></button></div>
+ <div id="spectatorActions" aria-live="polite"><div id="spectatorHint">WASD — движение · мышь — обзор · E — взаимодействие</div><button id="spectatorActionButton" type="button" disabled>Рядом нет машины</button></div>
  <div class="zoom-controls"><button class="zoom-button" id="zoomIn">+</button><button class="zoom-button" id="zoomOut">−</button></div>
  <section class="build-dock">
   <div class="dock-head"><span class="dock-title">Городское строительство</span><span class="dock-hint" id="dockHint">Выбери категорию и здание</span></div>
@@ -222,6 +223,8 @@ let yandexPlayer=null,yandexPlayerReady=false,cloudSaveTimer=null,cloudSavePendi
 let lastTick=performance.now(),lastFrame=performance.now(),lastSave=performance.now(),toastTimer=null,ghost=null,hoverOverlay=null,ghostCell=null;
 let cameraAzimuth=Math.PI/4,cameraZoom=1.15,targetX=0,targetZ=0,goalTargetX=0,goalTargetZ=0;
 let spectatorActive=false,spectatorAgent=null,spectatorYawOffset=0,spectatorPitch=.025;
+let spectatorPlayer=null,spectatorSourceAgent=null,spectatorCar=null,spectatorDriving=false,spectatorCarSpeed=0,spectatorActionClock=0;
+const playerKeys=new Set();
 let nextTrafficVehicleId=1;
 let vehicleFleetCursor=0;
 const occupied=new Map(),roads=new Map(),asphaltCells=new Set(),roadObjects=new Map(),vehicles=[],pedestrians=[],parkingArrivals=[],activePointers=new Map(),cameraPanKeys=new Set();
@@ -1156,25 +1159,139 @@ function enterSpectator(){
  if(ghost)ghost.visible=false;
  $('objectPanel').classList.remove('show');$('rotateBuild').hidden=true;
  document.querySelectorAll('.build-item').forEach(el=>el.classList.remove('active'));
- spectatorAgent=pedestrians[Math.floor(Math.random()*pedestrians.length)];
- spectatorYawOffset=0;
- spectatorPitch=.025;spectatorActive=true;spectatorAgent.mesh.visible=false;
+ const candidates=pedestrians.filter(p=>p.mesh&&p.mesh.visible&&!p.tripState);
+ spectatorSourceAgent=candidates[Math.floor(Math.random()*Math.max(1,candidates.length))]||pedestrians.find(p=>!p.tripState)||pedestrians[0];
+ spectatorPlayer={type:spectatorSourceAgent.type,mesh:makePedestrian(spectatorSourceAgent.type,true),visualYaw:spectatorSourceAgent.visualYaw||0};
+ spectatorPlayer.mesh.position.copy(spectatorSourceAgent.mesh.position);
+ spectatorPlayer.mesh.rotation.y=spectatorSourceAgent.mesh.rotation.y;
+ spectatorSourceAgent.mesh.visible=false;
+ spectatorAgent=spectatorPlayer;spectatorCar=null;spectatorDriving=false;spectatorCarSpeed=0;
+ spectatorYawOffset=0;spectatorPitch=.025;spectatorActive=true;playerKeys.clear();
  $('gameUI').classList.add('spectating');$('observeMode').classList.add('active');
- $('observeMode').textContent='Вернуться к карте';$('moveMode').classList.remove('active');
- $('modeText').textContent='ВИД ОТ ПЕРВОГО ЛИЦА · МЫШЬ — ПОВОРОТ ВЗГЛЯДА';
- $('dockHint').textContent='Осмотр от первого лица · перемещай мышь, чтобы осматриваться';
- showToast('Вид от первого лица: ты смотришь вперёд по ходу прохожего');
+ $('observeMode').textContent='Выйти из наблюдения';$('moveMode').classList.remove('active');
+ $('modeText').textContent='ТЫ В ГОРОДЕ · WASD — ДВИЖЕНИЕ · SHIFT — БЕГ';
+ $('dockHint').textContent='Управляй прохожим, исследуй улицы и садись в припаркованные машины';
+ $('spectatorHint').textContent='WASD — ходьба · Shift — бег · мышь — осмотр · E — взаимодействие';
+ updateSpectatorActions(true);
+ showToast('Ты управляешь отдельным персонажем — жители города не пострадают');
 }
 function exitSpectator(){
  if(!spectatorActive)return;
- if(spectatorAgent&&spectatorAgent.mesh)spectatorAgent.mesh.visible=true;
- if(spectatorAgent&&spectatorAgent.mesh&&spectatorAgent.mesh.position){goalTargetX=spectatorAgent.mesh.position.x;goalTargetZ=spectatorAgent.mesh.position.z;}
- spectatorAgent=null;spectatorActive=false;$('gameUI').classList.remove('spectating');
+ if(spectatorSourceAgent?.mesh)spectatorSourceAgent.mesh.visible=true;
+ if(spectatorPlayer?.mesh){scene.remove(spectatorPlayer.mesh);disposeTree(spectatorPlayer.mesh);}
+ if(spectatorCar?.mesh){scene.remove(spectatorCar.mesh);disposeTree(spectatorCar.mesh);}
+ spectatorPlayer=null;spectatorSourceAgent=null;spectatorCar=null;spectatorDriving=false;spectatorCarSpeed=0;
+ spectatorAgent=null;spectatorActive=false;playerKeys.clear();$('spectatorActionButton').disabled=true;
+ $('gameUI').classList.remove('spectating');
  $('observeMode').classList.remove('active');$('observeMode').textContent='Наблюдать';
  $('modeText').textContent='РЕЖИМ ОБЗОРА · ПЕРЕМЕЩАЙСЯ ПО ГОРОДУ';
  $('dockHint').textContent='Перетаскивай карту мышью · колесо — масштаб';$('moveMode').classList.add('active');
 }
 $('observeMode').addEventListener('click',enterSpectator);
+function nearestSpectatorCar(){
+ if(!spectatorPlayer)return null;
+ const p=spectatorPlayer.mesh.position;let best=null,bestDistance=3.4;
+ if(spectatorCar&&!spectatorDriving){
+  const d=p.distanceTo(spectatorCar.mesh.position);
+  if(d<bestDistance){best={mesh:spectatorCar.mesh,owner:spectatorCar.owner||null,own:true};bestDistance=d;}
+ }
+ for(const lot of buildings.filter(b=>b.type==='parking')){
+  for(const mesh of lot.parkedMeshes||[]){
+   if(mesh===spectatorCar?.mesh)continue;
+   const d=p.distanceTo(mesh.position);
+   if(d<bestDistance){best={mesh,lot,own:false};bestDistance=d;}
+  }
+ }
+ return best;
+}
+function updateSpectatorActions(){
+ if(!spectatorActive)return;
+ if(spectatorDriving){
+  $('spectatorActionButton').disabled=false;$('spectatorActionButton').textContent='Выйти из машины · E';
+  $('spectatorHint').textContent='W / ↑ — газ · S / ↓ — назад · A / D — руль · Space — тормоз · E — выйти';
+  return;
+ }
+ const nearby=nearestSpectatorCar();
+ $('spectatorActionButton').disabled=!nearby;
+ $('spectatorActionButton').textContent=nearby?(nearby.own?'Сесть в свою машину · E':'Сесть в машину · E'):'Рядом нет припаркованной машины';
+ $('spectatorHint').textContent='WASD — ходьба · Shift — бег · мышь — осмотр · подойди к парковке, чтобы сесть в машину';
+}
+function enterSpectatorCar(){
+ if(!spectatorActive||spectatorDriving)return;
+ const nearby=nearestSpectatorCar();if(!nearby)return;
+ if(!nearby.own){
+  const lot=nearby.lot,idx=lot.parkedMeshes.indexOf(nearby.mesh);
+  if(idx>=0){lot.parkedMeshes.splice(idx,1);if(lot.parkedSlots&&idx<lot.parkedSlots.length)lot.parkedSlots.splice(idx,1);}
+  nearby.mesh.userData.parked=false;
+  spectatorCar={mesh:nearby.mesh,owner:lot};
+ }else spectatorCar=nearby;
+ spectatorDriving=true;spectatorCarSpeed=0;
+ spectatorCar.mesh.userData.parked=false;
+ spectatorCar.mesh.rotation.y=spectatorPlayer.mesh.rotation.y;
+ spectatorCar.mesh.position.y=terrainHeightAt(spectatorCar.mesh.position.x,spectatorCar.mesh.position.z)+.1576;
+ updateSpectatorActions();showToast('Машина под управлением · WASD или стрелки');
+}
+function exitSpectatorCar(){
+ if(!spectatorDriving||!spectatorCar||!spectatorPlayer)return;
+ const mesh=spectatorCar.mesh,yaw=mesh.rotation.y;
+ const side=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+ const px=mesh.position.x+side.x*.95,pz=mesh.position.z+side.z*.95;
+ spectatorPlayer.mesh.position.set(px,terrainHeightAt(px,pz)+.207,pz);
+ spectatorPlayer.visualYaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));
+ spectatorPlayer.mesh.rotation.y=spectatorPlayer.visualYaw;
+ spectatorDriving=false;spectatorCarSpeed=0;updateSpectatorActions();
+ showToast('Ты вышел из машины — она осталась на месте');
+}
+$('spectatorActionButton').addEventListener('click',()=>spectatorDriving?exitSpectatorCar():enterSpectatorCar());
+function updateSpectatorControl(dt){
+ if(!spectatorActive||!spectatorPlayer)return;
+ spectatorActionClock+=dt;if(spectatorActionClock>.12){spectatorActionClock=0;updateSpectatorActions();}
+ const player=spectatorPlayer,mesh=player.mesh;
+ if(spectatorDriving&&spectatorCar){
+  const car=spectatorCar.mesh;
+  const forward=playerKeys.has('KeyW')||playerKeys.has('ArrowUp'),back=playerKeys.has('KeyS')||playerKeys.has('ArrowDown');
+  const left=playerKeys.has('KeyA')||playerKeys.has('ArrowLeft'),right=playerKeys.has('KeyD')||playerKeys.has('ArrowRight');
+  const brake=playerKeys.has('Space');
+  if(forward)spectatorCarSpeed=Math.min(8.5,spectatorCarSpeed+7.5*dt);
+  else if(back)spectatorCarSpeed=Math.max(-3.2,spectatorCarSpeed-6.2*dt);
+  else spectatorCarSpeed*=Math.exp(-1.25*dt);
+  if(brake)spectatorCarSpeed*=Math.exp(-8*dt);
+  const steer=(right?1:0)-(left?1:0);
+  if(steer&&Math.abs(spectatorCarSpeed)>.12)car.rotation.y-=steer*(.35+Math.min(1,Math.abs(spectatorCarSpeed)/5)*1.15)*dt*Math.sign(spectatorCarSpeed);
+  const yaw=car.rotation.y,oldX=car.position.x,oldZ=car.position.z;
+  car.position.x+=Math.cos(yaw)*spectatorCarSpeed*dt;
+  car.position.z-=Math.sin(yaw)*spectatorCarSpeed*dt;
+  const limit=COUNT*TILE*.5-2;
+  if(Math.abs(car.position.x)>limit||Math.abs(car.position.z)>limit){car.position.x=oldX;car.position.z=oldZ;spectatorCarSpeed*=-.18;}
+  for(const other of vehicles){
+   const ox=car.position.x-other.mesh.position.x,oz=car.position.z-other.mesh.position.z,d=Math.hypot(ox,oz);
+   if(d<.86){
+    const nx=ox/(d||1),nz=oz/(d||1),push=.86-d;
+    car.position.x+=nx*push;car.position.z+=nz*push;spectatorCarSpeed*=-.24;
+    other.collisionVx=(other.collisionVx||0)-nx*2.1;other.collisionVz=(other.collisionVz||0)-nz*2.1;
+    other.collisionTimer=1.1;
+   }
+  }
+  car.position.y=terrainHeightAt(car.position.x,car.position.z)+.1576;
+  return;
+ }
+ const forward=(playerKeys.has('KeyW')||playerKeys.has('ArrowUp'))?1:0,back=(playerKeys.has('KeyS')||playerKeys.has('ArrowDown'))?1:0;
+ const right=(playerKeys.has('KeyD')||playerKeys.has('ArrowRight'))?1:0,left=(playerKeys.has('KeyA')||playerKeys.has('ArrowLeft'))?1:0;
+ const yaw=(player.visualYaw||0)+spectatorYawOffset;
+ let mx=Math.sin(yaw)*(forward-back)+Math.cos(yaw)*(right-left);
+ let mz=Math.cos(yaw)*(forward-back)-Math.sin(yaw)*(right-left);
+ const len=Math.hypot(mx,mz);
+ if(len>0){
+  const speed=playerKeys.has('ShiftLeft')||playerKeys.has('ShiftRight')?4.3:2.55;
+  mx=mx/len*speed*dt;mz=mz/len*speed*dt;
+  const nx=Math.max(-COUNT*TILE*.5+1,Math.min(COUNT*TILE*.5-1,mesh.position.x+mx));
+  const nz=Math.max(-COUNT*TILE*.5+1,Math.min(COUNT*TILE*.5-1,mesh.position.z+mz));
+  mesh.position.x=nx;mesh.position.z=nz;mesh.position.y=terrainHeightAt(nx,nz)+.207;
+  player.visualYaw=Math.atan2(mx,mz);mesh.rotation.y=player.visualYaw;
+  const limbs=mesh.userData.limbs||[],phase=performance.now()*.012;
+  if(limbs.length===4){limbs[0].rotation.x=Math.sin(phase)*.55;limbs[1].rotation.x=-Math.sin(phase)*.55;limbs[2].rotation.x=-Math.sin(phase)*.32;limbs[3].rotation.x=Math.sin(phase)*.32;}
+ }else{for(const limb of mesh.userData.limbs||[])limb.rotation.x*=.78;}
+}
 function rotatePlacement(direction=1){
  if(!selectedType)return;rotated=(rotated+direction+4)%4;playSound('rotate');createGhost();
  if(candidate){showGhostAt(candidate.x,candidate.z);updateCandidatePanel();}
@@ -1598,7 +1715,7 @@ function syncCityLife(){
  const workplaces=buildings.filter(b=>(JOBS[b.type]||0)>0&&b.type!=='parking');
  const homeEntries=homes.map(building=>buildingDoorAccess(building)).filter(Boolean);
  const destinations=buildings.filter(b=>TYPES[b.type].pop<=0&&b.type!=='parking').map(building=>buildingDoorAccess(building)).filter(Boolean);
- const tripTarget=Math.min(10,Math.floor(residents/80),roadCapacity);
+ const tripTarget=Math.min(14,Math.floor(residents/55),Math.floor(roads.size/2.6));
  let commuters=0;
  for(let i=0;i<tripTarget&&homes.length&&workplaces.length;i++){
   const home=homes[i%homes.length];
@@ -1608,7 +1725,7 @@ function syncCityLife(){
   if(work&&spawnCommuter(home,work,i%5===4?'minibus':'sedan'))commuters++;
  }
  const fleet=['sedan','hatchback','suv','taxi','van','minibus','delivery','bus','truck','pickup'];
- const ambientCount=Math.min(8,Math.max(0,Math.ceil(roads.size/6)-commuters),Math.max(0,roadCapacity-commuters));
+ const ambientCount=Math.min(18,Math.max(0,Math.ceil(roads.size/3.8)-commuters),Math.max(0,roadCapacity-commuters));
  for(let i=0;i<ambientCount;i++){spawnRoadVehicle(fleet[vehicleFleetCursor%fleet.length]);vehicleFleetCursor++;}
  const policeCount=buildings.filter(b=>b.type==='police').length;
  if(policeCount>0)for(let i=0;i<Math.min(2,policeCount);i++)spawnRoadVehicle('police');
@@ -1759,7 +1876,8 @@ function advanceRoadAgent(agent,dt,walker=false){
   const incoming=laneOffset(agent.current.x-agent.previous.x,agent.current.z-agent.previous.z);
   offset={x:incoming.x+(outgoing.x-incoming.x)*t,z:incoming.z+(outgoing.z-incoming.z)*t};
  }
- const worldX=x+offset.x,worldZ=z+offset.z;
+ let worldX=x+offset.x,worldZ=z+offset.z;
+ if(!walker){agent.collisionX=(agent.collisionX||0)+(agent.collisionVx||0)*dt;agent.collisionZ=(agent.collisionZ||0)+(agent.collisionVz||0)*dt;const damp=Math.exp(-4.2*dt);agent.collisionVx=(agent.collisionVx||0)*damp;agent.collisionVz=(agent.collisionVz||0)*damp;agent.collisionX*=Math.exp(-1.6*dt);agent.collisionZ*=Math.exp(-1.6*dt);worldX+=agent.collisionX;worldZ+=agent.collisionZ;}
  agent.mesh.position.set(worldX,terrainHeightAt(worldX,worldZ)+(walker?.207:.1576),worldZ);
  // Cars point along their local +X axis; pedestrians face local +Z.
  const desiredYaw=walker?Math.atan2(dx,dz):-Math.atan2(dz,dx);
@@ -1780,6 +1898,7 @@ function updateTraffic(dt){
  updateTrafficSignals(dt);
  for(const v of vehicles)advanceRoadAgent(v,dt,false);
  for(const p of pedestrians)advanceRoadAgent(p,dt,true);
+ for(let i=0;i<vehicles.length;i++)for(let j=i+1;j<vehicles.length;j++){const a=vehicles[i],b=vehicles[j],dx=a.mesh.position.x-b.mesh.position.x,dz=a.mesh.position.z-b.mesh.position.z,d=Math.hypot(dx,dz);if(d>0&&d<.72){const nx=dx/d,nz=dz/d,impulse=(.72-d)*2.1;a.collisionVx=(a.collisionVx||0)+nx*impulse;a.collisionVz=(a.collisionVz||0)+nz*impulse;b.collisionVx=(b.collisionVx||0)-nx*impulse;b.collisionVz=(b.collisionVz||0)-nz*impulse;a.collisionTimer=b.collisionTimer=1;}}
 }
 function animateBuildings(now,dt){
  for(let i=animations.length-1;i>=0;i--){
@@ -1812,11 +1931,12 @@ function updateKeyboardCamera(dt){
 function updateCamera(){
  camera.zoom+=(camera.userData.zoomGoal-camera.zoom)*.16;camera.updateProjectionMatrix();
  if(spectatorActive){
-  if(!spectatorAgent||!pedestrians.includes(spectatorAgent)){
+  if(!spectatorAgent||(spectatorAgent!==spectatorPlayer&&!pedestrians.includes(spectatorAgent))){
    if(!pedestrians.length)exitSpectator();
    else{spectatorAgent=pedestrians[Math.floor(Math.random()*pedestrians.length)];spectatorAgent.mesh.visible=false;}
   }
   if(spectatorActive&&spectatorAgent){
+   if(spectatorDriving&&spectatorCar){const car=spectatorCar.mesh,yaw=car.rotation.y,eyeX=car.position.x-Math.cos(yaw)*.10,eyeZ=car.position.z+Math.sin(yaw)*.10;const cp=Math.cos(spectatorPitch),sp=Math.sin(spectatorPitch);spectatorCamera.position.set(eyeX,car.position.y+1.02,eyeZ);spectatorCamera.lookAt(eyeX+Math.cos(yaw+spectatorYawOffset)*cp*24,car.position.y+1.02+sp*24,eyeZ-Math.sin(yaw+spectatorYawOffset)*cp*24);return;}
    const p=spectatorAgent.mesh.position;
    const yaw=(Number.isFinite(spectatorAgent.visualYaw)?spectatorAgent.visualYaw:0)+spectatorYawOffset;
    const bob=Math.sin(performance.now()*.012+(spectatorAgent.mesh.userData.walkOffset||0))*.008;
@@ -1993,12 +2113,14 @@ document.addEventListener('keydown',e=>{
   if(tag!=='input'&&tag!=='textarea'&&tag!=='select'){cameraPanKeys.add(e.key);e.preventDefault();}
  }
  const typingTarget=['input','textarea','select'].includes(e.target?.tagName?.toLowerCase())||e.target?.isContentEditable;
+ if(spectatorActive&&!typingTarget){if(e.code==='KeyE'&&!e.repeat){spectatorDriving?exitSpectatorCar():enterSpectatorCar();e.preventDefault();return;}if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight','Space'].includes(e.code)){playerKeys.add(e.code);e.preventDefault();}}
  // Physical key codes make rotation independent of the active keyboard layout.
  if(!typingTarget&&!e.repeat&&selectedType&&(e.code==='KeyQ'||e.key==='q'||e.key==='Q')){rotatePlacement(-1);e.preventDefault();}
  if(!typingTarget&&!e.repeat&&selectedType&&(e.code==='KeyE'||e.key==='e'||e.key==='E')){rotatePlacement(1);e.preventDefault();}
  if(!typingTarget&&!e.repeat&&selectedType&&(e.code==='KeyR'||e.key==='r'||e.key==='R')){rotatePlacement(1);e.preventDefault();}
 });
-document.addEventListener('keyup',e=>cameraPanKeys.delete(e.key));
+document.addEventListener('keyup',e=>{cameraPanKeys.delete(e.key);playerKeys.delete(e.code);});
+addEventListener('blur',()=>playerKeys.clear());
 addEventListener('blur',()=>{cameraPanKeys.clear();musicTarget=0;backgroundMusic.pause();setYandexGameplay(false);});
 addEventListener('focus',()=>{if(gameRunning&&!$('pauseLayer').classList.contains('show')&&!adInProgress){setYandexGameplay(true);startBackgroundMusic();}});
 function saveGame(silent=false){
@@ -2008,7 +2130,7 @@ function saveGame(silent=false){
 function setPauseState(paused){
  if(paused){
   if(!gameRunning||$('pauseLayer').classList.contains('show'))return;
-  $('pauseLayer').classList.add('show');cameraPanKeys.clear();musicTarget=0;setYandexGameplay(false);saveGame(true);
+  $('pauseLayer').classList.add('show');cameraPanKeys.clear();playerKeys.clear();musicTarget=0;setYandexGameplay(false);saveGame(true);
  }else{
   if(!$('pauseLayer').classList.contains('show'))return;
   $('pauseLayer').classList.remove('show');
@@ -2134,7 +2256,7 @@ function loop(now){
  requestAnimationFrame(loop);const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
  try{
   const paused=$('pauseLayer').classList.contains('show')||adInProgress||document.hidden;
-  if(gameRunning&&!paused){updateTraffic(dt);updateParking(dt);
+  if(gameRunning&&!paused){updateTraffic(dt);updateParking(dt);updateSpectatorControl(dt);
    if(now-lastTick>=1000){const elapsed=(now-lastTick)/1000;updatePopulation(elapsed);money+=totalIncome()/60*elapsed;lastTick=now;updateMetrics();const residentsNow=population();if(Math.abs(residentsNow-lastLifePopulation)>=Math.max(4,Math.ceil(lastLifePopulation*.08)))syncCityLife();}
    if(autosaveEnabled&&now-lastSave>30000)saveGame(true);
   }else lastTick=now;
