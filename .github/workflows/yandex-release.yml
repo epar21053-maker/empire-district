@@ -33,8 +33,8 @@ jobs:
           import unicodedata
 
           html = Path("index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script\\b([^>]*)>([\\s\\S]*?)</script\\s*>", html, re.I)
-          inline = [body for attrs, body in scripts if not re.search(r"\\bsrc\\s*=", attrs) and body.strip()]
+          scripts = re.findall(r"<script\b([^>]*)>([\s\S]*?)</script\s*>", html, re.I)
+          inline = [body for attrs, body in scripts if not re.search(r"\bsrc\s*=", attrs) and body.strip()]
           assert len(inline) == 1, f"Expected one inline game script, found {len(inline)}"
           Path("/tmp/empire-district-inline.js").write_text(inline[0], encoding="utf-8")
           assert 'src="/sdk.js"' in html, "Yandex SDK must use the relative /sdk.js path"
