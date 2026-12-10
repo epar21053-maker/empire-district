@@ -235,12 +235,12 @@ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
 const savedPrefs=(()=>{try{return JSON.parse(localStorage.getItem('empireDistrictSettings')||'{}')}catch(e){return {}}})();
 let soundEnabled=savedPrefs.soundEnabled!==false;
 let musicEnabled=savedPrefs.musicEnabled!==false;
-let musicVolume=Number.isFinite(savedPrefs.musicVolume)?Math.min(.10,Math.max(0,savedPrefs.musicVolume)):.08;
+let musicVolume=savedPrefs.musicVolumeVersion===1&&Number.isFinite(savedPrefs.musicVolume)?Math.max(0,Math.min(1,savedPrefs.musicVolume)):.08;
 let musicObjectUrl=null,musicTarget=0,musicFileName='Urban Calm.mp3',musicDbPromise=null;
 const backgroundMusic=$('backgroundMusic');
 let graphicsQuality=['low','balanced','high'].includes(savedPrefs.graphicsQuality)?savedPrefs.graphicsQuality:'balanced';
 let autosaveEnabled=savedPrefs.autosave!==false;
-function persistSettings(){localStorage.setItem('empireDistrictSettings',JSON.stringify({graphicsQuality,autosave:autosaveEnabled,soundEnabled,musicEnabled,musicVolume}));}
+function persistSettings(){localStorage.setItem('empireDistrictSettings',JSON.stringify({graphicsQuality,autosave:autosaveEnabled,soundEnabled,musicEnabled,musicVolume,musicVolumeVersion:1}));}
 function openMusicDatabase(){
  if(!window.indexedDB)return Promise.reject(new Error('IndexedDB недоступна'));
  if(musicDbPromise)return musicDbPromise;
