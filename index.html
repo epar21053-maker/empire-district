@@ -882,19 +882,44 @@ function housingDemand(){
  return Math.round(Math.max(0,Math.min(100,(jobsAvailable/Math.max(8,vacancies*.32))*(.55+.45*attraction/100)*100)));
 }
 function updatePopulation(dt){
- const jobs=jobCapacity(),residents=population(),workforce=residents?Math.min(1,jobs/Math.max(1,residents*.48)):0,demand=housingDemand()/100;
- for(const b of buildings){
-  const capacity=Math.max(0,Math.floor(TYPES[b.type].pop||0));if(!capacity)continue;
+ const jobs=jobCapacity(),demand=housingDemand()/100;
+ const homes=buildings.filter(b=>(TYPES[b.type].pop||0)>0);
+ const totalCapacity=homes.reduce((sum,b)=>sum+Math.max(0,Math.floor(TYPES[b.type].pop)),0);
+ if(!homes.length||!totalCapacity)return;
+ // The city cannot house more residents than available jobs can support.
+ // 48% of residents are treated as working-age; every resident target is allocated once.
+ const weighted=homes.map(b=>{
+  const capacity=Math.max(0,Math.floor(TYPES[b.type].pop));
+  const attractiveness=districtAttractiveness(b);
+  return {building:b,capacity,weight:capacity*(.55+.45*attractiveness/100)};
+ });
+ const totalWeight=weighted.reduce((sum,item)=>sum+item.weight,0);
+ const avgAttraction=weighted.reduce((sum,item)=>sum+districtAttractiveness(item.building)*item.capacity,0)/Math.max(1,totalCapacity);
+ const cityTarget=Math.min(totalCapacity,Math.floor(jobs/.48),Math.floor(totalCapacity*(.2+.8*avgAttraction/100)));
+ let allocated=0;
+ for(const item of weighted){
+  item.exact=totalWeight?cityTarget*item.weight/totalWeight:0;
+  item.target=Math.min(item.capacity,Math.floor(item.exact));
+  item.fraction=item.exact-item.target;allocated+=item.target;
+ }
+ weighted.sort((a,b)=>b.fraction-a.fraction);
+ for(let i=0;allocated<cityTarget&&i<weighted.length;i++){
+  if(weighted[i].target<weighted[i].capacity){weighted[i].target++;allocated++;}
+ }
+ for(const item of weighted){
+  const b=item.building;
   if(!Number.isFinite(b.residents))b.residents=0;
-  b.residents=Math.max(0,Math.min(capacity,Math.floor(b.residents)));
-  const attractiveness=districtAttractiveness(b),employmentSupport=.55+.45*workforce;
-  const target=Math.floor(capacity*(.2+.8*attractiveness/100)*employmentSupport);
-  if(b.residents===target){b.migrationRemainder=0;continue;}
-  const migrationSpeed=.12+.88*demand;
-  b.migrationRemainder=(Number.isFinite(b.migrationRemainder)?b.migrationRemainder:0)+capacity*.004*migrationSpeed*dt;
-  const arrivals=Math.floor(b.migrationRemainder);
-  if(arrivals>0&&b.residents<target){const moved=Math.min(arrivals,target-b.residents);b.residents+=moved;b.migrationRemainder-=moved;}
-  else if(arrivals>0&&b.residents>target){const moved=Math.min(arrivals,b.residents-target);b.residents-=moved;b.migrationRemainder-=moved;}
+  b.residents=Math.max(0,Math.min(item.capacity,Math.floor(b.residents)));
+  if(b.residents===item.target){b.migrationRemainder=0;continue;}
+  const migrationSpeed=.25+.75*demand;
+  b.migrationRemainder=(Number.isFinite(b.migrationRemainder)?b.migrationRemainder:0)+item.capacity*.004*migrationSpeed*dt;
+  const moves=Math.floor(b.migrationRemainder);
+  if(moves>0){
+   const delta=item.target-b.residents;
+   const moved=Math.min(moves,Math.abs(delta));
+   b.residents+=Math.sign(delta)*moved;
+   b.migrationRemainder-=moved;
+  }
  }
 }
 function employmentRate(){const workforce=population()*.48;return workforce?employedResidents()/workforce:0;}
