@@ -336,8 +336,9 @@ function updateTrafficSignals(dt){
 }
 function signalAllows(agent){
  const dx=agent.next.x-agent.current.x,dz=agent.next.z-agent.current.z;
- const junction=roadNeighbours(agent.next.x,agent.next.z).length>=3;
- if(!junction)return true;
+ const signal=trafficSignals.find(item=>item.x===agent.next.x&&item.z===agent.next.z);
+ // If the junction has no physically placeable signal heads, do not stop traffic for an invisible light.
+ if(!signal)return true;
  const t=trafficSignalClock%18;
  return dx!==0?(t<7):(t>=9&&t<16);
 }
