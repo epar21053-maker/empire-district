@@ -78,7 +78,7 @@
 </head>
 <body>
 <div id="world"></div>
-<audio id="backgroundMusic" preload="none" loop></audio>
+<audio id="backgroundMusic" src="assets/urban-calm.mp3" preload="metadata" loop></audio>
 
 <section id="menu">
  <div class="menu-content">
@@ -103,7 +103,7 @@
 <div class="setting-row"><div class="setting-copy"><b>Звуковые эффекты</b><small>Звуки строительства и взаимодействия с городом.</small></div><input class="setting-check" type="checkbox" id="soundSetting" checked></div>
 <div class="setting-row"><div class="setting-copy"><b>Фоновая музыка</b><small>Спокойный саундтрек города. Музыка плавно затихает при паузе.</small></div><input class="setting-check" type="checkbox" id="musicSetting" checked></div>
 <div class="setting-row"><div class="setting-copy"><b>Громкость музыки</b><small>Отдельно от звуков строительства и интерфейса.</small></div><div><input class="music-range" type="range" id="musicVolumeSetting" min="0" max="100" step="1" value="22"><span class="music-value" id="musicVolumeValue">22%</span></div></div>
-<div class="setting-row"><div class="setting-copy"><b>Свой саундтрек</b><small>Выбери MP3 один раз — игра сохранит его в этом браузере.</small><span class="music-file-name" id="musicFileName">Файл не выбран</span></div><div><button class="music-file-button" id="chooseMusicButton" type="button">Выбрать MP3</button><input id="musicFileInput" type="file" accept="audio/*,.mp3,.ogg,.wav" hidden></div></div>
+<div class="setting-row"><div class="setting-copy"><b>Свой саундтрек</b><small>Выбери MP3 один раз — игра сохранит его в этом браузере.</small><span class="music-file-name" id="musicFileName">Urban Calm.mp3 · встроенный саундтрек</span></div><div><button class="music-file-button" id="chooseMusicButton" type="button">Выбрать MP3</button><input id="musicFileInput" type="file" accept="audio/*,.mp3,.ogg,.wav" hidden></div></div>
 <div class="setting-row"><div class="setting-copy"><b>Автосохранение</b><small>Автоматически сохранять город каждые 30 секунд.</small></div><input class="setting-check" type="checkbox" id="autosaveSetting" checked></div><div class="help-note">Настройки и выбранная музыка хранятся локально в этом браузере. Режим производительности отключает динамические тени и снижает нагрузку на рендеринг.</div></section></div>
 <div class="info-layer" id="helpLayer" aria-hidden="true"><section class="info-card" role="dialog" aria-modal="true" aria-labelledby="helpTitle"><div class="info-head"><div><div class="info-kicker">КРАТКОЕ РУКОВОДСТВО</div><h2 class="info-title" id="helpTitle">Как играть</h2></div><button class="info-close" data-close="helpLayer" aria-label="Закрыть">×</button></div>
 <div class="help-grid">
@@ -233,7 +233,7 @@ const savedPrefs=(()=>{try{return JSON.parse(localStorage.getItem('empireDistric
 let soundEnabled=savedPrefs.soundEnabled!==false;
 let musicEnabled=savedPrefs.musicEnabled!==false;
 let musicVolume=Number.isFinite(savedPrefs.musicVolume)?Math.max(0,Math.min(1,savedPrefs.musicVolume)):.22;
-let musicObjectUrl=null,musicTarget=0,musicFileName='',musicDbPromise=null;
+let musicObjectUrl=null,musicTarget=0,musicFileName='Urban Calm.mp3',musicDbPromise=null;
 const backgroundMusic=$('backgroundMusic');
 let graphicsQuality=['low','balanced','high'].includes(savedPrefs.graphicsQuality)?savedPrefs.graphicsQuality:'balanced';
 let autosaveEnabled=savedPrefs.autosave!==false;
