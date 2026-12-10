@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#161c1a">
 <title>Empire District — City Builder</title>
 <style>
@@ -84,6 +84,8 @@
 .help-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.help-item{padding:13px;border:1px solid #ffffff16;border-radius:11px;background:#ffffff08}.help-item b{display:block;font-size:12px;margin-bottom:6px;color:#dce9d5}.help-item p{margin:0;color:#aab8aa;font-size:10px;line-height:1.65}.help-note{margin-top:14px;padding:12px;border-left:2px solid #a9c994;background:#ffffff08;color:#b8c5b7;font-size:10px;line-height:1.65}
 @media(max-width:700px){#menu{align-items:flex-start;padding:20px 18px}.menu-content{max-height:calc(100dvh - 40px);padding-right:3px}.logo-row{margin-bottom:25px}.menu-title{font-size:clamp(42px,12vw,62px)}.menu-copy{font-size:12px;margin-bottom:22px}.menu-buttons{grid-template-columns:1fr}.menu-button{padding:13px 15px}.menu-secondary{gap:7px}.menu-secondary button{padding:10px}.menu-footer{margin-top:22px}.help-grid{grid-template-columns:1fr}.info-layer{padding:10px}.info-card{max-height:90dvh}}
 
+@media(max-width:899px){#pcOnlyNotice{display:flex}}
+#pcOnlyNotice{display:none;position:fixed;inset:0;z-index:1000;align-items:center;justify-content:center;padding:32px;background:linear-gradient(145deg,#102317,#1d3824);color:#f4ffe9;text-align:center}#pcOnlyNotice>div{max-width:520px}#pcOnlyNotice strong{font-size:11px;letter-spacing:.2em;color:#b9e58b}#pcOnlyNotice h2{font-size:clamp(28px,5vw,46px);line-height:1.05;margin:18px 0 12px}#pcOnlyNotice p{font-size:14px;line-height:1.7;color:#bdcbb8}
 </style>
 </head>
 <body>
@@ -238,15 +240,16 @@ let soundEnabled=savedPrefs.soundEnabled!==false;
 let graphicsQuality=['low','balanced','high'].includes(savedPrefs.graphicsQuality)?savedPrefs.graphicsQuality:'balanced';
 let autosaveEnabled=savedPrefs.autosave!==false;
 function persistSettings(){localStorage.setItem('empireDistrictSettings',JSON.stringify({graphicsQuality,autosave:autosaveEnabled,soundEnabled}));}
-function applyGraphicsQuality(){const dpr=window.devicePixelRatio||1;const ratio=graphicsQuality==='low'?Math.min(dpr,1):graphicsQuality==='high'?Math.min(dpr,1.75):Math.min(dpr,1.35);renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=graphicsQuality!=='low';}
+function applyGraphicsQuality(){const dpr=window.devicePixelRatio||1;const ratio=graphicsQuality==='low'?Math.min(dpr,1):graphicsQuality==='high'?Math.min(dpr,1.5):Math.min(dpr,1.25);renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=graphicsQuality!=='low';}
 applyGraphicsQuality();
-renderer.shadowMap.enabled=graphicsQuality!=='low';renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.shadowMap.enabled=graphicsQuality!=='low';renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.92;$('world').appendChild(renderer.domElement);
 const hemi=new THREE.HemisphereLight(0xc8ddf0,0x263b24,.72);scene.add(hemi);
 const moon=new THREE.DirectionalLight(0x647dc5,.0);moon.position.set(22,38,-28);scene.add(moon);
 const sun=new THREE.DirectionalLight(0xffe8c9,2.0);sun.position.set(-32,48,22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-85;sun.shadow.camera.right=85;sun.shadow.camera.top=85;sun.shadow.camera.bottom=-85;sun.shadow.bias=-.00025;scene.add(sun);
 const streetLights=[],trafficSignals=[];let trafficSignalClock=0;const dayColor=new THREE.Color(0x55b9f4),nightColor=new THREE.Color(0x080f25),dayFog=new THREE.Color(0x55b9f4),nightFog=new THREE.Color(0x0b1530);
 let dayClockText='12:00',audioContext=null;
+const cityWindowMaterials=new Set();
 const mats={ground:new THREE.MeshStandardMaterial({color:0x456b49,roughness:1}),road:new THREE.MeshStandardMaterial({color:0xffffff,roughness:1}),window:new THREE.MeshStandardMaterial({color:0x1d3945,roughness:.2,metalness:.28}),metal:new THREE.MeshStandardMaterial({color:0x3e4943,roughness:.55}),white:new THREE.MeshStandardMaterial({color:0xe5e0cc,roughness:.9})};
 function terrainHeightAt(x,z){return 0;}
 function createTerrain(){
@@ -289,8 +292,8 @@ const roadPreviewGroup=new THREE.Group();scene.add(roadPreviewGroup);
 function clearRoadPreview(){while(roadPreviewGroup.children.length){const o=roadPreviewGroup.children[0];roadPreviewGroup.remove(o);if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();}}
 function roadNeighbours(x,z){return[{x:x-1,z},{x:x+1,z},{x,z:z-1},{x,z:z+1}].filter(p=>roads.has(roadKey(p.x,p.z)));}
 
-function box(g,w,h,d,x,y,z,mat,cast=true){
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;g.add(m);return m;
+function box(g,w,h,d,x,y,z,mat,cast=false,receive=false){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=receive;g.add(m);return m;
 }
 function addTrafficSignal(g,x,z){
  const poleMat=new THREE.MeshStandardMaterial({color:0x26343a,metalness:.55,roughness:.48});
@@ -389,7 +392,7 @@ function makeRoadSurface(x,z){
  g.userData={x,z};return g;
 }
 function disposeTree(root){
- root.traverse(obj=>{if(obj.geometry)obj.geometry.dispose();if(obj.material){if(Array.isArray(obj.material))obj.material.forEach(m=>m.dispose());else obj.material.dispose();}});
+ root.traverse(obj=>{if(obj.geometry)obj.geometry.dispose();if(obj.material){if(Array.isArray(obj.material))obj.material.forEach(m=>{cityWindowMaterials.delete(m);m.dispose();});else{cityWindowMaterials.delete(obj.material);obj.material.dispose();}}});
 }
 function rebuildRoadGraphics(){
  streetLights.length=0;trafficSignals.length=0;
@@ -403,15 +406,15 @@ function addRoadCell(x,z){
 }
 function makeTree(parent,x,y,z,s=1){
  const bark=new THREE.MeshStandardMaterial({color:0x65462f,roughness:1}),leafA=new THREE.MeshStandardMaterial({color:0x267d31,roughness:1}),leafB=new THREE.MeshStandardMaterial({color:0x3eaa3b,roughness:1}),leafC=new THREE.MeshStandardMaterial({color:0x76c94a,roughness:1});
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.045*s,.105*s,.66*s,9),bark);trunk.position.set(x,y+.33*s,z);trunk.castShadow=true;parent.add(trunk);
- for(let i=0;i<3;i++){const branch=new THREE.Mesh(new THREE.CylinderGeometry(.018*s,.035*s,.28*s,7),bark);branch.position.set(x+(i-1)*.12*s,y+.57*s,z+(i%2?.10:-.10)*s);branch.rotation.z=(i-1)*.5;parent.add(branch);}
+ const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.045*s,.105*s,.66*s,9),bark);trunk.position.set(x,y+.33*s,z);trunk.castShadow=false;trunk.receiveShadow=false;parent.add(trunk);
+ for(let i=0;i<3;i++){const branch=new THREE.Mesh(new THREE.CylinderGeometry(.018*s,.035*s,.28*s,7),bark);branch.position.set(x+(i-1)*.12*s,y+.57*s,z+(i%2?.10:-.10)*s);branch.rotation.z=(i-1)*.5;branch.castShadow=false;branch.receiveShadow=false;parent.add(branch);}
  const crowns=[[-.16,.68,0,.34,leafA],[.16,.78,.02,.37,leafB],[0,.91,.14,.32,leafC],[0,.72,-.17,.34,leafB]];
- for(const [ox,oy,oz,r,mat] of crowns){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(r*s,2),mat);crown.position.set(x+ox*s,y+oy*s,z+oz*s);crown.scale.set(1,.94,1);crown.castShadow=true;parent.add(crown);}
+ for(const [ox,oy,oz,r,mat] of crowns){const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(r*s,2),mat);crown.position.set(x+ox*s,y+oy*s,z+oz*s);crown.scale.set(1,.94,1);crown.castShadow=false;crown.receiveShadow=false;parent.add(crown);}
 }
 function scatterTerrainTrees(){
  let seed=8127;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
  const decor=new THREE.Group();
- for(let i=0;i<150;i++){
+ for(let i=0;i<64;i++){
   const angle=rand()*Math.PI*2,r=82+rand()*68,x=Math.cos(angle)*r,z=Math.sin(angle)*r;
   const scale=.75+rand()*.85,tree=new THREE.Group();makeTree(tree,0,0,0,scale);
   tree.position.set(x,terrainHeightAt(x,z)-.06,z);tree.rotation.y=rand()*Math.PI*2;decor.add(tree);
@@ -425,7 +428,7 @@ function makeBuilding(type,level=1,ghostMode=false){
  const M=(color,rough=.8)=>new THREE.MeshStandardMaterial({color,roughness:rough,transparent:ghostMode,opacity:op,depthWrite:!ghostMode});
  const bodyMat=M(t.color),roofMat=M(t.style==='house'?0x655447:0x37434a),windowMat=M(0x173b4b,.18),trim=M(0xe4d8bd),frame=M(0x293c3d,.55),glass=M(0x6ba4b5,.2);
  bodyMat.color.offsetHSL(0,.14,.035);
- windowMat.name='cityWindow';windowMat.emissive.setHex(0xffc66b);windowMat.emissiveIntensity=ghostMode?0:.015;
+ windowMat.name='cityWindow';cityWindowMaterials.add(windowMat);windowMat.emissive.setHex(0xffc66b);windowMat.emissiveIntensity=ghostMode?0:.015;
  box(g,w,.12,d,0,.08,0,M(0x545e54));
  if(t.style==='parking'){
   box(g,w-.1,.11,d-.1,0,.17,0,M(0x343e3e));
@@ -497,7 +500,7 @@ function makeBuilding(type,level=1,ghostMode=false){
   return g;
  }
  const bodyH=h;
- box(g,w*.91,bodyH,d*.9,0,.16+bodyH/2,0,bodyMat);
+ box(g,w*.91,bodyH,d*.9,0,.16+bodyH/2,0,bodyMat,true,true);
  const floors=Math.max(1,Math.floor(bodyH/.52)),cols=Math.max(2,Math.min(7,Math.floor(w/.32)));
  const winW=Math.min(.19,w/(cols*1.75)),winH=.22;
  // Corner pilasters and continuous floor bands give each facade depth and a finished silhouette.
@@ -567,8 +570,8 @@ function makeBuilding(type,level=1,ghostMode=false){
   const rowRoof=M(0x704638),gableMat=M(0x9a6547),doorMat=M(0x49382f);
   for(let unit=0;unit<2;unit++){
    const uz=-d*.245+unit*d*.49;
-   const left=box(g,w*.57,.105,d*.43,-w*.205,.2+bodyH+.19,uz,rowRoof,false);left.rotation.z=-.42;
-   const right=box(g,w*.57,.105,d*.43,w*.205,.2+bodyH+.19,uz,rowRoof,false);right.rotation.z=.42;
+   const left=box(g,w*.57,.105,d*.43,-w*.205,.2+bodyH+.19,uz,rowRoof,false);left.rotation.z=.42;
+   const right=box(g,w*.57,.105,d*.43,w*.205,.2+bodyH+.19,uz,rowRoof,false);right.rotation.z=-.42;
    const entryZ=unit===0?d*.455:-d*.455;
    box(g,.24,.42,.045,0,.39,entryZ,doorMat,false);
    box(g,.34,.055,.07,0,.17+bodyH*.48,entryZ*1.035,gableMat,false);
@@ -603,8 +606,8 @@ function makeBuilding(type,level=1,ghostMode=false){
  }
  if(type==='warehouse'){
   // Long shallow gabled roof and loading apron distinguish logistics from a workshop.
-  const roofA=box(g,w*.52,.10,d*.98,-w*.24,.25+bodyH+.12,0,roofMat,false);roofA.rotation.z=-.16;
-  const roofB=box(g,w*.52,.10,d*.98,w*.24,.25+bodyH+.12,0,roofMat,false);roofB.rotation.z=.16;
+  const roofA=box(g,w*.52,.10,d*.98,-w*.24,.25+bodyH+.12,0,roofMat,false);roofA.rotation.z=.16;
+  const roofB=box(g,w*.52,.10,d*.98,w*.24,.25+bodyH+.12,0,roofMat,false);roofB.rotation.z=-.16;
   box(g,w*.66,.055,.16,0,.25,d*.40,M(0x8e9186),false);
   for(let i=0;i<3;i++){
    box(g,.32,.50,.035,-w*.30+i*w*.30,.49,d*.468,dark,false);
@@ -830,8 +833,8 @@ async function initYandexGamesSDK(){
 }
 
 const JOBS={cafe:8,shop:10,market:24,office:55,workshop:12,warehouse:16,factory:38,plant:14,school:12,clinic:10,police:8,parking:2,park:2};
-function population(){return buildings.reduce((sum,b)=>sum+(TYPES[b.type].pop>0?(Number.isFinite(b.residents)?b.residents:TYPES[b.type].pop):0),0);}
-function housingCapacity(){return buildings.reduce((sum,b)=>sum+Math.max(0,TYPES[b.type].pop||0),0);}
+function population(){return buildings.reduce((sum,b)=>sum+(TYPES[b.type].pop>0?(Number.isFinite(b.residents)?Math.floor(b.residents):0):0),0);}
+function housingCapacity(){return buildings.reduce((sum,b)=>sum+Math.max(0,Math.floor(TYPES[b.type].pop||0)),0);}
 function jobCapacity(){return buildings.reduce((sum,b)=>sum+(JOBS[b.type]||0)*(1+((b.level||1)-1)*.18),0);}
 function employedResidents(){return Math.min(population(),jobCapacity());}
 function housingDemand(){
@@ -843,14 +846,17 @@ function housingDemand(){
 }
 function updatePopulation(dt){
  const jobs=jobCapacity(),residents=population(),workforce=residents?Math.min(1,jobs/residents):0,demand=housingDemand()/100;
- for(const b of buildings){const capacity=TYPES[b.type].pop;if(!capacity)continue;
-  if(!Number.isFinite(b.residents))b.residents=capacity*.3;
+ for(const b of buildings){
+  const capacity=Math.max(0,Math.floor(TYPES[b.type].pop||0));if(!capacity)continue;
+  if(!Number.isFinite(b.residents))b.residents=0;
+  b.residents=Math.max(0,Math.min(capacity,Math.floor(b.residents)));
   const attractiveness=districtAttractiveness(b),employmentSupport=.55+.45*workforce;
-  const target=capacity*(.2+.8*attractiveness/100)*employmentSupport;
+  const target=Math.floor(capacity*(.2+.8*attractiveness/100)*employmentSupport);
   const migrationSpeed=.12+.88*demand;
-  const rate=capacity*.004*migrationSpeed*dt;
-  if(b.residents<target)b.residents=Math.min(target,b.residents+rate);
-  else if(b.residents>target)b.residents=Math.max(target,b.residents-rate*.7);
+  b.migrationRemainder=(Number.isFinite(b.migrationRemainder)?b.migrationRemainder:0)+capacity*.004*migrationSpeed*dt;
+  const arrivals=Math.floor(b.migrationRemainder);
+  if(arrivals>0&&b.residents<target){const moved=Math.min(arrivals,target-b.residents);b.residents+=moved;b.migrationRemainder-=moved;}
+  else if(arrivals>0&&b.residents>target){const moved=Math.min(arrivals,b.residents-target);b.residents-=moved;b.migrationRemainder-=moved;}
  }
 }
 function employmentRate(){const residents=population();return residents?employedResidents()/residents:0;}
@@ -908,7 +914,7 @@ function buildingIncome(b){
 }
 function totalIncome(){return buildings.reduce((sum,b)=>sum+buildingIncome(b),0);}
 function updateMetrics(){
- $('money').textContent=moneyText(money);const inc=totalIncome();$('income').textContent=(inc>=0?'+':'−')+moneyText(Math.abs(inc));$('population').textContent=population().toLocaleString('ru-RU');$('population').parentElement.querySelector('small').textContent='Жители · спрос '+housingDemand()+'%';
+ $('money').textContent=moneyText(money);const inc=totalIncome();$('income').textContent=(inc>=0?'+':'−')+moneyText(Math.abs(inc));$('population').textContent=population().toLocaleString('ru-RU');$('population').parentElement.querySelector('small').textContent='Жители · мест '+housingCapacity().toLocaleString('ru-RU')+' · спрос '+housingDemand()+'%';
  if(candidate)updateCandidatePanel();if(selectedBuilding)updateObjectPanel();
 }
 function makeConstructionScaffold(w,d,h){
@@ -951,7 +957,7 @@ function buildConfirmed(){
  const check=candidateCheck(candidate.x,candidate.z),t=TYPES[selectedType];
  if(!check.valid){updateCandidatePanel();return;}
  if(money<t.cost){showToast('Недостаточно средств');return;}
- money-=t.cost;const b={type:selectedType,x:candidate.x,z:candidate.z,level:1,rotation:rotated,residents:TYPES[selectedType].pop*.3};buildings.push(b);createBuilding(b,true);
+ money-=t.cost;const b={type:selectedType,x:candidate.x,z:candidate.z,level:1,rotation:rotated,residents:0,migrationRemainder:0};buildings.push(b);createBuilding(b,true);
  hideCandidate();selectedBuilding=null;$('objectPanel').classList.remove('show');updateMetrics();syncCityLife();showToast(t.name+' построено');
 }
 $('confirmBuild').addEventListener('click',buildConfirmed);
@@ -1266,7 +1272,9 @@ function spawnRoadPedestrian(type){
  const mesh=makePedestrian(type,true);
  pedestrians.push({mesh,type,current:{x:start.x,z:start.z},next,previous:null,progress:Math.random()*.8,speed:type==='child'?.27:.22,side:Math.random()<.5?-.69:.69});
 }
+let lastLifePopulation=0;
 function syncCityLife(){
+ lastLifePopulation=population();
  for(const v of vehicles){scene.remove(v.mesh);disposeTree(v.mesh);}vehicles.length=0;
  for(const a of parkingArrivals){scene.remove(a.mesh);disposeTree(a.mesh);}parkingArrivals.length=0;
  for(const p of pedestrians){scene.remove(p.mesh);disposeTree(p.mesh);}pedestrians.length=0;
@@ -1275,7 +1283,7 @@ function syncCityLife(){
  const roadCapacity=Math.max(0,Math.floor(roads.size/3));
  const homes=buildings.filter(b=>TYPES[b.type].pop>0&&(b.residents||0)>1);
  const workplaces=buildings.filter(b=>(JOBS[b.type]||0)>0&&b.type!=='parking');
- const tripTarget=Math.min(12,Math.floor(residents/45),roadCapacity);
+ const tripTarget=Math.min(10,Math.floor(residents/80),roadCapacity);
  let commuters=0;
  for(let i=0;i<tripTarget&&homes.length&&workplaces.length;i++){
   const home=homes[i%homes.length];
@@ -1285,11 +1293,11 @@ function syncCityLife(){
   if(work&&spawnCommuter(home,work,i%5===4?'van':'sedan'))commuters++;
  }
  const fleet=['sedan','van','delivery','bus','truck'];
- const ambientCount=Math.min(5,Math.max(0,Math.floor(residents/100)-commuters),Math.max(0,roadCapacity-commuters));
+ const ambientCount=Math.min(5,Math.max(0,Math.floor(residents/160)-commuters),Math.max(0,roadCapacity-commuters));
  for(let i=0;i<ambientCount;i++)spawnRoadVehicle(fleet[i%fleet.length]);
  const policeCount=buildings.filter(b=>b.type==='police').length;
  if(policeCount>0)for(let i=0;i<Math.min(2,policeCount);i++)spawnRoadVehicle('police');
- const walkers=Math.min(60,Math.floor(residents/3),Math.floor(roads.size*.75));
+ const walkers=Math.min(36,Math.floor(residents/12),Math.floor(roads.size*.5));
  const people=['adult','adult','worker','child','adult'];
  for(let i=0;i<walkers;i++)spawnRoadPedestrian(people[i%people.length]);
 }
@@ -1414,7 +1422,7 @@ function updateDayNight(now){
  const gameMinute=Math.floor(now/1000);
  if(gameMinute!==updateDayNight.lastMinute){
   updateDayNight.lastMinute=gameMinute;
-  scene.traverse(o=>{if(!o.isMesh||!o.material)return;if(o.material.name==='cityWindow')o.material.emissiveIntensity=.015+night*2.4;});
+  for(const material of cityWindowMaterials)material.emissiveIntensity=.015+night*2.4;
   const hours=Math.floor(gameMinute/60+12)%24,minutes=gameMinute%60;
   dayClockText=String(hours).padStart(2,'0')+':'+String(minutes).padStart(2,'0');
   const clock=$('dayClock');if(clock)clock.textContent=dayClockText;
@@ -1527,7 +1535,7 @@ document.addEventListener('keydown',e=>{
  if((e.key==='r'||e.key==='R')&&selectedType)rotatePlacement();
 });
 function saveGame(silent=false){
- const data={money,gameTimeMs,roads:[...roads.values()],buildings:buildings.map(b=>({type:b.type,x:b.x,z:b.z,level:b.level,rotation:rotationOf(b),residents:b.residents})),version:6,updated:Date.now()};
+ const data={money,gameTimeMs,roads:[...roads.values()],buildings:buildings.map(b=>({type:b.type,x:b.x,z:b.z,level:b.level,rotation:rotationOf(b),residents:Math.floor(b.residents||0),migrationRemainder:Number.isFinite(b.migrationRemainder)?b.migrationRemainder:0})),version:7,updated:Date.now()};
  localStorage.setItem('empireDistrictSave',JSON.stringify(data));lastSave=performance.now();if(!silent)showToast('Город сохранён');
 }
 function clearCity(){
@@ -1576,7 +1584,7 @@ function loadGame(){
    if(!TYPES[item.type]||!Number.isInteger(item.x)||!Number.isInteger(item.z))continue;
    const cells=footprintCells(item.x,item.z,item.type,rotationOf(item));
    if(!cells.valid)continue;
-   const b={type:item.type,x:item.x,z:item.z,level:Math.max(1,item.level||1),rotation:rotationOf(item),residents:Number.isFinite(item.residents)?Math.max(0,Math.min(TYPES[item.type].pop,item.residents)):TYPES[item.type].pop};buildings.push(b);createBuilding(b,false);
+   const b={type:item.type,x:item.x,z:item.z,level:Math.max(1,item.level||1),rotation:rotationOf(item),residents:Number.isFinite(item.residents)?Math.max(0,Math.min(TYPES[item.type].pop,Math.floor(item.residents))):0,migrationRemainder:Number.isFinite(item.migrationRemainder)?Math.max(0,item.migrationRemainder):0};buildings.push(b);createBuilding(b,false);
   }
   syncCityLife();updateMetrics();return true;
  }catch(e){console.warn('Save could not be loaded',e);return false;}
@@ -1629,20 +1637,22 @@ $('rewardAdButton').addEventListener('click',()=>{
  }catch(error){console.warn('Rewarded ad call failed',error);$('rewardAdNote').textContent='Реклама временно недоступна. Попробуй позже.';finish();}
 });
 $('toMenu').addEventListener('click',()=>{setYandexGameplay(false);if(spectatorActive)exitSpectator();$('pauseLayer').classList.remove('show');saveGame(true);gameRunning=false;$('gameUI').classList.remove('active');$('menu').classList.remove('hidden');refreshContinue();});
+let shadowRefreshAt=0;
 function loop(now){
  requestAnimationFrame(loop);const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
  const paused=$('pauseLayer').classList.contains('show');
  if(gameRunning&&!paused){updateTraffic(dt);updateParking(dt);
-  if(now-lastTick>=1000){const elapsed=(now-lastTick)/1000;updatePopulation(elapsed);money+=totalIncome()/60*elapsed;lastTick=now;updateMetrics();}
+  if(now-lastTick>=1000){const elapsed=(now-lastTick)/1000;updatePopulation(elapsed);money+=totalIncome()/60*elapsed;lastTick=now;updateMetrics();const residentsNow=population();if(Math.abs(residentsNow-lastLifePopulation)>=Math.max(10,Math.ceil(lastLifePopulation*.15)))syncCityLife();}
   if(autosaveEnabled&&now-lastSave>30000)saveGame(true);
  }else lastTick=now;
  if(gameRunning&&!paused)gameTimeMs+=dt*1000;
- updateCamera();updateDayNight(gameTimeMs);animateBuildings(now,dt);renderer.render(scene,spectatorActive?spectatorCamera:camera);
+ updateCamera();updateDayNight(gameTimeMs);animateBuildings(now,dt);if(renderer.shadowMap.enabled&&now-shadowRefreshAt>500){renderer.shadowMap.needsUpdate=true;shadowRefreshAt=now;}renderer.render(scene,spectatorActive?spectatorCamera:camera);
 }
 resize();addEventListener('resize',resize);requestAnimationFrame(loop);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)setYandexGameplay(false);else if(gameRunning&&!$('pauseLayer').classList.contains('show')&&!adInProgress)setYandexGameplay(true);});
 initYandexGamesSDK();
 })();
 </script>
+<div id="pcOnlyNotice" role="status"><div><strong>EMPIRE DISTRICT · PC EDITION</strong><h2>Игра доступна только на компьютере</h2><p>Открой Empire District на ПК или ноутбуке с мышью и клавиатурой. Версия для телефонов больше не поддерживается.</p></div></div>
 </body>
 </html>
