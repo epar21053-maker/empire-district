@@ -1035,7 +1035,7 @@ function buildConfirmed(){
 $('confirmBuild').addEventListener('click',buildConfirmed);
 $('cancelBuild').addEventListener('click',()=>{hideCandidate();showToast('Размещение отменено');});
 function renderBuildGrid(cat){
- if(cat!==category){selectedType=null;roadMode=false;buildMode=false;hideCandidate();if(ghost)ghost.visible=false;$('rotateBuild').hidden=true;$('moveMode').classList.add('active');}
+ if(cat!==category){selectedType=null;roadMode=false;asphaltMode=false;buildMode=false;hideCandidate();if(ghost)ghost.visible=false;$('rotateBuild').hidden=true;$('moveMode').classList.add('active');}
  category=cat;document.querySelectorAll('.category').forEach(el=>el.classList.toggle('active',el.dataset.category===cat));
  const grid=$('buildGrid');grid.innerHTML='';
  if(cat==='infrastructure'){
@@ -1969,6 +1969,10 @@ function loadGame(){
   for(const p of Array.isArray(data.asphalt)?data.asphalt:[])if(Number.isInteger(p.x)&&Number.isInteger(p.z))addAsphaltCell(p.x,p.z);
   for(const item of data.buildings||[]){
    if(!TYPES[item.type]||!Number.isInteger(item.x)||!Number.isInteger(item.z))continue;
+   if(!Array.isArray(data.asphalt)){
+    const legacySize=TYPES[item.type].size,legacyTurn=rotationOf(item),legacyW=legacyTurn%2?legacySize[1]:legacySize[0],legacyD=legacyTurn%2?legacySize[0]:legacySize[1];
+    for(let dz=0;dz<legacyD;dz++)for(let dx=0;dx<legacyW;dx++)addAsphaltCell(item.x+dx,item.z+dz);
+   }
    const cells=footprintCells(item.x,item.z,item.type,rotationOf(item));
    if(!cells.valid)continue;
    const b={type:item.type,x:item.x,z:item.z,level:Math.max(1,item.level||1),rotation:rotationOf(item),residents:Number.isFinite(item.residents)?Math.max(0,Math.min(TYPES[item.type].pop,Math.floor(item.residents))):0,migrationRemainder:Number.isFinite(item.migrationRemainder)?Math.max(0,item.migrationRemainder):0};buildings.push(b);createBuilding(b,false);
@@ -1983,7 +1987,7 @@ function startGame(continueSave){
  gameRunning=true;setYandexGameplay(true);lastTick=performance.now();lastSave=lastTick;startBackgroundMusic();$('menu').classList.add('hidden');$('gameUI').classList.add('active');$('pauseLayer').classList.remove('show');
  buildMode=false;roadMode=false;asphaltMode=false;selectedType=null;hideCandidate();if(ghost)ghost.visible=false;
  renderBuildGrid(continueSave?'residential':'infrastructure');updateMetrics();
- if(!continueSave){selectRoadTool();showToast('Начни с прокладки первой улицы');}
+ if(!continueSave){selectRoadTool();showToast('Сначала проложи улицу, затем подготовь асфальтовые участки под здания');}
 }
 function openInfoLayer(id){$(id).classList.add('show');$(id).setAttribute('aria-hidden','false');}
 function closeInfoLayer(id){$(id).classList.remove('show');$(id).setAttribute('aria-hidden','true');}
