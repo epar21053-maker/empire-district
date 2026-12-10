@@ -285,11 +285,11 @@ function updateBackgroundMusic(dt){
 }
 function applyGraphicsQuality(){const dpr=window.devicePixelRatio||1;const ratio=graphicsQuality==='low'?Math.min(dpr,1):graphicsQuality==='high'?Math.min(dpr,1.5):Math.min(dpr,1.25);renderer.setPixelRatio(ratio);renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=graphicsQuality!=='low';}
 applyGraphicsQuality();
-renderer.shadowMap.enabled=graphicsQuality!=='low';renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.shadowMap.enabled=graphicsQuality!=='low';renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=true;renderer.outputEncoding=THREE.sRGBEncoding;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.92;$('world').appendChild(renderer.domElement);
 const hemi=new THREE.HemisphereLight(0xc8ddf0,0x263b24,.72);scene.add(hemi);
 const moon=new THREE.DirectionalLight(0x647dc5,.0);moon.position.set(22,38,-28);scene.add(moon);
-const sun=new THREE.DirectionalLight(0xffe8c9,2.0);sun.position.set(-32,48,22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-85;sun.shadow.camera.right=85;sun.shadow.camera.top=85;sun.shadow.camera.bottom=-85;sun.shadow.bias=-.00025;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffe8c9,2.0);sun.position.set(-32,48,22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-78;sun.shadow.camera.right=78;sun.shadow.camera.top=78;sun.shadow.camera.bottom=-78;sun.shadow.camera.near=.5;sun.shadow.camera.far=240;sun.shadow.bias=-.0005;sun.shadow.normalBias=.035;sun.shadow.camera.updateProjectionMatrix();scene.add(sun);
 const streetLights=[],trafficSignals=[];let trafficSignalClock=0;const dayColor=new THREE.Color(0x55b9f4),nightColor=new THREE.Color(0x080f25),dayFog=new THREE.Color(0x55b9f4),nightFog=new THREE.Color(0x0b1530);
 let dayClockText='12:00',audioContext=null;
 const cityWindowMaterials=new Set();
@@ -397,7 +397,9 @@ const ROAD_MATERIALS={
  yellow:new THREE.MeshStandardMaterial({color:0xe0bd55,roughness:.9}),
  zebra:new THREE.MeshStandardMaterial({color:0xe5e2d5,roughness:1})
 };
-Object.values(ROAD_MATERIALS).forEach(material=>sharedRoadMaterials.add(material));
+// Road paint is a decal layer: use a small depth bias so it never z-fights with asphalt.
+ [ROAD_MATERIALS.white,ROAD_MATERIALS.yellow,ROAD_MATERIALS.zebra].forEach(material=>{material.polygonOffset=true;material.polygonOffsetFactor=-1;material.polygonOffsetUnits=-1;});
+ Object.values(ROAD_MATERIALS).forEach(material=>sharedRoadMaterials.add(material));
 function makeRoadSurface(x,z){
  const p=cellPosition(x,z),g=new THREE.Group();g.position.set(p.x,terrainHeightAt(p.x,p.z),p.z);
  const west=roads.has(roadKey(x-1,z)),east=roads.has(roadKey(x+1,z)),north=roads.has(roadKey(x,z-1)),south=roads.has(roadKey(x,z+1));
@@ -1994,7 +1996,6 @@ $('rewardAdButton').addEventListener('click',()=>{
  }catch(error){console.warn('Rewarded ad call failed',error);$('rewardAdNote').textContent='Реклама временно недоступна. Попробуй позже.';finish();}
 });
 $('toMenu').addEventListener('click',()=>{musicTarget=0;setYandexGameplay(false);if(spectatorActive)exitSpectator();$('pauseLayer').classList.remove('show');saveGame(true);flushYandexCloudSave();gameRunning=false;$('gameUI').classList.remove('active');$('menu').classList.remove('hidden');refreshContinue();});
-let shadowRefreshAt=0;
 function loop(now){
  requestAnimationFrame(loop);const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
  try{
@@ -2005,7 +2006,7 @@ function loop(now){
   }else lastTick=now;
   if(gameRunning&&!paused)gameTimeMs+=dt*1000;
   updateBackgroundMusic(dt);updateKeyboardCamera(dt);updateCamera();updateDayNight(gameTimeMs);animateBuildings(now,dt);
-  if(renderer.shadowMap.enabled&&now-shadowRefreshAt>500){renderer.shadowMap.needsUpdate=true;shadowRefreshAt=now;}
+  
  }catch(error){console.error('Empire District frame update failed:',error);}
  try{renderer.render(scene,spectatorActive?spectatorCamera:camera);}
  catch(error){console.error('Empire District rendering failed:',error);}
