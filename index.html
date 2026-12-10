@@ -310,7 +310,8 @@ function createTerrain(){
  const mesh=new THREE.Mesh(geo,mat);mesh.rotation.x=-Math.PI/2;mesh.position.y=-.08;mesh.receiveShadow=true;scene.add(mesh);
 }
 createTerrain();
-const cellGeometry=new THREE.BoxGeometry(TILE+.012,.018,TILE+.012);
+// Parcel tiles meet edge-to-edge; the previous overlap could cause coplanar z-fighting.
+const cellGeometry=new THREE.BoxGeometry(TILE-.002,.018,TILE-.002);
 const cellMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
 const cellInstances=new THREE.InstancedMesh(cellGeometry,cellMaterial,COUNT*COUNT);cellInstances.receiveShadow=true;cellInstances.castShadow=false;scene.add(cellInstances);
 const dummy=new THREE.Object3D(),cellData=[];
@@ -1854,7 +1855,11 @@ canvas.addEventListener('pointerup',e=>{
 canvas.addEventListener('pointercancel',e=>activePointers.delete(e.pointerId));
 canvas.addEventListener('wheel',e=>setZoom(camera.userData.zoomGoal*Math.exp(-e.deltaY*.001)),{passive:true});
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'){if($('settingsLayer').classList.contains('show')){closeInfoLayer('settingsLayer');return;}if($('helpLayer').classList.contains('show')){closeInfoLayer('helpLayer');return;}hideCandidate();selectedType=null;roadMode=false;buildMode=false;if(ghost)ghost.visible=false;}
+ if(e.key==='Escape'&&!e.repeat){
+   if($('settingsLayer').classList.contains('show')){closeInfoLayer('settingsLayer');return;}
+   if($('helpLayer').classList.contains('show')){closeInfoLayer('helpLayer');return;}
+   if(gameRunning){setPauseState(!$('pauseLayer').classList.contains('show'));e.preventDefault();return;}
+  }
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)&&!spectatorActive){
   const tag=e.target?.tagName?.toLowerCase();
   if(tag!=='input'&&tag!=='textarea'&&tag!=='select'){cameraPanKeys.add(e.key);e.preventDefault();}
@@ -1869,6 +1874,16 @@ addEventListener('focus',()=>{if(gameRunning&&!$('pauseLayer').classList.contain
 function saveGame(silent=false){
  const data={money,gameTimeMs,roads:[...roads.values()],buildings:buildings.map(b=>({type:b.type,x:b.x,z:b.z,level:b.level,rotation:rotationOf(b),residents:Math.floor(b.residents||0),migrationRemainder:Number.isFinite(b.migrationRemainder)?b.migrationRemainder:0})),version:7,updated:Date.now()};
  localStorage.setItem('empireDistrictSave',JSON.stringify(data));queueYandexCloudSave(data,!silent);lastSave=performance.now();if(!silent)showToast('Город сохранён');
+}
+function setPauseState(paused){
+ if(paused){
+  if(!gameRunning||$('pauseLayer').classList.contains('show'))return;
+  $('pauseLayer').classList.add('show');cameraPanKeys.clear();musicTarget=0;setYandexGameplay(false);saveGame(true);
+ }else{
+  if(!$('pauseLayer').classList.contains('show'))return;
+  $('pauseLayer').classList.remove('show');
+  if(gameRunning&&!adInProgress&&!document.hidden){lastTick=performance.now();setYandexGameplay(true);startBackgroundMusic();}
+ }
 }
 function clearCity(){
  for(const b of buildings){
@@ -1960,8 +1975,8 @@ $('soundButton').addEventListener('click',()=>{
  if(soundEnabled){initAudio();playSound('tap');}
 });
 $('saveButton').addEventListener('click',()=>saveGame(false));
-$('pauseButton').addEventListener('click',()=>{$('pauseLayer').classList.add('show');musicTarget=0;setYandexGameplay(false);saveGame(true);});
-$('resume').addEventListener('click',()=>{$('pauseLayer').classList.remove('show');setYandexGameplay(gameRunning);if(gameRunning)startBackgroundMusic();});
+$('pauseButton').addEventListener('click',()=>setPauseState(true));
+$('resume').addEventListener('click',()=>setPauseState(false));
 $('rewardAdButton').addEventListener('click',()=>{
  if(!yandexSDKReady||adInProgress)return;
  adInProgress=true;let rewardGranted=false,finished=false;updateRewardAdUI();setYandexGameplay(false);
