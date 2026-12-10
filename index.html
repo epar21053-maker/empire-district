@@ -1239,12 +1239,28 @@ function exitSpectatorCar(){
  const side=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
  const px=mesh.position.x+side.x*.95,pz=mesh.position.z+side.z*.95;
  spectatorPlayer.mesh.position.set(px,terrainHeightAt(px,pz)+.207,pz);
- spectatorPlayer.visualYaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));
+ spectatorPlayer.visualYaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));spectatorYaw=yaw;spectatorYawOffset=0;
  spectatorPlayer.mesh.rotation.y=spectatorPlayer.visualYaw;spectatorPlayer.mesh.visible=true;
  spectatorDriving=false;spectatorCarSpeed=0;updateSpectatorActions();
  showToast('Ты вышел из машины — она осталась на месте');
 }
 $('spectatorActionButton').addEventListener('click',()=>spectatorDriving?exitSpectatorCar():enterSpectatorCar());
+function spectatorPositionBlocked(x,z){
+ const gx=Math.round(x/TILE+HALF),gz=Math.round(z/TILE+HALF),radius=.30;
+ if(gx<0||gz<0||gx>=COUNT||gz>=COUNT)return true;
+ for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){
+  const building=occupied.get(roadKey(gx+dx,gz+dz));
+  if(!building||building.type==='parking')continue;
+  const center=cellPosition(gx+dx,gz+dz);
+  if(Math.abs(x-center.x)<TILE*.5+radius&&Math.abs(z-center.z)<TILE*.5+radius)return true;
+ }
+ // Keep the on-foot character out of parked cars and moving traffic.
+ for(const lot of buildings)for(const car of lot.parkedMeshes||[]){
+  if(Math.hypot(x-car.position.x,z-car.position.z)<.52)return true;
+ }
+ for(const vehicle of vehicles)if(Math.hypot(x-vehicle.mesh.position.x,z-vehicle.mesh.position.z)<.62)return true;
+ return false;
+}
 function updateSpectatorControl(dt){
  if(!spectatorActive||!spectatorPlayer)return;
  spectatorActionClock+=dt;if(spectatorActionClock>.12){spectatorActionClock=0;updateSpectatorActions();}
@@ -1288,7 +1304,11 @@ function updateSpectatorControl(dt){
   mx=mx/len*speed*dt;mz=mz/len*speed*dt;
   const nx=Math.max(-COUNT*TILE*.5+1,Math.min(COUNT*TILE*.5-1,mesh.position.x+mx));
   const nz=Math.max(-COUNT*TILE*.5+1,Math.min(COUNT*TILE*.5-1,mesh.position.z+mz));
-  mesh.position.x=nx;mesh.position.z=nz;mesh.position.y=terrainHeightAt(nx,nz)+.207;
+  // Resolve each axis separately so the player can slide along walls instead of sticking.
+  const canX=!spectatorPositionBlocked(nx,mesh.position.z),canZ=!spectatorPositionBlocked(mesh.position.x,nz);
+  if(canX)mesh.position.x=nx;
+  if(canZ)mesh.position.z=nz;
+  mesh.position.y=terrainHeightAt(mesh.position.x,mesh.position.z)+.207;
   player.visualYaw=Math.atan2(mx,mz);mesh.rotation.y=player.visualYaw;
   const limbs=mesh.userData.limbs||[],phase=performance.now()*.012;
   if(limbs.length===4){limbs[0].rotation.x=Math.sin(phase)*.55;limbs[1].rotation.x=-Math.sin(phase)*.55;limbs[2].rotation.x=-Math.sin(phase)*.32;limbs[3].rotation.x=Math.sin(phase)*.32;}
@@ -2063,7 +2083,7 @@ function pointerMove(e){
  if(spectatorActive&&active&&activePointers.size===1){
   const dx=e.clientX-active.x,dy=e.clientY-active.y;
   if(Math.abs(e.clientX-active.startX)+Math.abs(e.clientY-active.startY)>4)active.moved=true;
-  spectatorYaw-=dx*.0032;spectatorPitch=Math.max(-.62,Math.min(.62,spectatorPitch-dy*.0025));
+  spectatorYaw-=dx*.004;spectatorPitch=Math.max(-.62,Math.min(.62,spectatorPitch-dy*.0025));
   active.x=e.clientX;active.y=e.clientY;return;
  }
  if(!active){
