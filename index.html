@@ -1927,6 +1927,7 @@ const canvas=renderer.domElement;
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('pointerdown',e=>{
  if(e.button!==0&&e.button!==1)return;
+ if(e.button===1)e.preventDefault();
  canvas.setPointerCapture(e.pointerId);activePointers.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,dragging:true,moved:false,lastDist:0,button:e.button});
 });
 canvas.addEventListener('pointermove',pointerMove);
