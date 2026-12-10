@@ -1358,17 +1358,19 @@ function canEnterJunction(agent){
  const approaches=roadNeighbours(node.x,node.z);
  if(approaches.length<3)return true;
  const signal=trafficSignals.find(item=>item.x===node.x&&item.z===node.z);
- if(signal&&!signalAllows(agent))return false;
+ const hasSignal=!!signal;
+ if(hasSignal&&!signalAllows(agent))return false;
  const dx=node.x-agent.current.x,dz=node.z-agent.current.z;
  const rightX=-dz,rightZ=dx;
  for(const other of vehicles){
   if(other===agent||!other.current||!other.next)continue;
   const alreadyInside=other.current.x===node.x&&other.current.z===node.z;
   if(alreadyInside&&other.progress<.82)return false;
+  // At signal-controlled junctions the lights, not the right-hand rule, decide priority.
+  if(hasSignal)continue;
   const approaching=other.next.x===node.x&&other.next.z===node.z;
   if(!approaching)continue;
   const fromX=other.current.x-node.x,fromZ=other.current.z-node.z;
-  // Right-hand priority: yield when another vehicle is approaching from our right.
   if(fromX===rightX&&fromZ===rightZ&&other.progress>.28)return false;
  }
  return true;
