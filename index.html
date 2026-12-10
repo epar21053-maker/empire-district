@@ -556,11 +556,15 @@ function makeBuilding(type,level=1,ghostMode=false){
   const y=.27+(f+.46)*(bodyH/floors);
   for(let c=0;c<cols;c++){
    const x=-w*.34+c*(w*.68/Math.max(1,cols-1));
-   // One clean frame, one glazed pane and one sill: fewer draw calls, same readable facade.
-   box(g,winW+.055,winH+.055,.028,x,y,d*.465,frame,false);
-   box(g,winW,winH,.016,x,y,d*.486,windowMat,false);
-   box(g,winW+.07,.028,.035,x,y-winH*.62,d*.47,trim,false);
-   if(t.size[0]>1){const sideX=w*.458,sideZ=-d*.30+c*(d*.6/Math.max(1,cols-1));box(g,.035,winH+.065,winW+.065,sideX,y,sideZ,frame,false);box(g,.018,winH,winW,sideX+.012,y,sideZ,windowMat,false);}
+   // Recessed, restrained windows: a shallow surround and glass kept close to the wall plane.
+   box(g,winW+.035,winH+.035,.012,x,y,d*.451,frame,false);
+   box(g,winW,winH,.006,x,y,d*.458,windowMat,false);
+   box(g,winW+.045,.018,.018,x,y-winH*.57,d*.455,trim,false);
+   if(t.size[0]>1){
+    const sideX=w*.451,sideZ=-d*.30+c*(d*.6/Math.max(1,cols-1));
+    box(g,.012,winH+.035,winW+.035,sideX,y,sideZ,frame,false);
+    box(g,.006,winH,winW,sideX+.007,y,sideZ,windowMat,false);
+   }
    if(t.style==='office'||t.style==='tower'||t.style==='public'){
     box(g,winW+.11,.045,.18,x,y-winH*.68,d*.40,trim,false);
    }
@@ -758,180 +762,6 @@ function makeBuilding(type,level=1,ghostMode=false){
   }
  }
 
- // Architectural identity pass: layered facade systems, not interchangeable cubes.
- // All added geometry is kept within the building footprint and shares local materials.
- const facadeStone=M(0xd8d0bd),warmBrick=M(0x9b6248),darkBrick=M(0x684d42),woodTrim=M(0x76513b),roofMetal=M(0x465b61,.55),warmGlass=M(0x83aeb5,.2),greenGlass=M(0x477f83,.22);
- const addPillar=(x,z,height=bodyH)=>box(g,.075,height,.075,x,.17+height/2,z,facadeStone,false);
- const addWindowBay=(x,y,z,wide=.24,tall=.30,depth=.07)=>{
-  box(g,wide+.09,tall+.09,.035,x,y,z,frame,false);
-  box(g,wide,tall,.018,x,y,z+.022,warmGlass,false);
-  box(g,wide+.13,.045,depth,x,y-tall*.60,z+.035,facadeStone,false);
-  box(g,.035,tall+.10,.045,x-wide*.5-.025,y,z+.035,trim,false);
-  box(g,.035,tall+.10,.045,x+wide*.5+.025,y,z+.035,trim,false);
- };
- if(type==='house'){
-  // Individual suburban house: brick plinth, deep window reveals, shutters and a porch gable.
-  box(g,w*.88,.22,d*.88,0,.24,0,darkBrick,false);
-  for(const x of [-w*.30,w*.30]){
-   addWindowBay(x,.2+bodyH*.56,d*.472,.22,.25);
-   for(const side of [-1,1])box(g,.055,.29,.035,x+side*.155,.2+bodyH*.56,d*.49,woodTrim,false);
-   box(g,.34,.045,.12,x,.2+bodyH*.56-.18,d*.49,facadeStone,false);
-  }
-  box(g,.62,.09,.46,0,.23,d*.48,roofMat,false);
-  box(g,.68,.07,.07,0,.67,d*.50,trim,false);
-  box(g,.07,.55,.07,-.32,.48,d*.43,woodTrim,false);
-  box(g,.07,.55,.07,.32,.48,d*.43,woodTrim,false);
- }
- if(type==='townhouse'){
-  // Two separate front doors, address plaques and alternating brick/render bays.
-  for(let unit=0;unit<2;unit++){
-   const x=unit===0?-w*.24:w*.24;
-   box(g,w*.46,.18,d*.025,x,.27,d*.465,unit?warmBrick:darkBrick,false);
-   box(g,.22,.46,.055,x,.43,d*.49,woodTrim,false);
-   box(g,.15,.37,.025,x,.45,d*.525,warmGlass,false);
-   box(g,.27,.055,.08,x,.20,d*.49,facadeStone,false);
-   for(const y of [.68,.96])addWindowBay(x,y,d*.49,.22,.22);
-   box(g,.20,.11,.025,x,.91,d*.52,roofMetal,false);
-   box(g,.035,.28,.04,x-.18,.48,d*.49,trim,false);
-   box(g,.035,.28,.04,x+.18,.48,d*.49,trim,false);
-  }
-  // Strong party-wall line and two separate pitched roof ridges.
-  box(g,.055,bodyH+.25,d*.92,0,.2+bodyH/2,0,facadeStone,false);
- }
- if(type==='apartment'||type==='tower'){
-  // Recessed balcony loggias, slab edges and vertical corner fins create a real residential rhythm.
-  const floorCount=Math.max(3,Math.floor(bodyH/.52));
-  for(let f=0;f<floorCount;f++){
-   const y=.30+(f+.48)*(bodyH/floorCount);
-   for(const x of [-w*.30,0,w*.30]){
-    box(g,w*.235,.055,.30,x,y-.16,d*.405,facadeStone,false);
-    box(g,w*.235,.035,.035,x,y-.02,d*.50,roofMetal,false);
-    for(let k=0;k<4;k++)box(g,.018,.13,.025,x-w*.105+k*w*.07,y+.045,d*.50,trim,false);
-    box(g,w*.18,.23,.025,x,y+.10,d*.47,greenGlass,false);
-   }
-   box(g,w*.96,.035,.08,0,.17+(f+1)*(bodyH/floorCount),d*.465,facadeStone,false);
-  }
-  for(const x of [-w*.47,w*.47])box(g,.095,bodyH+.08,.11,x,.2+bodyH/2,d*.46,roofMetal,false);
-  if(type==='tower'){
-   // Crown floors step back to a distinctive roof profile.
-   box(g,w*.76,.18,d*.76,0,.2+bodyH+.12,0,roofMetal,false);
-   box(g,w*.58,.22,d*.58,0,.2+bodyH+.30,0,bodyMat,false);
-   for(const x of [-.25,.25])box(g,.045,.38,.045,x,.2+bodyH+.58,0,roofMetal,false);
-  }else{
-   box(g,w*.88,.13,d*.84,0,.2+bodyH+.09,0,facadeStone,false);
-   for(let x=-1;x<=1;x+=2)box(g,.09,.38,.09,x*w*.34,.2+bodyH+.31,-d*.25,roofMetal,false);
-  }
- }
- if(type==='cafe'){
-  // Distinct cafe frontage: warm timber portal, striped canopy, menu board and terrace.
-  box(g,w*.78,.62,.055,0,.51,d*.48,woodTrim,false);
-  box(g,w*.64,.43,.025,0,.49,d*.515,warmGlass,false);
-  box(g,.18,.43,.035,-w*.36,.49,d*.50,facadeStone,false);
-  box(g,.18,.43,.035,w*.36,.49,d*.50,facadeStone,false);
-  box(g,w*.94,.075,.22,0,.88,d*.43,roofMetal,false);
-  for(let n=0;n<7;n++)box(g,w*.13,.09,.23,-w*.39+n*w*.13,.88,d*.43,n%2?M(0xe9dfc9):M(0xb65f49),false);
-  box(g,.24,.34,.055,w*.40,.54,d*.48,woodTrim,false);
-  box(g,.18,.25,.025,w*.40,.55,d*.515,M(0xe6d7b8),false);
-  // Two compact café tables and chairs, tucked into the lot.
-  for(const x of [-.39,.39]){
-   const table=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,.035,12),facadeStone);table.position.set(x,.39,d*.20);g.add(table);
-   const stem=new THREE.Mesh(new THREE.CylinderGeometry(.025,.035,.22,8),woodTrim);stem.position.set(x,.28,d*.20);g.add(stem);
-   for(const z of [-1,1])box(g,.13,.055,.12,x,.27,d*.20+z*.22,woodTrim,false);
-  }
- }
- if(type==='shop'){
-  // Individually framed shopfront with deep recessed entrance and upper residential-style cornice.
-  box(g,w*.88,.08,.10,0,.99,d*.44,facadeStone,false);
-  box(g,.09,.73,.10,-w*.47,.52,d*.44,warmBrick,false);
-  box(g,.09,.73,.10,w*.47,.52,d*.44,warmBrick,false);
-  box(g,.18,.53,.06,-w*.34,.50,d*.50,woodTrim,false);
-  box(g,.18,.53,.06,w*.34,.50,d*.50,woodTrim,false);
-  box(g,.14,.12,.04,0,.21,d*.51,facadeStone,false);
- }
- if(type==='market'){
-  // Supermarket reads as a broad-span retail building with a glazed corner and service canopy.
-  box(g,w*.92,.14,d*.90,0,.22+bodyH,0,roofMetal,false);
-  box(g,w*.84,.58,.045,0,.53,d*.47,greenGlass,false);
-  for(let i=0;i<6;i++)box(g,.035,.60,.065,-w*.40+i*w*.16,.53,d*.50,facadeStone,false);
-  box(g,w*.30,.52,.07,-w*.31,.49,-d*.48,woodTrim,false);
-  box(g,w*.34,.09,.18,0,.90,d*.40,facadeStone,false);
- }
- if(type==='office'){
-  // Modern office curtain wall with alternating glass bays, spandrel panels and a recessed lobby.
-  for(let f=0;f<Math.max(3,Math.floor(bodyH/.52));f++){
-   const y=.30+(f+.5)*(bodyH/Math.max(3,Math.floor(bodyH/.52)));
-   for(let c=0;c<5;c++){
-    const x=-w*.39+c*w*.195;
-    box(g,w*.16,.34,.025,x,y,d*.495,c%2?greenGlass:warmGlass,false);
-    box(g,.025,.40,.05,x-w*.09,y,d*.50,roofMetal,false);
-   }
-   box(g,w*.90,.045,.07,0,y-.22,d*.47,facadeStone,false);
-  }
-  box(g,w*.34,.58,.12,0,.49,d*.43,roofMetal,false);
-  box(g,w*.28,.48,.025,0,.50,d*.50,greenGlass,false);
-  box(g,w*.94,.12,d*.90,0,.2+bodyH+.12,0,facadeStone,false);
- }
- if(type==='workshop'){
-  // Workshop gets a sawtooth side monitor, roller shutter and service entrance.
-  box(g,w*.44,.68,.055,w*.24,.54,d*.49,roofMetal,false);
-  for(let y=.30;y<.78;y+=.10)box(g,w*.42,.018,.025,w*.24,y,d*.52,facadeStone,false);
-  box(g,.28,.14,.06,-w*.32,.98,d*.42,woodTrim,false);
- }
- if(type==='warehouse'){
-  // Repeating loading-bay frames, dock bumpers and a clerestory strip.
-  for(let i=0;i<3;i++){
-   const x=-w*.32+i*w*.32;
-   box(g,.39,.66,.055,x,.52,d*.49,roofMetal,false);
-   box(g,.31,.57,.025,x,.51,d*.525,darkBrick,false);
-   for(const side of [-1,1])box(g,.045,.70,.06,x+side*.19,.52,d*.50,facadeStone,false);
-   box(g,.42,.055,.14,x,.20,d*.44,steel,false);
-  }
-  box(g,w*.84,.16,.12,0,.2+bodyH+.16,-d*.30,roofMetal,false);
- }
- if(type==='factory'){
-  // Industrial sawtooth roof monitors and high clerestory windows.
-  for(let i=0;i<3;i++){
-   const x=-w*.34+i*w*.34;
-   const monitor=box(g,w*.22,.30,d*.52,x,.2+bodyH+.20,-d*.12,facadeStone,false);
-   box(g,w*.18,.16,d*.49,x,.2+bodyH+.22,-d*.12,greenGlass,false);
-   box(g,w*.23,.045,d*.54,x,.2+bodyH+.38,-d*.12,roofMetal,false);
-  }
-  for(let i=0;i<4;i++)box(g,.035,.58,.045,-w*.40+i*w*.26,.50,d*.50,roofMetal,false);
- }
- if(type==='plant'){
-  // Power station substation yard: transformer housings, insulators and gantry frames.
-  for(let i=0;i<3;i++){
-   const x=-w*.34+i*w*.34;
-   box(g,.30,.30,.34,x,.38,d*.32,steel,false);
-   for(let k=0;k<3;k++){
-    const ins=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,.22,8),facadeStone);ins.position.set(x-.09+k*.09,.65,d*.32);g.add(ins);
-   }
-   box(g,.045,.72,.045,x,.58,d*.32,roofMetal,false);
-  }
-  for(const x of [-w*.42,w*.42])box(g,.045,.95,.045,x,.70,-d*.30,roofMetal,false);
- }
- if(type==='school'){
-  // School gains a recognizable central entrance, broad classroom windows and a clock gable.
-  box(g,w*.42,.72,.10,0,.59,d*.49,facadeStone,false);
-  box(g,w*.32,.48,.035,0,.58,d*.55,warmGlass,false);
-  const clock=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.035,20),facadeStone);clock.rotation.x=Math.PI/2;clock.position.set(0,1.13,d*.53);g.add(clock);
-  for(let x=-1;x<=1;x++)for(let y=0;y<2;y++)addWindowBay(x*w*.29,.48+y*.42,d*.50,.20,.22);
-  box(g,w*.46,.07,.28,0,.94,d*.40,roofMetal,false);
- }
- if(type==='clinic'){
-  // Clinic has a glass entrance canopy, ambulance bay marking and a clean white facade frame.
-  box(g,w*.86,.10,.12,0,1.15,d*.42,facadeStone,false);
-  box(g,w*.34,.52,.07,0,.48,d*.49,greenGlass,false);
-  box(g,w*.52,.06,.22,0,.79,d*.42,roofMetal,false);
-  for(const x of [-w*.36,w*.36])box(g,.08,.82,.08,x,.60,d*.46,facadeStone,false);
- }
- if(type==='police'){
-  // Police station has a civic stone portal and a clearly separated secure garage wing.
-  box(g,w*.66,.74,.12,0,.55,d*.48,facadeStone,false);
-  box(g,.42,.58,.06,0,.52,d*.55,greenGlass,false);
-  box(g,w*.30,.08,.18,0,.96,d*.42,roofMetal,false);
-  for(let i=0;i<4;i++)box(g,.025,.48,.045,-w*.30+i*w*.20,.52,-d*.49,steel,false);
- }
  return g;
 }
 function createGhost(){
