@@ -546,222 +546,102 @@ function makeBuilding(type,level=1,ghostMode=false){
   return g;
  }
  const bodyH=h;
- box(g,w*.91,bodyH,d*.9,0,.16+bodyH/2,0,bodyMat,true,true);
- const floors=Math.max(1,Math.floor(bodyH/.52)),cols=Math.max(2,Math.min(7,Math.floor(w/.32)));
- const winW=Math.min(.19,w/(cols*1.75)),winH=.22;
- // Corner pilasters and continuous floor bands give each facade depth and a finished silhouette.
- for(const x of [-w*.455,w*.455])box(g,.065,bodyH+.04,.065,x,.17+bodyH/2,d*.455,trim,false);
- for(let f=0;f<=floors;f++){const y=.25+f*(bodyH/floors);box(g,w*.91,.035,.045,0,y,d*.458,trim,false);}
+ // Unified facade system: restrained trim, consistent window proportions and one clear roofline.
+ box(g,w*.91,bodyH,d*.90,0,.16+bodyH/2,0,bodyMat,true,true);
+ const floors=Math.max(1,Math.floor(bodyH/.58));
+ const cols=Math.max(2,Math.min(6,Math.floor(w/.42)));
+ const floorStep=bodyH/floors;
+ const winW=Math.min(.22,w/(cols*1.9));
+ const winH=Math.min(.25,Math.max(.18,floorStep*.48));
+ const frontZ=d*.451;
+ box(g,w*.91,.10,d*.90,0,.19,0,M(0x756f62),false);
+ for(let f=1;f<floors;f++){
+  const y=.16+f*floorStep;
+  box(g,w*.91,.018,.012,0,y,frontZ,M(0xc8c0ad),false);
+ }
  for(let f=0;f<floors;f++){
-  const y=.27+(f+.46)*(bodyH/floors);
+  const y=.20+(f+.5)*floorStep;
   for(let c=0;c<cols;c++){
-   const x=-w*.34+c*(w*.68/Math.max(1,cols-1));
-   // Recessed, restrained windows: a shallow surround and glass kept close to the wall plane.
-   box(g,winW+.035,winH+.035,.012,x,y,d*.451,frame,false);
-   box(g,winW,winH,.006,x,y,d*.458,windowMat,false);
-   box(g,winW+.045,.018,.018,x,y-winH*.57,d*.455,trim,false);
-   if(t.size[0]>1){
-    const sideX=w*.451,sideZ=-d*.30+c*(d*.6/Math.max(1,cols-1));
-    box(g,.012,winH+.035,winW+.035,sideX,y,sideZ,frame,false);
-    box(g,.006,winH,winW,sideX+.007,y,sideZ,windowMat,false);
-   }
-   if(t.style==='office'||t.style==='tower'||t.style==='public'){
-    box(g,winW+.11,.045,.18,x,y-winH*.68,d*.40,trim,false);
-   }
+   const x=-w*.32+c*(w*.64/(cols-1));
+   box(g,winW+.025,winH+.025,.012,x,y,frontZ+.001,frame,false);
+   box(g,winW,winH,.006,x,y,frontZ+.008,windowMat,false);
+   if(t.style==='office')box(g,.012,winH,.008,x,y,frontZ+.012,steel,false);
   }
  }
- if(t.style==='house'){
-  const roof=new THREE.Mesh(new THREE.ConeGeometry(Math.max(w,d)*.72,.72,4),M(0x70412f));roof.rotation.y=Math.PI/4;roof.scale.set(1,.78,Math.min(w,d)/Math.max(w,d));roof.position.y=.2+bodyH+.22;roof.castShadow=!ghostMode;g.add(roof);
-  box(g,.24,.48,.06,0,.41,d*.46,M(0x3c3028),false);
-  box(g,.34,.06,.10,0,.18+bodyH*.42,d*.48,trim,false);
-  const chimney=box(g,.16,.34,.16,w*.28,.2+bodyH+.42,-d*.2,M(0x8a5140));
-  const porch=box(g,.56,.07,.30,0,.25,d*.43,roofMat,false);box(g,.045,.42,.045,-.23,.46,d*.47,trim,false);box(g,.045,.42,.045,.23,.46,d*.47,trim,false);
+ // One simple roof cap; only low-rise houses receive a pitched roof.
+ if(type==='house'){
+  const roofA=box(g,w*.53,.10,d*.94,-w*.235,.20+bodyH+.12,0,M(0x704b3b),false);roofA.rotation.z=.30;
+  const roofB=box(g,w*.53,.10,d*.94,w*.235,.20+bodyH+.12,0,M(0x704b3b),false);roofB.rotation.z=-.30;
  }else{
-  if(type!=='townhouse'&&type!=='warehouse'){
-   box(g,w*.96,.15,d*.94,0,.2+bodyH+.04,0,roofMat);
-   box(g,w*.88,.055,.055,0,.29+bodyH,d*.45,trim,false);
-  }
-  if(t.style==='shop'||t.style==='market'){
-   const signPanel=M(0x263f43,.5),signFace=M(t.style==='market'?0xe2a84d:0x4b9d91,.45),awningA=M(0xe9e0c8),awningB=M(t.style==='market'?0xd35e3c:0x315e80);
-   box(g,w*.62,.18,.065,0,.72,d*.45,signPanel,false);box(g,w*.57,.115,.025,0,.73,d*.48,signFace,false);
-   box(g,w*.92,.065,.14,0,.49,d*.425,awningA,false);
-   for(let i=0;i<7;i++)box(g,w*.13,.07,.145,-w*.42+i*w*.14,.49,d*.425,awningB,false);
-   for(let i=0;i<4;i++){const display=box(g,.12,.19,.035,-w*.30+i*w*.20,.33,d*.474,glass,false);}
-  }
-  if(t.style==='industrial'||t.style==='factory'||t.style==='plant'){
-   const pipeCount=t.style==='plant'?3:2;
-   for(let i=0;i<pipeCount;i++){
-    const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.09,.11,.55,8),M(0x5e6a68));pipe.position.set(-w*.27+i*w*.27,.2+bodyH+.32,-d*.22);pipe.castShadow=!ghostMode;g.add(pipe);
-   }
-   for(let i=0;i<2;i++)box(g,.22,.12,.24,w*.22,.2+bodyH+.14,-d*.22+i*.42,M(0x7f8882));
-  }
-  if(t.style==='office'||t.style==='tower'){
-   const parapet=M(0x687a78);box(g,w*.96,.20,.08,0,.34+bodyH,d*.46,parapet,false);box(g,.08,.20,d*.9,-w*.46,.34+bodyH,0,parapet,false);box(g,.08,.20,d*.9,w*.46,.34+bodyH,0,parapet,false);
-   for(let i=0;i<3;i++){const unit=box(g,.28,.18,.24,-w*.28+i*w*.28,.39+bodyH,-d*.18,M(0x66716d));box(g,.20,.025,.17,-w*.28+i*w*.28,.49+bodyH,-d*.18,M(0x9ba69c),false);}
-   if(t.style==='tower'){const antenna=new THREE.Mesh(new THREE.CylinderGeometry(.018,.035,.95,8),M(0x59645f));antenna.position.y=.72+bodyH;g.add(antenna);}
-  }
-  if(t.style==='public'||t.style==='police'){
-   const entrance=M(t.style==='police'?0x243b51:0x354e43),doorGlass=M(0x78a9b5,.2);
-   box(g,w*.40,.48,.075,0,.43,d*.43,entrance,false);box(g,w*.31,.36,.025,0,.44,d*.45,doorGlass,false);
-   box(g,w*.48,.055,.11,0,.70,d*.44,trim,false);box(g,w*.52,.06,.12,0,.18,d*.44,trim,false);
-   box(g,.055,.52,.06,-w*.25,.44,d*.44,trim,false);box(g,.055,.52,.06,w*.25,.44,d*.44,trim,false);
-   if(t.style==='police'){
-    const crest=M(0xd9bd67);box(g,.28,.22,.035,0,.91,d*.45,crest,false);
-    box(g,.20,.035,.04,0,.91,d*.46,M(0x29465a),false);
-   }
-  }
+  box(g,w*.94,.10,d*.92,0,.20+bodyH+.045,0,roofMat,false);
+  if(type==='office'||type==='tower')box(g,w*.94,.10,.045,0,.25+bodyH,d*.45,trim,false);
  }
- const accent=M(0xe5d6b7),dark=M(0x273b3d,.65),steel=M(0x65736f,.48),red=M(0xc94335,.55),blue=M(0x286b9b,.48);
- // Stronger silhouettes for the smaller building families. These details deliberately
- // change rooflines, entrances and street frontage instead of merely adding windows.
- if(type==='townhouse'){
-  // Two attached homes arranged along the long axis. Roof pieces stay inside
-  // the lot and meet cleanly at the ridge instead of using oversized cones.
-  const rowRoof=M(0x704638),gableMat=M(0x9a6547),doorMat=M(0x49382f);
-  for(let unit=0;unit<2;unit++){
-   const uz=-d*.245+unit*d*.49;
-   const left=box(g,w*.57,.105,d*.43,-w*.205,.2+bodyH+.19,uz,rowRoof,false);left.rotation.z=.42;
-   const right=box(g,w*.57,.105,d*.43,w*.205,.2+bodyH+.19,uz,rowRoof,false);right.rotation.z=-.42;
-   const entryZ=unit===0?d*.455:-d*.455;
-   box(g,.24,.42,.045,0,.39,entryZ,doorMat,false);
-   box(g,.34,.055,.07,0,.17+bodyH*.48,entryZ*1.035,gableMat,false);
-   box(g,w*.34,.055,.07,0,.2+bodyH+.055,uz,gableMat,false);
-  }
-  for(let i=0;i<4;i++){
-   const z=-d*.34+i*d*.225;
-   box(g,.16,.20,.035,-w*.20,.30+bodyH*.66,z,glass,false);
-   box(g,.16,.20,.035,w*.20,.30+bodyH*.66,z,glass,false);
-  }
- }
- if(type==='shop'){
-  // A corner-store frontage: recessed glazing, framed display windows and a projecting sign.
-  box(g,w*.82,.56,.035,0,.49,d*.468,dark,false);
-  for(let i=0;i<3;i++){
-   const x=-w*.30+i*w*.30;
-   box(g,.23,.37,.018,x,.49,d*.49,glass,false);
-   box(g,.27,.045,.025,x,.25,d*.485,accent,false);
-  }
-  box(g,.12,.42,.035,w*.40,.48,d*.48,trim,false);
-  box(g,.34,.22,.07,w*.25,.93,d*.455,blue,false);
-  box(g,.25,.055,.018,w*.25,.93,d*.48,M(0xf5e7c8),false);
- }
- if(type==='workshop'){
-  // Workshop gets a service-yard character: side lean-to, workbench and extraction stack.
-  box(g,w*.42,.55,.72,-w*.28,.48,-d*.20,M(0x747e72),false);
-  box(g,w*.45,.09,.78,-w*.28,.80,-d*.20,roofMat,false);
-  box(g,.40,.10,.12,w*.23,.28,d*.465,M(0x9b754b),false);
-  for(let i=0;i<3;i++)box(g,.035,.24,.025,w*.10+i*.12,.43,d*.48,steel,false);
-  const stack=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,.9,10),M(0x6d7773));
-  stack.position.set(-w*.36,.2+bodyH+.42,-d*.32);g.add(stack);
- }
- if(type==='warehouse'){
-  // Long shallow gabled roof and loading apron distinguish logistics from a workshop.
-  const roofA=box(g,w*.52,.10,d*.98,-w*.24,.25+bodyH+.12,0,roofMat,false);roofA.rotation.z=.16;
-  const roofB=box(g,w*.52,.10,d*.98,w*.24,.25+bodyH+.12,0,roofMat,false);roofB.rotation.z=-.16;
-  box(g,w*.66,.055,.16,0,.25,d*.40,M(0x8e9186),false);
-  for(let i=0;i<3;i++){
-   box(g,.32,.50,.035,-w*.30+i*w*.30,.49,d*.468,dark,false);
-   box(g,.30,.035,.08,-w*.30+i*w*.30,.22,d*.48,accent,false);
-  }
- }
- if(type==='market'){
-  // Market gets a broad roof canopy and a glazed corner entrance.
-  box(g,w*.94,.075,.14,0,.48,d*.40,M(0xe4c27a),false);
-  box(g,.065,.56,.065,-w*.43,.48,d*.43,steel,false);
-  box(g,.065,.56,.065,w*.43,.48,d*.43,steel,false);
- }
- // Bespoke architectural signatures: each building type gets a recognizable silhouette and street-level detail.
-
+ const accent=M(0xe4d9c6),dark=M(0x293d40,.65),steel=M(0x65736f,.5);
+ // Residential balconies are shallow, aligned and repeated consistently floor-to-floor.
  if(type==='apartment'||type==='tower'){
-  const floors=Math.max(2,Math.floor(bodyH/.52));
-  for(let f=0;f<floors;f++)for(let side=0;side<2;side++){
-   const x=-w*.29+side*w*.58,y=.32+(f+.5)*(bodyH/floors);
-   box(g,w*.27,.045,.25,x,y,d*.36,steel,false);
-   // Continuous low balcony guard stays within the reserved building footprint.
-   box(g,w*.25,.15,.035,x,y+.095,d*.47,accent,false);
+  for(let f=0;f<floors;f++){
+   const y=.20+(f+.5)*floorStep;
+   for(const x of [-w*.25,w*.25]){
+    box(g,w*.30,.045,.15,x,y-winH*.35,d*.49,steel,false);
+    box(g,w*.30,.075,.018,x,y-winH*.35+.065,d*.555,accent,false);
+   }
   }
   if(type==='tower'){
-   for(let i=0;i<4;i++)box(g,.055,bodyH*.88,.06,-w*.38+i*w*.25,.2+bodyH/2,d*.468,steel,false);
+   const antenna=new THREE.Mesh(new THREE.CylinderGeometry(.012,.022,.55,8),steel);
+   antenna.position.set(0,.20+bodyH+.42,0);g.add(antenna);
   }
  }
- // Cafe street life is represented by its recessed glazed frontage and canopy;
- // omit detached terrace furniture on this one-cell footprint to avoid clipping.
-
- if(type==='office'){
-  // Vertical curtain-wall mullions and a recessed entrance.
-  for(let i=0;i<7;i++)box(g,.035,bodyH,.045,-w*.42+i*w*.14,.17+bodyH/2,d*.492,steel,false);
-  box(g,w*.28,.52,.09,0,.47,d*.43,dark,false);
-  box(g,.08,.54,.035,0,.47,d*.48,accent,false);
+ if(['house','townhouse','cafe','shop','market','office','school','clinic','police'].includes(type)){
+  const civic=['school','clinic','police'].includes(type);
+  const doorW=civic?.34:.24,doorH=civic?.52:.43;
+  box(g,doorW,doorH,.018,0,.20+doorH/2,frontZ+.012,dark,false);
+  box(g,doorW*.78,doorH*.88,.006,0,.20+doorH/2,frontZ+.024,glass,false);
+ }
+ if(type==='house'){
+  box(g,.34,.045,.08,0,.20+bodyH*.42,frontZ+.025,accent,false);
+  for(const x of [-.23,.23])box(g,.035,.32,.035,x,.36,frontZ+.035,trim,false);
+ }
+ if(type==='townhouse'){
+  for(const x of [-w*.23,w*.23]){
+   box(g,.17,.32,.018,x,.36,frontZ+.02,dark,false);
+   box(g,.035,.24,.02,x-.105,.36,frontZ+.025,trim,false);
+  }
+ }
+ if(type==='cafe'||type==='shop'||type==='market'){
+  const signY=.20+bodyH*.82;
+  box(g,w*.62,.12,.025,0,signY,frontZ+.018,dark,false);
+  box(g,w*.54,.075,.008,0,signY,frontZ+.034,type==='market'?M(0xd7a45a):M(0x7eaa9b),false);
+  if(type==='cafe'||type==='shop')box(g,w*.78,.045,.12,0,.20+bodyH*.58,frontZ+.055,accent,false);
  }
  if(type==='school'){
-  // Separate gym wing, entrance canopy and a flag mast.
-  box(g,w*.37,.72,d*.42,w*.28,.54+bodyH*.35,-d*.20,M(0xc9b58a),true);
-  box(g,w*.42,.10,d*.46,w*.28,.94+bodyH*.35,-d*.20,roofMat,false);
-  box(g,w*.54,.10,.18,0,.92,d*.44,accent,false);
-  const mast=new THREE.Mesh(new THREE.CylinderGeometry(.018,.025,.95,8),steel);mast.position.set(-w*.39,.65+bodyH,-d*.30);g.add(mast);
-  const flag=box(g,.28,.16,.018,-w*.25,1.02+bodyH,-d*.30,M(0xd94e42),false);
+  box(g,w*.30,.055,.12,0,.20+bodyH*.66,frontZ+.035,accent,false);
+  const clock=new THREE.Mesh(new THREE.CircleGeometry(.075,20),accent);
+  clock.position.set(0,.20+bodyH+.02,frontZ+.012);g.add(clock);
  }
  if(type==='clinic'){
-  // Clearly visible medical cross, not a generic glowing sign.
-  box(g,.38,.38,.07,0,.98,d*.46,red,false);
-  box(g,.12,.29,.035,0,.98,d*.46,accent,false);
-  box(g,.29,.12,.035,0,.98,d*.46,accent,false);
-  box(g,w*.68,.09,.08,0,.22,d*.44,M(0xf1eee2),false);
+  box(g,.30,.30,.025,0,.20+bodyH*.82,frontZ+.018,M(0xb94b45),false);
+  box(g,.075,.23,.012,0,.20+bodyH*.82,frontZ+.035,accent,false);
+  box(g,.23,.075,.012,0,.20+bodyH*.82,frontZ+.035,accent,false);
  }
  if(type==='police'){
-  // Patrol garage and blue service stripe make the station read as a civic facility.
-  box(g,w*.72,.055,.08,0,.28,d*.46,blue,false);
-  box(g,.48,.56,.035,0,.48,-d*.45,dark,false);
-  for(let i=0;i<5;i++)box(g,.018,.48,.018,-.19+i*.095,.48,-d*.49,steel,false);
-  box(g,.32,.10,.025,0,1.05,d*.47,M(0xf0f0df),false);
+  box(g,.34,.055,.025,0,.20+bodyH*.82,frontZ+.018,M(0x315e86),false);
  }
  if(type==='workshop'||type==='warehouse'||type==='factory'){
-  const doorMat=M(type==='warehouse'?0x586c70:0x34494a,.65);
-  const doorCount=type==='factory'?2:1;
-  for(let i=0;i<doorCount;i++){
-   const x=doorCount===1?0:-w*.25+i*w*.5;
-   box(g,w*.24,.57,.035,x,.49,d*.468,doorMat,false);
-   for(let k=0;k<5;k++)box(g,w*.22,.018,.018,x,.27+k*.105,d*.49,steel,false);
-   box(g,w*.25,.04,.07,x,.21,d*.475,accent,false);
+  const doorW=type==='warehouse'?w*.30:w*.25;
+  const count=type==='factory'?2:(type==='warehouse'?3:1);
+  for(let i=0;i<count;i++){
+   const x=count===1?0:-w*.30+i*(w*.60/(count-1));
+   box(g,doorW,.48,.018,x,.44,frontZ+.012,dark,false);
+   for(let k=1;k<4;k++)box(g,doorW*.88,.012,.008,x,.20+k*.11,frontZ+.025,steel,false);
   }
-  if(type==='warehouse'){
-   for(let i=0;i<2;i++){
-    const dock=box(g,.38,.16,.16,-w*.28+i*w*.56,.25,d*.43,M(0x858b7e),false);
-    box(g,.30,.035,.12,-w*.28+i*w*.56,.34,d*.45,steel,false);
-   }
-  }
- }
- if(type==='factory'){
-  // Sawtooth roof monitors and industrial ventilation fans.
-  for(let i=0;i<3;i++){
-   const vent=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,.20,12),steel);vent.position.set(-w*.30+i*w*.30,.32+bodyH,-d*.20);g.add(vent);
-   const cap=box(g,.34,.06,.24,-w*.30+i*w*.30,.46+bodyH,-d*.20,roofMat,false);
-  }
+  if(type==='factory')for(let i=0;i<2;i++)box(g,w*.20,.16,.22,-w*.22+i*w*.44,.20+bodyH+.13,-d*.20,steel,false);
  }
  if(type==='plant'){
-  // Cooling towers with a tapered profile, plus a substation transformer row.
   for(let i=0;i<2;i++){
-   const tx=-w*.27+i*w*.54,tz=-d*.18;
-   // Closed tapered cooling towers with a finished lip, not hollow clipped shells.
-   const tower=new THREE.Mesh(new THREE.CylinderGeometry(.19,.25,.78,18,1,false),M(0x9ba5a0,.72));
-   tower.position.set(tx,.58+bodyH,tz);tower.castShadow=!ghostMode;g.add(tower);
-   const rim=new THREE.Mesh(new THREE.TorusGeometry(.19,.025,8,20),steel);rim.rotation.x=Math.PI/2;rim.position.set(tx,.97+bodyH,tz);g.add(rim);
-   const inner=new THREE.Mesh(new THREE.CylinderGeometry(.13,.16,.025,18),M(0x596d70));inner.position.set(tx,.96+bodyH,tz);g.add(inner);
-  }
-  for(let i=0;i<3;i++)box(g,.19,.25,.20,-w*.28+i*w*.28,.34+bodyH,d*.25,steel,false);
- }
- if(type==='market'){
-  // A broad entrance portal and glass frontage under the striped canopy.
-  box(g,w*.70,.56,.035,0,.49,d*.45,dark,false);
-  for(let i=0;i<5;i++)box(g,.025,.48,.018,-w*.30+i*w*.15,.49,d*.49,accent,false);
- }
- if(type==='parking'){
-  for(let i=0;i<2;i++){
-   const post=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.62,8),steel);post.position.set(-w*.32+i*w*.64,.55,-d*.40);g.add(post);
-   box(g,.45,.055,.07,-w*.32+i*w*.64,.83,-d*.40,M(0xf1d36b),false);
+   const stack=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,.38,10),steel);
+   stack.position.set(-w*.24+i*w*.48,.20+bodyH+.24,-d*.20);g.add(stack);
   }
  }
-
  return g;
 }
 function createGhost(){
