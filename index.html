@@ -1160,7 +1160,8 @@ function enterSpectator(){
  $('objectPanel').classList.remove('show');$('rotateBuild').hidden=true;
  document.querySelectorAll('.build-item').forEach(el=>el.classList.remove('active'));
  const candidates=pedestrians.filter(p=>p.mesh&&p.mesh.visible&&!p.tripState);
- spectatorSourceAgent=candidates[Math.floor(Math.random()*Math.max(1,candidates.length))]||pedestrians.find(p=>!p.tripState)||pedestrians[0];
+ if(!candidates.length){showToast('Сейчас нет свободного прохожего для управления');return;}
+ spectatorSourceAgent=candidates[Math.floor(Math.random()*candidates.length)];
  spectatorPlayer={type:spectatorSourceAgent.type,mesh:makePedestrian(spectatorSourceAgent.type,true),visualYaw:spectatorSourceAgent.visualYaw||0};
  spectatorPlayer.mesh.position.copy(spectatorSourceAgent.mesh.position);
  spectatorPlayer.mesh.rotation.y=spectatorSourceAgent.mesh.rotation.y;
