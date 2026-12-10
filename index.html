@@ -1462,7 +1462,7 @@ function makeCar(kind='sedan',addToScene=true){
   box(g,.04,.07,.07,length*.505,.25,z,lamp,false);
  }
  const headlights=[];
- for(const z of [-width*.31,width*.31]){
+ if(kind!=='parked')for(const z of [-width*.31,width*.31]){
   const beam=new THREE.SpotLight(0xffe6b5,0,10,Math.PI/5,.62,2);
   beam.position.set(length*.52,.255,z);
   const target=new THREE.Object3D();target.position.set(length*.52+6,-.38,z*1.35);
@@ -2028,7 +2028,7 @@ function updateDayNight(now){
  scene.fog.color.copy(nightFog).lerp(dayFog,Math.pow(daylight,.72));
  scene.fog.near=75+185*daylight;scene.fog.far=210+220*daylight;
  for(const item of streetLights){item.light.intensity=night*1.45;item.bulb.material.emissiveIntensity=.06+night*2.8;}
- const updateCarLights=mesh=>{if(!mesh?.userData)return;for(const light of mesh.userData.headlights||[])light.intensity=night*24;if(mesh.userData.headlampMaterial)mesh.userData.headlampMaterial.emissiveIntensity=.08+night*2.2;};
+ const updateCarLights=mesh=>{if(!mesh?.userData)return;if(mesh.userData.parked){if(mesh.userData.headlampMaterial)mesh.userData.headlampMaterial.emissiveIntensity=.015;return;}for(const light of mesh.userData.headlights||[])light.intensity=night*24;if(mesh.userData.headlampMaterial)mesh.userData.headlampMaterial.emissiveIntensity=.08+night*2.2;};
  for(const vehicle of vehicles)updateCarLights(vehicle.mesh);
  for(const arrival of parkingArrivals)updateCarLights(arrival.mesh);
  for(const building of buildings)for(const car of building.parkedMeshes||[])updateCarLights(car);
