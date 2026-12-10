@@ -384,9 +384,9 @@ function makeRoadSurface(x,z){
  }else if(horizontal&&vertical&&connections>=3){
   // Stop centre markings before a T or four-way junction; crossings follow real approaches.
   const zebra=ROAD_MATERIALS.zebra;
-  // Broad zebra bars span the full carriageway; each bar is separated by dark asphalt.
-  const paintCrossingX=x=>{for(let i=0;i<6;i++){const z=-.39+i*.156;box(g,.105,.018,.78,x,.204,z,zebra,false);}};
-  const paintCrossingZ=z=>{for(let i=0;i<6;i++){const x=-.39+i*.156;box(g,.78,.018,.105,x,.204,z,zebra,false);}};
+  // Zebra crossings: each stripe is perpendicular to traffic and spans the whole carriageway.
+  const paintCrossingX=x=>{for(let i=0;i<6;i++){const along=x+(i-2.5)*.115;box(g,.072,.026,.84,along,.212,0,zebra,false);}};
+  const paintCrossingZ=z=>{for(let i=0;i<6;i++){const along=z+(i-2.5)*.115;box(g,.84,.026,.072,0,.212,along,zebra,false);}};
   if(west)paintCrossingX(-.48);if(east)paintCrossingX(.48);
   if(north)paintCrossingZ(-.48);if(south)paintCrossingZ(.48);
  }else if(horizontal&&vertical){
