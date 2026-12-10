@@ -825,7 +825,7 @@ async function syncYandexCloudSave(){
   try{local=JSON.parse(localStorage.getItem('empireDistrictSave')||'null');}catch(error){console.warn('Local save is unreadable',error);}
   const validCloud=cloud&&typeof cloud==='object'&&Array.isArray(cloud.roads)&&Array.isArray(cloud.buildings);
   if(validCloud&&!gameRunning&&(!local||Number(cloud.updated||0)>Number(local.updated||0))){
-   localStorage.setItem('empireDistrictSave',JSON.stringify(cloud));
+   localStorage.setItem('empireDistrictSave',JSON.stringify(cloud));refreshContinue();
   }else if(local&&(!validCloud||Number(local.updated||0)>Number(cloud.updated||0))){
    queueYandexCloudSave(local,true);
   }
@@ -1963,7 +1963,7 @@ $('rewardAdButton').addEventListener('click',()=>{
  adInProgress=true;let rewardGranted=false,finished=false;updateRewardAdUI();setYandexGameplay(false);
  const finish=()=>{if(finished)return;finished=true;adInProgress=false;updateRewardAdUI();if(rewardGranted)$('rewardAdNote').textContent='Грант получен: +₽ 5 000. Деньги уже добавлены в бюджет города.';if(gameRunning&&!$('pauseLayer').classList.contains('show'))setYandexGameplay(true);};
  try{
-  yandexSDK.adv.showRewardedVideo({
+  yandexSDK.adv.showRewardedVideo({callbacks:{
    onOpen:()=>{setYandexGameplay(false);musicTarget=0;backgroundMusic.pause();},
    onRewarded:()=>{
     if(rewardGranted)return;rewardGranted=true;money+=5000;updateMetrics();saveGame(true);
@@ -1971,7 +1971,7 @@ $('rewardAdButton').addEventListener('click',()=>{
    },
    onClose:()=>finish(),
    onError:(error)=>{console.warn('Rewarded ad error',error);$('rewardAdNote').textContent='Не удалось загрузить рекламу. Попробуй позже.';finish();}
-  });
+  }});
  }catch(error){console.warn('Rewarded ad call failed',error);$('rewardAdNote').textContent='Реклама временно недоступна. Попробуй позже.';finish();}
 });
 $('toMenu').addEventListener('click',()=>{musicTarget=0;setYandexGameplay(false);if(spectatorActive)exitSpectator();$('pauseLayer').classList.remove('show');saveGame(true);flushYandexCloudSave();gameRunning=false;$('gameUI').classList.remove('active');$('menu').classList.remove('hidden');refreshContinue();});
