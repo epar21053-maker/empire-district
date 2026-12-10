@@ -834,7 +834,7 @@ async function syncYandexCloudSave(){
 async function initYandexGamesSDK(){
  const host=location.hostname;
  const yandexHost=/(^|\.)yandex\.(ru|com|by|kz|uz|net)$/i.test(host);
- if(!window.YaGames&&!yandexHost){yandexSDKStatus='unavailable';updateRewardAdUI();return;}
+ if(!window.YaGames&&!yandexHost){yandexSDKStatus='unavailable';updateRewardAdUI();refreshContinue();return;}
  try{
   if(!window.YaGames){
    await new Promise((resolve,reject)=>{
@@ -853,7 +853,7 @@ async function initYandexGamesSDK(){
   }catch(playerError){console.warn('Yandex Player API unavailable; local saves will be used',playerError);}
   setYandexGameplay(gameplayActive);
  }catch(e){yandexSDKStatus='error';console.warn('Yandex Games SDK initialization failed',e);}
- updateRewardAdUI();
+ updateRewardAdUI();refreshContinue();
 }
 
 const JOBS={cafe:8,shop:10,market:24,office:55,workshop:12,warehouse:16,factory:38,plant:14,school:12,clinic:10,police:8,parking:2,park:2};
@@ -1947,7 +1947,7 @@ $('musicFileInput').addEventListener('change',async e=>{
 });
 $('newCity').addEventListener('click',()=>startGame(false));
 $('continueCity').addEventListener('click',()=>startGame(true));
-function refreshContinue(){const has=!!localStorage.getItem('empireDistrictSave');$('continueCity').disabled=!has;$('continueCity').style.opacity=has?'1':'.45';}
+function refreshContinue(){const has=!!localStorage.getItem('empireDistrictSave'),waiting=yandexSDKStatus==='loading';$('continueCity').disabled=!has||waiting;$('continueCity').style.opacity=has&&!waiting?'1':'.45';$('continueCity').title=waiting?'Подключаем сохранения Яндекс Игр…':has?'Продолжить сохранённый город':'Сохранений пока нет';}
 refreshContinue();
 $('soundButton').addEventListener('click',()=>{
  soundEnabled=!soundEnabled;persistSettings();$('soundButton').classList.toggle('muted',!soundEnabled);
