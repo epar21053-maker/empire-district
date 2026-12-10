@@ -235,7 +235,7 @@ const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
 const savedPrefs=(()=>{try{return JSON.parse(localStorage.getItem('empireDistrictSettings')||'{}')}catch(e){return {}}})();
 let soundEnabled=savedPrefs.soundEnabled!==false;
 let musicEnabled=savedPrefs.musicEnabled!==false;
-let musicVolume=Number.isFinite(savedPrefs.musicVolume)?Math.max(0,Math.min(1,savedPrefs.musicVolume)):.22;
+let musicVolume=Number.isFinite(savedPrefs.musicVolume)?Math.min(.10,Math.max(0,savedPrefs.musicVolume)):.08;
 let musicObjectUrl=null,musicTarget=0,musicFileName='Urban Calm.mp3',musicDbPromise=null;
 const backgroundMusic=$('backgroundMusic');
 let graphicsQuality=['low','balanced','high'].includes(savedPrefs.graphicsQuality)?savedPrefs.graphicsQuality:'balanced';
@@ -1978,13 +1978,18 @@ $('toMenu').addEventListener('click',()=>{musicTarget=0;setYandexGameplay(false)
 let shadowRefreshAt=0;
 function loop(now){
  requestAnimationFrame(loop);const dt=Math.min(.05,(now-lastFrame)/1000);lastFrame=now;
- const paused=$('pauseLayer').classList.contains('show')||adInProgress||document.hidden;
- if(gameRunning&&!paused){updateTraffic(dt);updateParking(dt);
-  if(now-lastTick>=1000){const elapsed=(now-lastTick)/1000;updatePopulation(elapsed);money+=totalIncome()/60*elapsed;lastTick=now;updateMetrics();const residentsNow=population();if(Math.abs(residentsNow-lastLifePopulation)>=Math.max(4,Math.ceil(lastLifePopulation*.08)))syncCityLife();}
-  if(autosaveEnabled&&now-lastSave>30000)saveGame(true);
- }else lastTick=now;
- if(gameRunning&&!paused)gameTimeMs+=dt*1000;
- updateBackgroundMusic(dt);updateKeyboardCamera(dt);updateCamera();updateDayNight(gameTimeMs);animateBuildings(now,dt);if(renderer.shadowMap.enabled&&now-shadowRefreshAt>500){renderer.shadowMap.needsUpdate=true;shadowRefreshAt=now;}renderer.render(scene,spectatorActive?spectatorCamera:camera);
+ try{
+  const paused=$('pauseLayer').classList.contains('show')||adInProgress||document.hidden;
+  if(gameRunning&&!paused){updateTraffic(dt);updateParking(dt);
+   if(now-lastTick>=1000){const elapsed=(now-lastTick)/1000;updatePopulation(elapsed);money+=totalIncome()/60*elapsed;lastTick=now;updateMetrics();const residentsNow=population();if(Math.abs(residentsNow-lastLifePopulation)>=Math.max(4,Math.ceil(lastLifePopulation*.08)))syncCityLife();}
+   if(autosaveEnabled&&now-lastSave>30000)saveGame(true);
+  }else lastTick=now;
+  if(gameRunning&&!paused)gameTimeMs+=dt*1000;
+  updateBackgroundMusic(dt);updateKeyboardCamera(dt);updateCamera();updateDayNight(gameTimeMs);animateBuildings(now,dt);
+  if(renderer.shadowMap.enabled&&now-shadowRefreshAt>500){renderer.shadowMap.needsUpdate=true;shadowRefreshAt=now;}
+ }catch(error){console.error('Empire District frame update failed:',error);}
+ try{renderer.render(scene,spectatorActive?spectatorCamera:camera);}
+ catch(error){console.error('Empire District rendering failed:',error);}
 }
 resize();addEventListener('resize',resize);requestAnimationFrame(loop);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){setYandexGameplay(false);musicTarget=0;backgroundMusic.pause();flushYandexCloudSave();}else if(gameRunning&&!$('pauseLayer').classList.contains('show')&&!adInProgress){setYandexGameplay(true);startBackgroundMusic();}});
