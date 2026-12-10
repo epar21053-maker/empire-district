@@ -1283,8 +1283,8 @@ function updateSpectatorControl(dt){
  const forward=(playerKeys.has('KeyW')||playerKeys.has('ArrowUp'))?1:0,back=(playerKeys.has('KeyS')||playerKeys.has('ArrowDown'))?1:0;
  const right=(playerKeys.has('KeyD')||playerKeys.has('ArrowRight'))?1:0,left=(playerKeys.has('KeyA')||playerKeys.has('ArrowLeft'))?1:0;
  const yaw=spectatorYaw+spectatorYawOffset;
- let mx=Math.sin(yaw)*(forward-back)+Math.cos(yaw)*(right-left);
- let mz=Math.cos(yaw)*(forward-back)-Math.sin(yaw)*(right-left);
+ let mx=Math.cos(yaw)*(forward-back)+Math.sin(yaw)*(right-left);
+ let mz=-Math.sin(yaw)*(forward-back)+Math.cos(yaw)*(right-left);
  const len=Math.hypot(mx,mz);
  if(len>0){
   const speed=playerKeys.has('ShiftLeft')||playerKeys.has('ShiftRight')?3.0:1.75;
