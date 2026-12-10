@@ -216,7 +216,7 @@ const ICONS={
  road:'<path d="M8 3 5 21M16 3l3 18M12 6v3m0 3v3m0 3v1"/>'
 };
 function iconSvg(type){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(ICONS[type]||ICONS.house)+'</svg>';}
-let money=30000,buildings=[],selectedType=null,candidate=null,selectedBuilding=null,category='residential',buildMode=false,roadMode=false,roadStart=null,gameRunning=false,gameTimeMs=0;
+let money=30000,buildings=[],selectedType=null,candidate=null,selectedBuilding=null,category='residential',buildMode=false,roadMode=false,asphaltMode=false,roadStart=null,gameRunning=false,gameTimeMs=0;
 let yandexSDK=null,yandexSDKReady=false,yandexSDKStatus='loading',adInProgress=false,gameplayActive=false;
 let yandexPlayer=null,yandexPlayerReady=false,cloudSaveTimer=null,cloudSavePending=null,lastCloudSaveAt=0;
 let lastTick=performance.now(),lastFrame=performance.now(),lastSave=performance.now(),toastTimer=null,ghost=null,hoverOverlay=null,ghostCell=null;
@@ -224,7 +224,7 @@ let cameraAzimuth=Math.PI/4,cameraZoom=1.15,targetX=0,targetZ=0,goalTargetX=0,go
 let spectatorActive=false,spectatorAgent=null,spectatorYawOffset=0,spectatorPitch=.025;
 let nextTrafficVehicleId=1;
 let vehicleFleetCursor=0;
-const occupied=new Map(),roads=new Map(),roadObjects=new Map(),vehicles=[],pedestrians=[],parkingArrivals=[],activePointers=new Map(),cameraPanKeys=new Set();
+const occupied=new Map(),roads=new Map(),asphaltCells=new Set(),roadObjects=new Map(),vehicles=[],pedestrians=[],parkingArrivals=[],activePointers=new Map(),cameraPanKeys=new Set();
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x82c9f0);scene.fog=new THREE.Fog(0x82c9f0,260,430);
 const camera=new THREE.OrthographicCamera(-24,24,18,-18,.1,180);
 camera.position.set(44,55,44);camera.lookAt(0,0,0);
@@ -315,7 +315,7 @@ const cellGeometry=new THREE.BoxGeometry(TILE-.002,.018,TILE-.002);
 const cellMaterial=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1});
 const cellInstances=new THREE.InstancedMesh(cellGeometry,cellMaterial,COUNT*COUNT);cellInstances.receiveShadow=true;cellInstances.castShadow=false;scene.add(cellInstances);
 const dummy=new THREE.Object3D(),cellData=[];
-const ROAD_COST=40;
+const ROAD_COST=40,ASPHALT_COST=3,GRASS_CELL_COLOR=0x3eaf3b,ASPHALT_CELL_COLOR=0x515b61;
 function roadKey(x,z){return x+','+z;}
 function isRoadIndex(i){return false;}
 function isSidewalkIndex(i){return false;}
@@ -326,8 +326,7 @@ function createCitySurface(){
  for(let z=0;z<COUNT;z++)for(let x=0;x<COUNT;x++){
   const p=cellPosition(x,z);
   dummy.position.set(p.x,terrainHeightAt(p.x,p.z)+.045,p.z);dummy.rotation.set(0,0,0);dummy.updateMatrix();cellInstances.setMatrixAt(index,dummy.matrix);
-  const c=0x3eaf3b;
-  cellInstances.setColorAt(index,new THREE.Color(c));cellData.push({x,z,road:false,side:false,lot:true});index++;
+  cellInstances.setColorAt(index,new THREE.Color(GRASS_CELL_COLOR));cellData.push({x,z,road:false,side:false,lot:true});index++;
  }
  cellInstances.instanceMatrix.needsUpdate=true;if(cellInstances.instanceColor)cellInstances.instanceColor.needsUpdate=true;
 }
@@ -478,10 +477,19 @@ function rebuildRoadGraphics(){
  for(const g of roadObjects.values()){scene.remove(g);disposeTree(g);}roadObjects.clear();
  for(const item of roads.values()){const g=makeRoadSurface(item.x,item.z);scene.add(g);roadObjects.set(roadKey(item.x,item.z),g);}
 }
+function setCellSurfaceColor(x,z,color){
+ const index=z*COUNT+x;if(index<0||index>=cellData.length)return;
+ cellInstances.setColorAt(index,new THREE.Color(color));cellInstances.instanceColor.needsUpdate=true;
+}
+function addAsphaltCell(x,z){
+ const key=roadKey(x,z);if(x<0||z<0||x>=COUNT||z>=COUNT||roads.has(key)||occupied.has(key)||asphaltCells.has(key))return false;
+ asphaltCells.add(key);setCellSurfaceColor(x,z,ASPHALT_CELL_COLOR);return true;
+}
+function removeAsphaltCell(x,z){const key=roadKey(x,z);if(asphaltCells.delete(key))setCellSurfaceColor(x,z,GRASS_CELL_COLOR);}
 function addRoadCell(x,z){
  const key=roadKey(x,z);if(roads.has(key))return false;
  if(occupied.has(key))return false;
- roads.set(key,{x,z});return true;
+ removeAsphaltCell(x,z);roads.set(key,{x,z});return true;
 }
 function scatterTerrainTrees(){
  // Batch the entire distant tree population into eight instanced draws.
@@ -722,6 +730,7 @@ function footprintCells(x,z,type,rotation=0){
   if(cx<0||cz<0||cx>=COUNT||cz>=COUNT){valid=false;reason='Участок выходит за границы карты';continue;}
   if(!isLot(cx,cz)){valid=false;reason=roads.has(roadKey(cx,cz))?'На участке проходит дорога':'Часть участка уже занята';continue;}
   if(occupied.has(cx+','+cz)){valid=false;reason='Часть участка уже занята';continue;}
+  if(!asphaltCells.has(roadKey(cx,cz))){valid=false;reason='Сначала уложи асфальт на всю площадь здания';}
   cells.push({x:cx,z:cz});
  }
  const roadAccess=cells.some(cell=>[{x:cell.x-1,z:cell.z},{x:cell.x+1,z:cell.z},{x:cell.x,z:cell.z-1},{x:cell.x,z:cell.z+1}].some(n=>roads.has(roadKey(n.x,n.z))));
@@ -996,7 +1005,7 @@ function createBuilding(b,animate=true){
  const s=footprintCells(b.x,b.z,b.type,rotationOf(b)),p=cellPosition(b.x,b.z),w=s.w,d=s.d,cx=p.x+(w-1)*TILE/2,cz=p.z+(d-1)*TILE/2;
  const baseY=terrainHeightAt(cx,cz),h=TYPES[b.type].height*(1+((b.level||1)-1)*.12);
  const mesh=makeBuilding(b.type,b.level||1);mesh.scale.set(1.04,1.65,1.04);mesh.position.set(cx,baseY,cz);mesh.rotation.y=rotationOf(b)*Math.PI/2;mesh.userData.building=b;scene.add(mesh);b.mesh=mesh;b.width=w;b.depth=d;
- for(const cell of s.cells)occupied.set(cell.x+','+cell.z,b);
+ for(const cell of s.cells){occupied.set(cell.x+','+cell.z,b);removeAsphaltCell(cell.x,cell.z);}
  if(b.type==='parking')b.parkedSlots=[];
  if(animate){
   mesh.scale.set(.9776,.04,.9776);
@@ -1030,6 +1039,9 @@ function renderBuildGrid(cat){
  category=cat;document.querySelectorAll('.category').forEach(el=>el.classList.toggle('active',el.dataset.category===cat));
  const grid=$('buildGrid');grid.innerHTML='';
  if(cat==='infrastructure'){
+  const asphaltButton=document.createElement('button');asphaltButton.className='build-item asphalt-tool'+(asphaltMode?' active':'');
+  asphaltButton.innerHTML='<span class="build-icon">'+iconSvg('road')+'</span><span class="build-copy"><b>Укладка асфальта</b><small>'+moneyText(ASPHALT_COST)+' / клетка · основание для зданий</small></span>';
+  asphaltButton.addEventListener('click',selectAsphaltTool);grid.appendChild(asphaltButton);
   const button=document.createElement('button');button.className='build-item road-tool'+(roadMode?' active':'');
   button.innerHTML='<span class="build-icon">'+iconSvg('road')+'</span><span class="build-copy"><b>Прокладка дороги</b><small>'+moneyText(ROAD_COST)+' / секция</small></span>';
   button.addEventListener('click',selectRoadTool);grid.appendChild(button);
@@ -1042,16 +1054,25 @@ function renderBuildGrid(cat){
 }
 function selectRoadTool(){
  if(spectatorActive)exitSpectator();
- selectedType=null;roadMode=true;buildMode=true;rotated=0;selectedBuilding=null;hideCandidate();$('rotateBuild').hidden=true;$('moveMode').classList.remove('active');
+ selectedType=null;asphaltMode=false;roadMode=true;buildMode=true;rotated=0;selectedBuilding=null;hideCandidate();$('rotateBuild').hidden=true;$('moveMode').classList.remove('active');
  $('objectPanel').classList.remove('show');if(ghost)ghost.visible=false;
  document.querySelectorAll('.build-item').forEach(el=>el.classList.toggle('active',el.classList.contains('road-tool')));
  $('modeText').textContent='ПРОКЛАДКА УЛИЦ · УКАЖИ НАЧАЛО И КОНЕЦ МАРШРУТА';
  $('dockHint').textContent='Клик по началу · затем по конечной клетке';
  showToast('Выбери начало будущей улицы');
 }
+function selectAsphaltTool(){
+ if(spectatorActive)exitSpectator();
+ selectedType=null;roadMode=false;asphaltMode=true;buildMode=true;rotated=0;selectedBuilding=null;hideCandidate();$('rotateBuild').hidden=true;$('moveMode').classList.remove('active');
+ $('objectPanel').classList.remove('show');if(ghost)ghost.visible=false;
+ document.querySelectorAll('.build-item').forEach(el=>el.classList.toggle('active',el.classList.contains('asphalt-tool')));
+ $('modeText').textContent='УКЛАДКА АСФАЛЬТА · ВЫБИРАЙ КЛЕТКИ';
+ $('dockHint').textContent='Каждый клик укладывает асфальт · можно мостить по одной клетке';
+ showToast('Выбери свободную клетку для асфальта');
+}
 function selectBuildingType(type){
  if(spectatorActive)exitSpectator();
- selectedType=type;roadMode=false;rotated=0;selectedBuilding=null;hideCandidate();$('objectPanel').classList.remove('show');createGhost();$('rotateBuild').hidden=false;$('moveMode').classList.remove('active');
+ selectedType=type;asphaltMode=false;roadMode=false;rotated=0;selectedBuilding=null;hideCandidate();$('objectPanel').classList.remove('show');createGhost();$('rotateBuild').hidden=false;$('moveMode').classList.remove('active');
  document.querySelectorAll('.build-item').forEach(el=>el.classList.toggle('active',el.dataset.type===type));
  buildMode=true;$('modeText').textContent='РЕЖИМ РАЗМЕЩЕНИЯ · ВЫБЕРИ КЛЕТКУ';
  $('dockHint').textContent='R или кнопка ↻ — повернуть · клик — выбрать участок';
@@ -1059,7 +1080,7 @@ function selectBuildingType(type){
 }
 document.querySelectorAll('.category').forEach(el=>el.addEventListener('click',()=>renderBuildGrid(el.dataset.category)));
 function enterMoveMode(){
- selectedType=null;roadMode=false;buildMode=false;rotated=0;selectedBuilding=null;hideCandidate();
+ selectedType=null;roadMode=false;asphaltMode=false;buildMode=false;rotated=0;selectedBuilding=null;hideCandidate();
  if(ghost)ghost.visible=false;$('objectPanel').classList.remove('show');$('rotateBuild').hidden=true;
  document.querySelectorAll('.build-item').forEach(el=>el.classList.remove('active'));
  $('modeText').textContent='РЕЖИМ ОБЗОРА · ПЕРЕМЕЩАЙСЯ ПО ГОРОДУ';
@@ -1849,6 +1870,14 @@ canvas.addEventListener('pointerup',e=>{
  activePointers.delete(e.pointerId);
  if(wasTap&&!spectatorActive){
   const b=hitBuilding(e);
+  if(asphaltMode){
+   const cell=hitCell(e);if(!cell)return;
+   if(roads.has(roadKey(cell.x,cell.z))||occupied.has(roadKey(cell.x,cell.z))){showToast('Эта клетка уже занята');return;}
+   if(asphaltCells.has(roadKey(cell.x,cell.z))){showToast('Здесь уже уложен асфальт');return;}
+   if(money<ASPHALT_COST){showToast('Недостаточно средств на асфальт');return;}
+   if(addAsphaltCell(cell.x,cell.z)){money-=ASPHALT_COST;updateMetrics();showToast('Асфальт уложен · '+moneyText(ASPHALT_COST));}
+   return;
+  }
   if(roadMode){
    const cell=hitCell(e);if(!cell)return;
    if(occupied.has(roadKey(cell.x,cell.z))){showToast('Здесь уже стоит здание');return;}
@@ -1881,7 +1910,7 @@ document.addEventListener('keyup',e=>cameraPanKeys.delete(e.key));
 addEventListener('blur',()=>{cameraPanKeys.clear();musicTarget=0;backgroundMusic.pause();setYandexGameplay(false);});
 addEventListener('focus',()=>{if(gameRunning&&!$('pauseLayer').classList.contains('show')&&!adInProgress){setYandexGameplay(true);startBackgroundMusic();}});
 function saveGame(silent=false){
- const data={money,gameTimeMs,roads:[...roads.values()],buildings:buildings.map(b=>({type:b.type,x:b.x,z:b.z,level:b.level,rotation:rotationOf(b),residents:Math.floor(b.residents||0),migrationRemainder:Number.isFinite(b.migrationRemainder)?b.migrationRemainder:0})),version:7,updated:Date.now()};
+ const data={money,gameTimeMs,roads:[...roads.values()],asphalt:[...asphaltCells].map(key=>{const [x,z]=key.split(',').map(Number);return{x,z};}),buildings:buildings.map(b=>({type:b.type,x:b.x,z:b.z,level:b.level,rotation:rotationOf(b),residents:Math.floor(b.residents||0),migrationRemainder:Number.isFinite(b.migrationRemainder)?b.migrationRemainder:0})),version:7,updated:Date.now()};
  localStorage.setItem('empireDistrictSave',JSON.stringify(data));queueYandexCloudSave(data,!silent);lastSave=performance.now();if(!silent)showToast('Город сохранён');
 }
 function setPauseState(paused){
@@ -1904,7 +1933,8 @@ function clearCity(){
  for(const a of animations){scene.remove(a.mesh);if(a.scaffold){scene.remove(a.scaffold);disposeTree(a.scaffold);}}animations.length=0;
  for(const d of voxelDebris){scene.remove(d.mesh);d.mesh.material.dispose();}voxelDebris.length=0;
  streetLights.length=0;trafficSignals.length=0;trafficSignalClock=0;parkingSpawnClock=0;
- for(const g of roadObjects.values()){scene.remove(g);disposeTree(g);}roadObjects.clear();roads.clear();
+ for(const g of roadObjects.values()){scene.remove(g);disposeTree(g);}roadObjects.clear();roads.clear();asphaltCells.clear();
+ for(let z=0;z<COUNT;z++)for(let x=0;x<COUNT;x++)setCellSurfaceColor(x,z,GRASS_CELL_COLOR);
  for(const v of vehicles){scene.remove(v.mesh);disposeTree(v.mesh);}vehicles.length=0;
  for(const a of parkingArrivals){scene.remove(a.mesh);disposeTree(a.mesh);}parkingArrivals.length=0;
  for(const p of pedestrians){scene.remove(p.mesh);disposeTree(p.mesh);}pedestrians.length=0;
@@ -1936,6 +1966,7 @@ function loadGame(){
    for(const p of data.roads)if(Number.isInteger(p.x)&&Number.isInteger(p.z)&&p.x>=0&&p.z>=0&&p.x<COUNT&&p.z<COUNT)addRoadCell(p.x,p.z);
    rebuildRoadGraphics();
   }else migrateLegacyRoads(data.buildings||[]);
+  for(const p of Array.isArray(data.asphalt)?data.asphalt:[])if(Number.isInteger(p.x)&&Number.isInteger(p.z))addAsphaltCell(p.x,p.z);
   for(const item of data.buildings||[]){
    if(!TYPES[item.type]||!Number.isInteger(item.x)||!Number.isInteger(item.z))continue;
    const cells=footprintCells(item.x,item.z,item.type,rotationOf(item));
@@ -1950,7 +1981,7 @@ function startGame(continueSave){
  if(!continueSave){localStorage.removeItem('empireDistrictSave');clearCity();gameTimeMs=0;}
  else loadGame();
  gameRunning=true;setYandexGameplay(true);lastTick=performance.now();lastSave=lastTick;startBackgroundMusic();$('menu').classList.add('hidden');$('gameUI').classList.add('active');$('pauseLayer').classList.remove('show');
- buildMode=false;roadMode=false;selectedType=null;hideCandidate();if(ghost)ghost.visible=false;
+ buildMode=false;roadMode=false;asphaltMode=false;selectedType=null;hideCandidate();if(ghost)ghost.visible=false;
  renderBuildGrid(continueSave?'residential':'infrastructure');updateMetrics();
  if(!continueSave){selectRoadTool();showToast('Начни с прокладки первой улицы');}
 }
