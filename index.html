@@ -1300,7 +1300,7 @@ function updateSpectatorControl(dt){
  let mz=Math.cos(yaw)*(forward-back)-Math.sin(yaw)*(right-left);
  const len=Math.hypot(mx,mz);
  if(len>0){
-  const speed=playerKeys.has('ShiftLeft')||playerKeys.has('ShiftRight')?4.8:3.0;
+  const speed=playerKeys.has('ShiftLeft')||playerKeys.has('ShiftRight')?3.0:1.75;
   mx=mx/len*speed*dt;mz=mz/len*speed*dt;
   const nx=Math.max(-COUNT*TILE*.5+1,Math.min(COUNT*TILE*.5-1,mesh.position.x+mx));
   const nz=Math.max(-COUNT*TILE*.5+1,Math.min(COUNT*TILE*.5-1,mesh.position.z+mz));
@@ -1310,9 +1310,9 @@ function updateSpectatorControl(dt){
   if(canZ)mesh.position.z=nz;
   mesh.position.y=terrainHeightAt(mesh.position.x,mesh.position.z)+.207;
   player.visualYaw=Math.atan2(mx,mz);mesh.rotation.y=player.visualYaw;
-  const limbs=mesh.userData.limbs||[],phase=performance.now()*.012;
-  if(limbs.length===4){limbs[0].rotation.x=Math.sin(phase)*.55;limbs[1].rotation.x=-Math.sin(phase)*.55;limbs[2].rotation.x=-Math.sin(phase)*.32;limbs[3].rotation.x=Math.sin(phase)*.32;}
- }else{for(const limb of mesh.userData.limbs||[])limb.rotation.x*=.78;}
+  const limbs=mesh.userData.limbs||[],phase=performance.now()*.009;
+  if(limbs.length===4){const swing=Math.sin(phase)*.34;limbs[0].rotation.x=swing;limbs[1].rotation.x=-swing;limbs[2].rotation.x=-swing*.58;limbs[3].rotation.x=swing*.58;}
+ }else{for(const limb of mesh.userData.limbs||[])limb.rotation.x=0;}
 }
 function rotatePlacement(direction=1){
  if(!selectedType)return;rotated=(rotated+direction+4)%4;playSound('rotate');createGhost();
@@ -1457,18 +1457,18 @@ function makeCar(kind='sedan',addToScene=true){
   const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.065,14),rubber);wheel.rotation.x=Math.PI/2;wheel.position.set(x,.14,z);g.add(wheel);
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.047,.047,.069,12),chrome);hub.rotation.x=Math.PI/2;hub.position.set(x,.14,z);g.add(hub);
  }
- const lamp=new THREE.MeshStandardMaterial({color:0xfff1c7,emissive:0xffd98a,emissiveIntensity:kind==='parked'?.015:.65,roughness:.2});
+ const lamp=new THREE.MeshStandardMaterial({color:0xfff1c7,emissive:0xffd98a,emissiveIntensity:.08,roughness:.2});
  for(const z of [-width*.31,width*.31]){
   box(g,.04,.07,.07,length*.505,.25,z,lamp,false);
  }
  const headlights=[];
- if(kind!=='parked')for(const z of [-width*.31,width*.31]){
+ for(const z of [-width*.31,width*.31]){
   const beam=new THREE.SpotLight(0xffe6b5,0,10,Math.PI/5,.62,2);
   beam.position.set(length*.52,.255,z);
   const target=new THREE.Object3D();target.position.set(length*.52+6,-.38,z*1.35);
   g.add(target);beam.target=target;g.add(beam);headlights.push(beam);
  }
- g.userData.parked=kind==='parked';g.userData.headlights=headlights;
+ g.userData.parked=kind==='parked';g.userData.headlights=headlights;g.userData.headlampMaterial=lamp;
  const tail=new THREE.MeshStandardMaterial({color:0xd64d43,emissive:0x74150e,emissiveIntensity:.3});
  box(g,.035,.065,.07,-length*.505,.24,-width*.30,tail,false);box(g,.035,.065,.07,-length*.505,.24,width*.30,tail,false);
  g.scale.setScalar(1.12);
@@ -1531,7 +1531,7 @@ function makePedestrian(type='adult',addToScene=true){
   block(.085,.035,.11,new THREE.MeshStandardMaterial({color:0xd6c6a2,roughness:1}),0,.435,0);
  }
  g.userData.limbs=[leftLeg,rightLeg,leftArm,rightArm];g.userData.walkOffset=Math.random()*Math.PI*2;
- g.scale.setScalar(.68);
+ g.scale.setScalar(.54);
  if(addToScene)scene.add(g);return g;
 }
 function availableRoadNodes(){
@@ -1989,9 +1989,8 @@ function updateCamera(){
    if(spectatorDriving&&spectatorCar){const car=spectatorCar.mesh,yaw=car.rotation.y,eyeX=car.position.x-Math.cos(yaw)*.10,eyeZ=car.position.z+Math.sin(yaw)*.10;const cp=Math.cos(spectatorPitch),sp=Math.sin(spectatorPitch);spectatorCamera.position.set(eyeX,car.position.y+1.02,eyeZ);spectatorCamera.lookAt(eyeX+Math.cos(yaw+spectatorYawOffset)*cp*24,car.position.y+1.02+sp*24,eyeZ-Math.sin(yaw+spectatorYawOffset)*cp*24);return;}
    const p=spectatorAgent.mesh.position;
    const yaw=spectatorYaw+spectatorYawOffset;
-   const bob=Math.sin(performance.now()*.012+(spectatorAgent.mesh.userData.walkOffset||0))*.008;
-   // Pedestrian feet are at the root; eyes sit just above the block head.
-   const eyeY=p.y+.49+bob;
+   // Stable eye height: no idle camera bobbing.
+   const eyeY=p.y+.31;
    const cp=Math.cos(spectatorPitch),sp=Math.sin(spectatorPitch);
    const lookDistance=24;
    spectatorCamera.position.set(p.x,eyeY,p.z);
@@ -2029,7 +2028,7 @@ function updateDayNight(now){
  scene.fog.color.copy(nightFog).lerp(dayFog,Math.pow(daylight,.72));
  scene.fog.near=75+185*daylight;scene.fog.far=210+220*daylight;
  for(const item of streetLights){item.light.intensity=night*1.45;item.bulb.material.emissiveIntensity=.06+night*2.8;}
- const updateCarLights=mesh=>{if(mesh?.userData?.parked)return;for(const light of mesh?.userData?.headlights||[])light.intensity=night*28;};
+ const updateCarLights=mesh=>{if(!mesh?.userData)return;for(const light of mesh.userData.headlights||[])light.intensity=night*24;if(mesh.userData.headlampMaterial)mesh.userData.headlampMaterial.emissiveIntensity=.08+night*2.2;};
  for(const vehicle of vehicles)updateCarLights(vehicle.mesh);
  for(const arrival of parkingArrivals)updateCarLights(arrival.mesh);
  for(const building of buildings)for(const car of building.parkedMeshes||[])updateCarLights(car);
@@ -2083,7 +2082,7 @@ function pointerMove(e){
  if(spectatorActive&&active&&activePointers.size===1){
   const dx=e.clientX-active.x,dy=e.clientY-active.y;
   if(Math.abs(e.clientX-active.startX)+Math.abs(e.clientY-active.startY)>4)active.moved=true;
-  spectatorYaw-=dx*.004;spectatorPitch=Math.max(-.62,Math.min(.62,spectatorPitch-dy*.0025));
+  spectatorYaw+=dx*.004;spectatorPitch=Math.max(-.62,Math.min(.62,spectatorPitch-dy*.0025));
   active.x=e.clientX;active.y=e.clientY;return;
  }
  if(!active){
