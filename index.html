@@ -334,15 +334,21 @@ function signalAllows(agent){
  const t=trafficSignalClock%18;
  return dx!==0?(t<7):(t>=9&&t<16);
 }
+const sharedRoadMaterials=new WeakSet();
+const ROAD_MATERIALS={
+ asphalt:new THREE.MeshStandardMaterial({color:0x39454d,roughness:.92}),
+ sidewalk:new THREE.MeshStandardMaterial({color:0xb8b8a7,roughness:.95}),
+ curb:new THREE.MeshStandardMaterial({color:0xe1d7b8,roughness:.9}),
+ white:new THREE.MeshStandardMaterial({color:0xe6e1d2,roughness:.85}),
+ yellow:new THREE.MeshStandardMaterial({color:0xe0bd55,roughness:.9}),
+ zebra:new THREE.MeshStandardMaterial({color:0xe5e2d5,roughness:1})
+};
+Object.values(ROAD_MATERIALS).forEach(material=>sharedRoadMaterials.add(material));
 function makeRoadSurface(x,z){
  const p=cellPosition(x,z),g=new THREE.Group();g.position.set(p.x,terrainHeightAt(p.x,p.z),p.z);
  const west=roads.has(roadKey(x-1,z)),east=roads.has(roadKey(x+1,z)),north=roads.has(roadKey(x,z-1)),south=roads.has(roadKey(x,z+1));
  const horizontal=west||east,vertical=north||south,connections=[west,east,north,south].filter(Boolean).length;
- const asphalt=new THREE.MeshStandardMaterial({color:0x39454d,roughness:.92});
- const sidewalk=new THREE.MeshStandardMaterial({color:0xb8b8a7,roughness:.95});
- const curb=new THREE.MeshStandardMaterial({color:0xe1d7b8,roughness:.9});
- const white=new THREE.MeshStandardMaterial({color:0xe6e1d2,roughness:.85});
- const yellow=new THREE.MeshStandardMaterial({color:0xe0bd55,roughness:.9});
+ const {asphalt,sidewalk,curb,white,yellow}=ROAD_MATERIALS;
  box(g,TILE,.1,TILE,0,.13,0,asphalt);
  if(horizontal||!vertical){
   box(g,TILE,.035,.24,0,.19,-.69,sidewalk);box(g,TILE,.035,.24,0,.19,.69,sidewalk);
@@ -362,7 +368,7 @@ function makeRoadSurface(x,z){
   box(g,.025,.014,TILE*.92,-.405,.196,0,white,false);box(g,.025,.014,TILE*.92,.405,.196,0,white,false);
  }else if(horizontal&&vertical&&connections>=3){
   // Stop centre markings before a T or four-way junction; crossings follow real approaches.
-  const zebra=new THREE.MeshStandardMaterial({color:0xe5e2d5,roughness:1});
+  const zebra=ROAD_MATERIALS.zebra;
   const paintCrossingX=x=>{for(let i=0;i<5;i++){const z=-.30+i*.15;box(g,.035,.012,.095,x,.198,z,zebra,false);}};
   const paintCrossingZ=z=>{for(let i=0;i<5;i++){const x=-.30+i*.15;box(g,.095,.012,.035,x,.198,z,zebra,false);}};
   if(west)paintCrossingX(-.48);if(east)paintCrossingX(.48);
@@ -392,7 +398,13 @@ function makeRoadSurface(x,z){
  g.userData={x,z};return g;
 }
 function disposeTree(root){
- root.traverse(obj=>{if(obj.geometry)obj.geometry.dispose();if(obj.material){if(Array.isArray(obj.material))obj.material.forEach(m=>{cityWindowMaterials.delete(m);m.dispose();});else{cityWindowMaterials.delete(obj.material);obj.material.dispose();}}});
+ root.traverse(obj=>{
+  if(obj.geometry)obj.geometry.dispose();
+  if(obj.material){
+   const release=m=>{if(sharedRoadMaterials.has(m))return;cityWindowMaterials.delete(m);m.dispose();};
+   if(Array.isArray(obj.material))obj.material.forEach(release);else release(obj.material);
+  }
+ });
 }
 function rebuildRoadGraphics(){
  streetLights.length=0;trafficSignals.length=0;
