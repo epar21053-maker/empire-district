@@ -1207,8 +1207,17 @@ function makeCar(kind='sedan',addToScene=true){
   const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.065,12),rubber);wheel.rotation.x=Math.PI/2;wheel.position.set(x,.14,z);g.add(wheel);
   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.069,10),chrome);hub.rotation.x=Math.PI/2;hub.position.set(x,.14,z);g.add(hub);
  }
- const lamp=new THREE.MeshStandardMaterial({color:0xfff1c7,emissive:0x8a6528,emissiveIntensity:.28,roughness:.2});
+ const lamp=new THREE.MeshStandardMaterial({color:0xfff1c7,emissive:0xffd98a,emissiveIntensity:.65,roughness:.2});
  box(g,.04,.07,.07,length*.51,.25,-width*.30,lamp,false);box(g,.04,.07,.07,length*.51,.25,width*.30,lamp,false);
+ // Functional low-beam spotlights, aimed forward along the car's local +X axis.
+ const headlights=[];
+ for(const z of [-width*.30,width*.30]){
+  const beam=new THREE.SpotLight(0xffe6b5,0,10,Math.PI/5,.62,2);
+  beam.position.set(length*.52,.255,z);
+  const target=new THREE.Object3D();target.position.set(length*.52+6,-.38,z*1.35);
+  g.add(beam);g.add(beam.target);beam.target=target;headlights.push(beam);
+ }
+ g.userData.headlights=headlights;
  const tail=new THREE.MeshStandardMaterial({color:0xd64d43,emissive:0x74150e,emissiveIntensity:.3});
  box(g,.035,.065,.07,-length*.51,.24,-width*.30,tail,false);box(g,.035,.065,.07,-length*.51,.24,width*.30,tail,false);
  g.scale.setScalar(.64);
@@ -1300,6 +1309,18 @@ function nearestBuildingRoad(building){
  }
  return [...candidates.values()].sort((a,b)=>(Math.abs(a.x-center.x)+Math.abs(a.z-center.z))-(Math.abs(b.x-center.x)+Math.abs(b.z-center.z)))[0]||null;
 }
+function buildingDoorAccess(building){
+ const size=TYPES[building.type].size,turn=rotationOf(building),w=turn%2?size[1]:size[0],d=turn%2?size[0]:size[1];
+ const road=turn===0?{x:building.x+Math.floor(w/2),z:building.z+d}:turn===1?{x:building.x+w,z:building.z+Math.floor(d/2)}:turn===2?{x:building.x+Math.floor(w/2),z:building.z-1}:{x:building.x-1,z:building.z+Math.floor(d/2)};
+ if(!roads.has(roadKey(road.x,road.z)))return null;
+ const center=footprintCenter(building),angle=turn*Math.PI/2,localZ=d*TILE/2-.10;
+ const door={x:center.x+Math.sin(angle)*localZ,z:center.z+Math.cos(angle)*localZ};
+ const rp=cellPosition(road.x,road.z),neighbours=roadNeighbours(road.x,road.z);
+ const roadHorizontal=neighbours.some(n=>n.z===road.z&&n.x!==road.x);
+ const side=roadHorizontal?Math.sign(center.z-rp.z)*.69:Math.sign(center.x-rp.x)*.69;
+ const sidewalk=roadHorizontal?{x:rp.x,z:rp.z+side}:{x:rp.x+side,z:rp.z};
+ return {building,road,door,sidewalk,side};
+}
 function findRoadRoute(start,goal){
  if(!start||!goal)return null;
  const startKey=roadKey(start.x,start.z),goalKey=roadKey(goal.x,goal.z);
@@ -1352,14 +1373,12 @@ function spawnRoadVehicle(kind){
 function choosePedestrianDestination(type,start,destinations){
  const preferred=type==='child'?['school','park']:type==='worker'?['office','workshop','factory','plant','warehouse','cafe','shop','market','park']:['cafe','shop','market','park','clinic','school','office','workshop'];
  const ranked=destinations.filter(item=>item.road&&(!item.building||item.road.x!==start.x||item.road.z!==start.z)).map(item=>{
-  const b=item.building,d=Math.abs(item.road.x-start.x)+Math.abs(item.road.z-start.z);
-  const preference=preferred.indexOf(b.type);
+  const b=item.building,d=Math.abs(item.road.x-start.x)+Math.abs(item.road.z-start.z),preference=preferred.indexOf(b.type);
   return {...item,distance:d,score:d+(preference<0?5:preference*.8)};
  }).sort((a,b)=>a.score-b.score);
- // Pick among nearby reachable destinations so citizens do not all converge on one building.
  for(const item of ranked.slice(0,Math.min(6,ranked.length))){
   const path=findRoadRoute(start,item.road);
-  if(path&&path.length>1)return {building:item.building,path};
+  if(path&&path.length>1)return {building:item.building,path,access:item};
  }
  return null;
 }
@@ -1370,24 +1389,19 @@ function assignPedestrianTrip(agent,destinations){
  const onward=findRoadRoute(agent.next,trip.path[trip.path.length-1]);
  if(!onward||onward.length<2)return false;
  agent.routePath=[{x:agent.current.x,z:agent.current.z},...onward];
- agent.routeIndex=0;agent.routeDirection=1;agent.destinationBuilding=trip.building;
+ agent.routeIndex=0;agent.routeDirection=1;agent.destinationBuilding=trip.building;agent.destinationAccess=trip.access;
  return true;
 }
 function spawnRoadPedestrian(type,homeEntries=[],destinations=[]){
  const nodes=availableRoadNodes();if(!nodes.length)return;
  const home=homeEntries.length?homeEntries[Math.floor(Math.random()*homeEntries.length)]:null;
  const start=home?.road||nodes[Math.floor(Math.random()*nodes.length)];
- let path=null,destinationBuilding=null;
- if(home){
-  const trip=choosePedestrianDestination(type,start,destinations);
-  if(trip){path=trip.path;destinationBuilding=trip.building;}
- }
- if(!path||path.length<2){
-  const next=pickNextRoad(start,null);if(!next)return;
-  path=[start,next];
- }
- const mesh=makePedestrian(type,true);
- pedestrians.push({mesh,type,current:{x:start.x,z:start.z},next:path[1],previous:null,progress:.025,speed:type==='child'?.27:.22,side:Math.random()<.5?-.69:.69,routePath:path,routeIndex:0,routeDirection:1,homeBuilding:home?.building||null,destinationBuilding,waitTimer:0});
+ let path=null,trip=null;
+ if(home)trip=choosePedestrianDestination(type,start,destinations);
+ if(trip)path=trip.path;
+ if(!path||path.length<2){const next=pickNextRoad(start,null);if(!next)return;path=[start,next];}
+ const mesh=makePedestrian(type,true),side=home?.side??(Math.random()<.5?-.69:.69);
+ pedestrians.push({mesh,type,current:{x:start.x,z:start.z},next:path[1],previous:null,progress:.025,speed:type==='child'?.27:.22,side,homeBuilding:home?.building||null,homeAccess:home,destinationBuilding:trip?.building||null,destinationAccess:trip?.access||null,destinationPool:destinations,routePath:path,routeIndex:0,routeDirection:1,waitTimer:0,tripState:null});
 }
 let lastLifePopulation=0;
 function syncCityLife(){
@@ -1400,8 +1414,8 @@ function syncCityLife(){
  const roadCapacity=Math.max(0,Math.floor(roads.size/3));
  const homes=buildings.filter(b=>TYPES[b.type].pop>0&&(b.residents||0)>1);
  const workplaces=buildings.filter(b=>(JOBS[b.type]||0)>0&&b.type!=='parking');
- const homeEntries=homes.map(building=>({building,road:nearestBuildingRoad(building)})).filter(item=>item.road);
- const destinations=buildings.filter(b=>TYPES[b.type].pop<=0&&b.type!=='parking').map(building=>({building,road:nearestBuildingRoad(building)})).filter(item=>item.road);
+ const homeEntries=homes.map(building=>buildingDoorAccess(building)).filter(Boolean);
+ const destinations=buildings.filter(b=>TYPES[b.type].pop<=0&&b.type!=='parking').map(building=>buildingDoorAccess(building)).filter(Boolean);
  const tripTarget=Math.min(10,Math.floor(residents/80),roadCapacity);
  let commuters=0;
  for(let i=0;i<tripTarget&&homes.length&&workplaces.length;i++){
@@ -1424,7 +1438,53 @@ function syncCityLife(){
  // New citizens start at a residential frontage and walk to a real city destination.
  for(let i=pedestrians.length;i<walkers;i++)spawnRoadPedestrian(people[i%people.length],homeEntries,destinations);
 }
+function beginPedestrianDoorTrip(agent,access,returning){
+ if(!access)return false;
+ agent.tripState='entering';agent.tripTimer=0;agent.tripReturning=returning;
+ agent.tripStart=agent.mesh.position.clone();agent.tripDoor={x:access.door.x,y:terrainHeightAt(access.door.x,access.door.z)+.207,z:access.door.z};
+ agent.tripSidewalk={x:access.sidewalk.x,y:terrainHeightAt(access.sidewalk.x,access.sidewalk.z)+.207,z:access.sidewalk.z};
+ agent.side=access.side;agent.mesh.visible=true;return true;
+}
+function updatePedestrianDoorTrip(agent,dt){
+ agent.tripTimer=(agent.tripTimer||0)+dt;
+ if(agent.tripState==='entering'){
+  const t=Math.min(1,agent.tripTimer/.82),e=t*t*(3-2*t);
+  agent.mesh.position.lerpVectors(agent.tripStart,new THREE.Vector3(agent.tripDoor.x,agent.tripDoor.y,agent.tripDoor.z),e);
+  if(t>=1){agent.mesh.visible=false;agent.tripState='inside';agent.tripTimer=0;agent.insideDuration=3+Math.random()*5;}
+  return true;
+ }
+ if(agent.tripState==='inside'){
+  if(agent.tripTimer>=agent.insideDuration){
+   agent.mesh.position.set(agent.tripDoor.x,agent.tripDoor.y,agent.tripDoor.z);agent.mesh.visible=true;
+   agent.tripState='exiting';agent.tripTimer=0;agent.tripStart=agent.mesh.position.clone();
+  }
+  return true;
+ }
+ if(agent.tripState==='exiting'){
+  const t=Math.min(1,agent.tripTimer/.82),e=t*t*(3-2*t);
+  agent.mesh.position.lerpVectors(agent.tripStart,new THREE.Vector3(agent.tripSidewalk.x,agent.tripSidewalk.y,agent.tripSidewalk.z),e);
+  if(t>=1){
+   agent.tripState=null;agent.tripTimer=0;agent.progress=0;
+   if(!agent.tripReturning){
+    agent.routeDirection=-1;agent.routeIndex=agent.routePath.length-1;
+    agent.side=agent.homeAccess?.side??agent.side;
+    agent.current={...agent.routePath[agent.routeIndex]};agent.next=agent.routePath[agent.routeIndex-1]||agent.previous;
+   }else{
+    const trip=agent.homeAccess&&choosePedestrianDestination(agent.type,agent.homeAccess.road,agent.destinationPool||[]);
+    if(trip){
+     agent.routePath=trip.path;agent.routeIndex=0;agent.routeDirection=1;agent.current={...trip.path[0]};agent.next=trip.path[1];agent.previous=null;
+     agent.destinationBuilding=trip.building;agent.destinationAccess=trip.access;agent.side=agent.homeAccess.side;
+    }else{
+     agent.routePath=null;agent.routeIndex=null;agent.routeDirection=null;agent.next=pickNextRoad(agent.current,agent.previous);
+    }
+   }
+  }
+  return true;
+ }
+ return false;
+}
 function advanceRoadAgent(agent,dt,walker=false){
+ if(walker&&agent.tripState){updatePedestrianDoorTrip(agent,dt);return;}
  let movementScale=1;
  if(!walker){
   const density=vehicles.length/Math.max(1,roads.size);
@@ -1447,14 +1507,19 @@ function advanceRoadAgent(agent,dt,walker=false){
   agent.progress-=1;agent.previous=agent.current;agent.current=agent.next;
   if(agent.routePath&&Number.isInteger(agent.routeIndex)){
    const arrivedIndex=agent.routeIndex+agent.routeDirection;
-   if(arrivedIndex>=agent.routePath.length-1){agent.routeIndex=agent.routePath.length-1;agent.routeDirection=-1;if(walker){agent.waitTimer=2.5+Math.random()*4.5;agent.progress=0;}}
-   else if(arrivedIndex<=0){agent.routeIndex=0;agent.routeDirection=1;if(walker){agent.waitTimer=2.5+Math.random()*4.5;agent.progress=0;}}
-   else agent.routeIndex=arrivedIndex;
+   const atEndpoint=agent.routeDirection===1?arrivedIndex>=agent.routePath.length-1:arrivedIndex<=0;
+   if(atEndpoint&&walker){
+    agent.routeIndex=agent.routeDirection===1?agent.routePath.length-1:0;
+    const access=agent.routeDirection===1?agent.destinationAccess:agent.homeAccess;
+    if(beginPedestrianDoorTrip(agent,access,agent.routeDirection===-1)){agent.progress=0;break;}
+    agent.routeDirection*=-1;agent.progress=0;
+   }else if(atEndpoint){
+    agent.routeIndex=agent.routeDirection===1?agent.routePath.length-1:0;agent.routeDirection*=-1;
+   }else agent.routeIndex=arrivedIndex;
    const planned=agent.routePath[agent.routeIndex+agent.routeDirection];
    const connected=planned&&roadNeighbours(agent.current.x,agent.current.z).some(n=>n.x===planned.x&&n.z===planned.z);
    if(connected)agent.next=planned;
    else{agent.routePath=null;agent.routeIndex=null;agent.routeDirection=null;agent.next=pickNextRoad(agent.current,agent.previous);}
-   if(walker&&agent.waitTimer>0)break;
   }else agent.next=pickNextRoad(agent.current,agent.previous);
   if(!agent.next){agent.next=agent.previous;agent.progress=0;break;}
  }
@@ -1548,6 +1613,10 @@ function updateDayNight(now){
  scene.fog.color.copy(nightFog).lerp(dayFog,Math.pow(daylight,.72));
  scene.fog.near=75+185*daylight;scene.fog.far=210+220*daylight;
  for(const item of streetLights){item.light.intensity=night*1.45;item.bulb.material.emissiveIntensity=.06+night*2.8;}
+ const updateCarLights=mesh=>{for(const light of mesh?.userData?.headlights||[])light.intensity=night*4.6;};
+ for(const vehicle of vehicles)updateCarLights(vehicle.mesh);
+ for(const arrival of parkingArrivals)updateCarLights(arrival.mesh);
+ for(const building of buildings)for(const car of building.parkedMeshes||[])updateCarLights(car);
  const gameMinute=Math.floor(now/1000);
  if(gameMinute!==updateDayNight.lastMinute){
   updateDayNight.lastMinute=gameMinute;
