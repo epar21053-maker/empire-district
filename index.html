@@ -1803,22 +1803,49 @@ function updatePedestrianDoorTrip(agent,dt){
  }
  return false;
 }
+function vehicleFollowingScale(agent){
+ // Estimate the clear distance to the nearest vehicle in the same lane,
+ // including a vehicle that has just crossed onto the next route segment.
+ let nearestGap=Infinity;
+ for(const other of vehicles){
+  if(other===agent||!other.current||!other.next)continue;
+  const sameEdge=other.current.x===agent.current.x&&other.current.z===agent.current.z&&other.next.x===agent.next.x&&other.next.z===agent.next.z;
+  if(sameEdge&&other.progress>agent.progress){
+   nearestGap=Math.min(nearestGap,(other.progress-agent.progress)*TILE);
+   continue;
+  }
+  const oneCellAhead=other.current.x===agent.next.x&&other.current.z===agent.next.z&&other.previous&&other.previous.x===agent.current.x&&other.previous.z===agent.current.z;
+  if(oneCellAhead){
+   nearestGap=Math.min(nearestGap,(1-agent.progress+other.progress)*TILE);
+   continue;
+  }
+  // Also recognize a car that has crossed the junction and is travelling
+  // along the same outgoing lane while this car is still approaching it.
+  const sameOutgoing=other.current.x===agent.next.x&&other.current.z===agent.next.z&&
+   other.next.x===agent.next.x+(agent.next.x-agent.current.x)&&
+   other.next.z===agent.next.z+(agent.next.z-agent.current.z);
+  if(sameOutgoing){
+   const gap=(1-agent.progress+other.progress)*TILE;
+   nearestGap=Math.min(nearestGap,gap);
+  }
+ }
+ if(!Number.isFinite(nearestGap))return 1;
+ const speed=agent.speed*TILE;
+ const minimumGap=1.05;
+ const safeGap=Math.max(3.1,1.35+speed*1.15);
+ if(nearestGap<=minimumGap)return 0;
+ return Math.max(0,Math.min(1,(nearestGap-minimumGap)/(safeGap-minimumGap)));
+}
 function advanceRoadAgent(agent,dt,walker=false){
  if(walker&&agent.tripState){updatePedestrianDoorTrip(agent,dt);return;}
  let movementScale=1;
  if(!walker){
   const density=vehicles.length/Math.max(1,roads.size);
   movementScale*=Math.max(.62,1-Math.max(0,density-.16)*.2);
-  if(agent.progress>.72&&!canEnterJunction(agent)){movementScale=0;agent.junctionWait=(agent.junctionWait||0)+dt;}else agent.junctionWait=0;
-  for(const other of vehicles){
-   if(other===agent)continue;
-   let gap=Infinity;
-   const sameEdge=other.current.x===agent.current.x&&other.current.z===agent.current.z&&other.next.x===agent.next.x&&other.next.z===agent.next.z;
-   if(sameEdge&&other.progress>agent.progress)gap=(other.progress-agent.progress)*TILE;
-   const oneCellAhead=other.current.x===agent.next.x&&other.current.z===agent.next.z&&other.previous&&other.previous.x===agent.current.x&&other.previous.z===agent.current.z;
-   if(oneCellAhead)gap=Math.min(gap,(1-agent.progress+other.progress)*TILE);
-   if(gap>0&&gap<1.95)movementScale=Math.min(movementScale,Math.max(0,(gap-1.15)/.8));
-  }
+  // Stop before a junction rather than entering while its right-of-way is occupied.
+  if(agent.progress>.62&&!canEnterJunction(agent)){movementScale=0;agent.junctionWait=(agent.junctionWait||0)+dt;}else agent.junctionWait=0;
+  // Speed-dependent following distance prevents tailgating as traffic density rises.
+  movementScale=Math.min(movementScale,vehicleFollowingScale(agent));
  }
  if(walker&&agent.waitTimer>0){agent.waitTimer=Math.max(0,agent.waitTimer-dt);movementScale=0;}
  agent.progress+=agent.speed*movementScale*dt/TILE;
