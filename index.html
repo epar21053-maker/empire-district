@@ -166,6 +166,8 @@
  <div class="pause-card"><h2>Город на паузе</h2><p>Твой город сохранён в этом браузере. Можно продолжить строительство или вернуться в главное меню.</p><button id="rewardAdButton" class="reward-ad-button" type="button" disabled><span>ГОРОДСКОЙ ГРАНТ</span><strong>Посмотреть рекламу · +₽ 5 000</strong></button><div class="ad-note" id="rewardAdNote">Реклама доступна после запуска игры на Яндекс Играх.</div><div class="pause-actions"><button id="resume">Продолжить</button><button id="toMenu">Главное меню</button></div></div>
 </div>
 
+<!-- Yandex Games SDK: relative path is required for archive builds. -->
+<script src="/sdk.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 (()=> {
@@ -1817,7 +1819,8 @@ document.addEventListener('keydown',e=>{
  if((e.key==='r'||e.key==='R')&&selectedType)rotatePlacement();
 });
 document.addEventListener('keyup',e=>cameraPanKeys.delete(e.key));
-addEventListener('blur',()=>cameraPanKeys.clear());
+addEventListener('blur',()=>{cameraPanKeys.clear();musicTarget=0;backgroundMusic.pause();setYandexGameplay(false);});
+addEventListener('focus',()=>{if(gameRunning&&!$('pauseLayer').classList.contains('show')&&!adInProgress){setYandexGameplay(true);startBackgroundMusic();}});
 function saveGame(silent=false){
  const data={money,gameTimeMs,roads:[...roads.values()],buildings:buildings.map(b=>({type:b.type,x:b.x,z:b.z,level:b.level,rotation:rotationOf(b),residents:Math.floor(b.residents||0),migrationRemainder:Number.isFinite(b.migrationRemainder)?b.migrationRemainder:0})),version:7,updated:Date.now()};
  localStorage.setItem('empireDistrictSave',JSON.stringify(data));lastSave=performance.now();if(!silent)showToast('Город сохранён');
@@ -1919,15 +1922,15 @@ $('rewardAdButton').addEventListener('click',()=>{
  adInProgress=true;let rewardGranted=false,finished=false;updateRewardAdUI();setYandexGameplay(false);
  const finish=()=>{if(finished)return;finished=true;adInProgress=false;updateRewardAdUI();if(rewardGranted)$('rewardAdNote').textContent='Грант получен: +₽ 5 000. Деньги уже добавлены в бюджет города.';if(gameRunning&&!$('pauseLayer').classList.contains('show'))setYandexGameplay(true);};
  try{
-  yandexSDK.adv.showRewardedVideo({callbacks:{
-   onOpen:()=>setYandexGameplay(false),
+  yandexSDK.adv.showRewardedVideo({
+   onOpen:()=>{setYandexGameplay(false);musicTarget=0;backgroundMusic.pause();},
    onRewarded:()=>{
     if(rewardGranted)return;rewardGranted=true;money+=5000;updateMetrics();saveGame(true);
     $('rewardAdNote').textContent='Грант получен: +₽ 5 000. Деньги уже добавлены в бюджет города.';
    },
    onClose:()=>finish(),
    onError:(error)=>{console.warn('Rewarded ad error',error);$('rewardAdNote').textContent='Не удалось загрузить рекламу. Попробуй позже.';finish();}
-  }});
+  });
  }catch(error){console.warn('Rewarded ad call failed',error);$('rewardAdNote').textContent='Реклама временно недоступна. Попробуй позже.';finish();}
 });
 $('toMenu').addEventListener('click',()=>{musicTarget=0;setYandexGameplay(false);if(spectatorActive)exitSpectator();$('pauseLayer').classList.remove('show');saveGame(true);gameRunning=false;$('gameUI').classList.remove('active');$('menu').classList.remove('hidden');refreshContinue();});
