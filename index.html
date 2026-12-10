@@ -1447,8 +1447,8 @@ function advanceRoadAgent(agent,dt,walker=false){
   agent.progress-=1;agent.previous=agent.current;agent.current=agent.next;
   if(agent.routePath&&Number.isInteger(agent.routeIndex)){
    const arrivedIndex=agent.routeIndex+agent.routeDirection;
-   if(arrivedIndex>=agent.routePath.length-1){agent.routeIndex=agent.routePath.length-1;agent.routeDirection=-1;if(walker)agent.waitTimer=2.5+Math.random()*4.5;}
-   else if(arrivedIndex<=0){agent.routeIndex=0;agent.routeDirection=1;if(walker)agent.waitTimer=2.5+Math.random()*4.5;}
+   if(arrivedIndex>=agent.routePath.length-1){agent.routeIndex=agent.routePath.length-1;agent.routeDirection=-1;if(walker){agent.waitTimer=2.5+Math.random()*4.5;agent.progress=0;}}
+   else if(arrivedIndex<=0){agent.routeIndex=0;agent.routeDirection=1;if(walker){agent.waitTimer=2.5+Math.random()*4.5;agent.progress=0;}}
    else agent.routeIndex=arrivedIndex;
    const planned=agent.routePath[agent.routeIndex+agent.routeDirection];
    const connected=planned&&roadNeighbours(agent.current.x,agent.current.z).some(n=>n.x===planned.x&&n.z===planned.z);
