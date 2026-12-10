@@ -1280,12 +1280,12 @@ function pickNextRoad(current,previous){
  if(!options.length&&previous&&roads.has(roadKey(previous.x,previous.z)))return previous;
  if(!options.length)return null;
  if(!previous||options.length===1)return options[0];
- // Prefer continuing straight; turns remain possible, but traffic no longer jitters randomly at every junction.
  const dx=current.x-previous.x,dz=current.z-previous.z;
  const straight=options.find(p=>p.x-current.x===dx&&p.z-current.z===dz);
- if(straight&&Math.random()<.78)return straight;
- const turns=options.filter(p=>p!==straight);
- return turns.length?turns[Math.floor(Math.random()*turns.length)]:straight;
+ if(straight)return straight;
+ // At a junction choose the branch with the most onward road, not a random reversal.
+ options.sort((a,b)=>roadNeighbours(b.x,b.z).length-roadNeighbours(a.x,a.z).length);
+ return options[0];
 }
 function nearestBuildingRoad(building){
  const size=TYPES[building.type].size,turn=rotationOf(building),w=turn%2?size[1]:size[0],d=turn%2?size[0]:size[1],center=footprintCenter(building),candidates=new Map();
@@ -1329,6 +1329,50 @@ function findRoadRoute(start,goal){
  }
  return null;
 }
+function chooseVehicleRoute(start,previous=null){
+ if(!start)return null;
+ const candidates=availableRoadNodes().filter(p=>p.x!==start.x||p.z!==start.z);
+ if(!candidates.length)return null;
+ // Prefer a meaningful trip over oscillating between adjacent road cells.
+ const pool=[];
+ for(let i=0;i<Math.min(36,candidates.length);i++){
+  const candidate=candidates[Math.floor(Math.random()*candidates.length)];
+  if(pool.some(p=>p.x===candidate.x&&p.z===candidate.z))continue;
+  const distance=Math.abs(candidate.x-start.x)+Math.abs(candidate.z-start.z);
+  if(distance>=3)pool.push(candidate);
+ }
+ if(!pool.length)pool.push(...candidates);
+ let best=null,bestScore=-Infinity;
+ for(const goal of pool){
+  const path=findRoadRoute(start,goal);
+  if(!path||path.length<2)continue;
+  if(previous&&path.length>2&&path[1].x===previous.x&&path[1].z===previous.z)continue;
+  const score=path.length+Math.random()*5;
+  if(score>bestScore){best=path;bestScore=score;}
+ }
+ if(!best&&previous)best=findRoadRoute(start,previous);
+ return best;
+}
+function canEnterJunction(agent){
+ const node=agent.next;if(!node)return false;
+ const approaches=roadNeighbours(node.x,node.z);
+ if(approaches.length<3)return true;
+ const signal=trafficSignals.find(item=>item.x===node.x&&item.z===node.z);
+ if(signal&&!signalAllows(agent))return false;
+ const dx=node.x-agent.current.x,dz=node.z-agent.current.z;
+ const rightX=-dz,rightZ=dx;
+ for(const other of vehicles){
+  if(other===agent||!other.current||!other.next)continue;
+  const alreadyInside=other.current.x===node.x&&other.current.z===node.z;
+  if(alreadyInside&&other.progress<.82)return false;
+  const approaching=other.next.x===node.x&&other.next.z===node.z;
+  if(!approaching)continue;
+  const fromX=other.current.x-node.x,fromZ=other.current.z-node.z;
+  // Right-hand priority: yield when another vehicle is approaching from our right.
+  if(fromX===rightX&&fromZ===rightZ&&other.progress>.28)return false;
+ }
+ return true;
+}
 function spawnCommuter(home,work,kind){
  const start=nearestBuildingRoad(home),goal=nearestBuildingRoad(work);
  const path=findRoadRoute(start,goal);if(!path||path.length<2)return false;
@@ -1339,24 +1383,22 @@ function spawnCommuter(home,work,kind){
  for(const other of vehicles){
   if(other.current.x===start.x&&other.current.z===start.z&&other.next.x===next.x&&other.next.z===next.z&&Math.abs(other.progress-progress)*TILE<2.35){scene.remove(mesh);return false;}
  }
- vehicles.push({mesh,kind,current:{x:start.x,z:start.z},next,previous:null,progress,speed:kind==='bus'?.78:kind==='truck'?.68:1.02,side:lane,commuter:true,routePath:path,routeIndex,routeDirection:1});
+ vehicles.push({mesh,kind,current:{x:start.x,z:start.z},next,previous:null,progress,speed:kind==='bus'?.78:kind==='truck'?.68:1.02,side:lane,commuter:true,commuterReturning:false,routePath:path,routeIndex,routeDirection:1});
  return true;
 }
 function spawnRoadVehicle(kind){
- const nodes=availableRoadNodes();if(!nodes.length)return;
- const start=nodes[Math.floor(Math.random()*nodes.length)],next=pickNextRoad(start,null);if(!next)return;
- const mesh=makeCar(kind,true);
- const dx=next.x-start.x,dz=next.z-start.z;
- const lane=dx>0?-.24:dx<0?.24:dz>0?.24:-.24;
- const progress=Math.random()*.72;
+ const nodes=availableRoadNodes().filter(p=>roadNeighbours(p.x,p.z).length>=2);if(!nodes.length)return;
+ const start=nodes[Math.floor(Math.random()*nodes.length)],path=chooseVehicleRoute(start);
+ if(!path||path.length<2)return;
+ const next=path[1],mesh=makeCar(kind,true),progress=.025;
  for(const other of vehicles){
   const sameDirection=other.current.x===start.x&&other.current.z===start.z&&other.next.x===next.x&&other.next.z===next.z;
   const oppositeDirection=other.current.x===next.x&&other.current.z===next.z&&other.next.x===start.x&&other.next.z===start.z;
-  if(sameDirection&&Math.abs(other.progress-progress)*TILE<2.35)return;
-  // Opposing traffic uses separate lanes, but avoid spawning two cars nose-to-nose at the same junction.
-  if(oppositeDirection&&Math.abs((other.progress+progress)-1)*TILE<1.35)return;
+  if(sameDirection&&Math.abs(other.progress-progress)*TILE<2.35){disposeTree(mesh);return;}
+  if(oppositeDirection&&Math.abs((other.progress+progress)-1)*TILE<1.35){disposeTree(mesh);return;}
  }
- vehicles.push({mesh,kind,current:{x:start.x,z:start.z},next,previous:null,progress,speed:kind==='bus'?.78:kind==='truck'?.68:kind==='police'?1.02:1.05,side:lane});
+ const dx=next.x-start.x,dz=next.z-start.z,lane=dx>0?-.24:dx<0?.24:dz>0?.24:-.24;
+ vehicles.push({mesh,kind,current:{x:start.x,z:start.z},next,previous:null,progress,speed:kind==='bus'?.78:kind==='truck'?.68:kind==='police'?1.02:1.05,side:lane,routePath:path,routeIndex:0,routeDirection:1,commuter:false});
 }
 function choosePedestrianDestination(type,start,destinations){
  const preferred=type==='child'?['school','park']:type==='worker'?['office','workshop','factory','plant','warehouse','cafe','shop','market','park']:['cafe','shop','market','park','clinic','school','office','workshop'];
@@ -1477,7 +1519,7 @@ function advanceRoadAgent(agent,dt,walker=false){
  if(!walker){
   const density=vehicles.length/Math.max(1,roads.size);
   movementScale*=Math.max(.62,1-Math.max(0,density-.16)*.2);
-  if(agent.progress>.78&&!signalAllows(agent))movementScale=0;
+  if(agent.progress>.72&&!canEnterJunction(agent))movementScale=0;
   for(const other of vehicles){
    if(other===agent)continue;
    let gap=Infinity;
@@ -1501,8 +1543,24 @@ function advanceRoadAgent(agent,dt,walker=false){
     const access=agent.routeDirection===1?agent.destinationAccess:agent.homeAccess;
     if(beginPedestrianDoorTrip(agent,access,agent.routeDirection===-1)){agent.progress=0;break;}
     agent.routeDirection*=-1;agent.progress=0;
-   }else if(atEndpoint){
-    agent.routeIndex=agent.routeDirection===1?agent.routePath.length-1:0;agent.routeDirection*=-1;
+   }else if(atEndpoint&&!walker){
+    if(agent.commuter&&agent.routeDirection===1&&!agent.commuterReturning){
+     // A commuter makes one return journey; it does not bounce between route ends forever.
+     agent.commuterReturning=true;agent.routeDirection=-1;agent.routeIndex=agent.routePath.length-1;
+     agent.next=agent.routePath[agent.routeIndex-1]||agent.previous;
+    }else{
+     agent.commuter=false;agent.commuterReturning=false;
+     const nextRoute=chooseVehicleRoute(agent.current,agent.previous);
+     if(nextRoute&&nextRoute.length>1){
+      agent.routePath=nextRoute;agent.routeIndex=0;agent.routeDirection=1;agent.next=nextRoute[1];
+     }else{
+      agent.routePath=null;agent.routeIndex=null;agent.routeDirection=null;
+      agent.next=pickNextRoad(agent.current,agent.previous);
+     }
+    }
+    agent.progress=0;
+    if(!agent.next)break;
+    continue;
    }else agent.routeIndex=arrivedIndex;
    const planned=agent.routePath[agent.routeIndex+agent.routeDirection];
    const connected=planned&&roadNeighbours(agent.current.x,agent.current.z).some(n=>n.x===planned.x&&n.z===planned.z);
@@ -1530,7 +1588,7 @@ function advanceRoadAgent(agent,dt,walker=false){
  const desiredYaw=walker?Math.atan2(dx,dz):-Math.atan2(dz,dx);
  if(!Number.isFinite(agent.visualYaw))agent.visualYaw=desiredYaw;
  let yawDelta=((desiredYaw-agent.visualYaw+Math.PI*3)%(Math.PI*2))-Math.PI;
- agent.visualYaw+=yawDelta*Math.min(1,dt*(walker?10:7.5));
+ agent.visualYaw+=yawDelta*Math.min(1,dt*(walker?10:5.2));
  agent.mesh.rotation.y=agent.visualYaw;
  if(walker&&agent.mesh.userData.limbs){
   const swing=agent.waitTimer>0?0:Math.sin(performance.now()*.012+agent.mesh.userData.walkOffset)*.55;
