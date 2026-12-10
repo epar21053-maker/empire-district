@@ -550,11 +550,15 @@ function makeBuilding(type,level=1,ghostMode=false){
   const water=M(0x3c9fbd,.24),waterLight=M(0x8de0e0,.2),wood=M(0x805638),metalPark=M(0x435b50,.5);
   box(g,w-.08,.12,d-.08,0,.17,0,deepGrass);
   box(g,w-.22,.055,d-.22,0,.255,0,lawn,false);
-  // Two broad crossing promenades connect all four entrances without cutting through the pond.
+  // Build crossing promenades as separate segments. The full-length vertical
+  // strips overlapped the horizontal strips and produced coplanar faces.
   box(g,w*.82,.035,.34,0,.305,0,pathEdge,false);
   box(g,w*.82,.035,.27,0,.33,0,pathMat,false);
-  box(g,.34,.035,d*.82,0,.305,0,pathEdge,false);
-  box(g,.27,.035,d*.82,0,.33,0,pathMat,false);
+  const verticalEdgeLength=(d*.82-.34)/2,verticalPathLength=(d*.82-.27)/2;
+  for(const sign of [-1,1]){
+   box(g,.34,.035,verticalEdgeLength,0,.305,sign*(.34+verticalEdgeLength)/2,pathEdge,false);
+   box(g,.27,.035,verticalPathLength,0,.33,sign*(.27+verticalPathLength)/2,pathMat,false);
+  }
   const plaza=new THREE.Mesh(new THREE.CylinderGeometry(.68,.68,.055,32),pathMat);plaza.position.set(0,.35,0);g.add(plaza);
   const plazaRing=new THREE.Mesh(new THREE.TorusGeometry(.56,.035,6,32),M(0xe4d5ae));plazaRing.rotation.x=Math.PI/2;plazaRing.position.set(0,.39,0);g.add(plazaRing);
   // Oval pond with a raised stone rim and a small fountain in its centre.
@@ -590,7 +594,8 @@ function makeBuilding(type,level=1,ghostMode=false){
   }
   // Children's play corner: rubber safety pad, climbing frame and slide.
   box(g,.88,.045,.66,-w*.31,.31,d*.29,M(0xd7a56c),false);
-  box(g,.72,.035,.50,-w*.31,.35,d*.29,M(0x527bba),false);
+  // Keep the colored safety surface slightly above the pad to avoid coincident faces.
+  box(g,.72,.035,.50,-w*.31,.354,d*.29,M(0x527bba),false);
   for(let i=0;i<3;i++)box(g,.045,.55,.045,-w*.43+i*.28,.63,d*.29,M(i===1?0xe0b34e:0xd85d4d),false);
   box(g,.62,.045,.045,-w*.31,.91,d*.29,M(0xe0b34e),false);
   const slide=box(g,.30,.045,.68,-w*.31,.52,d*.29,M(0xd85d4d),false);slide.rotation.x=-.48;
