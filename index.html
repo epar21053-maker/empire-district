@@ -1215,7 +1215,7 @@ function makeCar(kind='sedan',addToScene=true){
   const beam=new THREE.SpotLight(0xffe6b5,0,10,Math.PI/5,.62,2);
   beam.position.set(length*.52,.255,z);
   const target=new THREE.Object3D();target.position.set(length*.52+6,-.38,z*1.35);
-  g.add(beam);g.add(beam.target);beam.target=target;headlights.push(beam);
+  g.add(target);beam.target=target;g.add(beam);headlights.push(beam);
  }
  g.userData.headlights=headlights;
  const tail=new THREE.MeshStandardMaterial({color:0xd64d43,emissive:0x74150e,emissiveIntensity:.3});
