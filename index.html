@@ -215,6 +215,7 @@ let yandexSDK=null,yandexSDKReady=false,yandexSDKStatus='loading',adInProgress=f
 let lastTick=performance.now(),lastFrame=performance.now(),lastSave=performance.now(),toastTimer=null,ghost=null,hoverOverlay=null,ghostCell=null;
 let cameraAzimuth=Math.PI/4,cameraZoom=1.15,targetX=0,targetZ=0,goalTargetX=0,goalTargetZ=0;
 let spectatorActive=false,spectatorAgent=null,spectatorYawOffset=0,spectatorPitch=.025;
+let nextTrafficVehicleId=1;
 const occupied=new Map(),roads=new Map(),roadObjects=new Map(),vehicles=[],pedestrians=[],parkingArrivals=[],activePointers=new Map(),cameraPanKeys=new Set();
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x82c9f0);scene.fog=new THREE.Fog(0x82c9f0,260,430);
 const camera=new THREE.OrthographicCamera(-24,24,18,-18,.1,180);
@@ -1371,7 +1372,10 @@ function canEnterJunction(agent){
   const approaching=other.next.x===node.x&&other.next.z===node.z;
   if(!approaching)continue;
   const fromX=other.current.x-node.x,fromZ=other.current.z-node.z;
-  if(fromX===rightX&&fromZ===rightZ&&other.progress>.28)return false;
+  if(fromX===rightX&&fromZ===rightZ&&other.progress>.28){
+   const waited=agent.junctionWait||0;
+   if(waited<2.8||(other.trafficId??0)<(agent.trafficId??0))return false;
+  }
  }
  return true;
 }
@@ -1385,7 +1389,7 @@ function spawnCommuter(home,work,kind){
  for(const other of vehicles){
   if(other.current.x===start.x&&other.current.z===start.z&&other.next.x===next.x&&other.next.z===next.z&&Math.abs(other.progress-progress)*TILE<2.35){scene.remove(mesh);return false;}
  }
- vehicles.push({mesh,kind,current:{x:start.x,z:start.z},next,previous:null,progress,speed:kind==='bus'?.78:kind==='truck'?.68:1.02,side:lane,commuter:true,commuterReturning:false,routePath:path,routeIndex,routeDirection:1});
+ vehicles.push({mesh,kind,current:{x:start.x,z:start.z},next,previous:null,progress,speed:kind==='bus'?.78:kind==='truck'?.68:1.02,side:lane,commuter:true,commuterReturning:false,routePath:path,routeIndex,routeDirection:1,trafficId:nextTrafficVehicleId++,junctionWait:0});
  return true;
 }
 function spawnRoadVehicle(kind){
@@ -1400,7 +1404,7 @@ function spawnRoadVehicle(kind){
   if(oppositeDirection&&Math.abs((other.progress+progress)-1)*TILE<1.35){disposeTree(mesh);return;}
  }
  const dx=next.x-start.x,dz=next.z-start.z,lane=dx>0?-.24:dx<0?.24:dz>0?.24:-.24;
- vehicles.push({mesh,kind,current:{x:start.x,z:start.z},next,previous:null,progress,speed:kind==='bus'?.78:kind==='truck'?.68:kind==='police'?1.02:1.05,side:lane,routePath:path,routeIndex:0,routeDirection:1,commuter:false});
+ vehicles.push({mesh,kind,current:{x:start.x,z:start.z},next,previous:null,progress,speed:kind==='bus'?.78:kind==='truck'?.68:kind==='police'?1.02:1.05,side:lane,routePath:path,routeIndex:0,routeDirection:1,commuter:false,trafficId:nextTrafficVehicleId++,junctionWait:0});
 }
 function choosePedestrianDestination(type,start,destinations){
  const preferred=type==='child'?['school','park']:type==='worker'?['office','workshop','factory','plant','warehouse','cafe','shop','market','park']:['cafe','shop','market','park','clinic','school','office','workshop'];
@@ -1521,7 +1525,7 @@ function advanceRoadAgent(agent,dt,walker=false){
  if(!walker){
   const density=vehicles.length/Math.max(1,roads.size);
   movementScale*=Math.max(.62,1-Math.max(0,density-.16)*.2);
-  if(agent.progress>.72&&!canEnterJunction(agent))movementScale=0;
+  if(agent.progress>.72&&!canEnterJunction(agent)){movementScale=0;agent.junctionWait=(agent.junctionWait||0)+dt;}else agent.junctionWait=0;
   for(const other of vehicles){
    if(other===agent)continue;
    let gap=Infinity;
