@@ -617,7 +617,9 @@ function makeBuilding(type,level=1,ghostMode=false){
  const winW=Math.min(.22,w/(cols*1.9));
  const winH=Math.min(.25,Math.max(.18,floorStep*.48));
  const frontZ=d*.451;
- box(g,w*.91,.10,d*.90,0,.19,0,M(0x756f62),false);
+ // A narrower plinth sits beneath the facade. The former slab matched the wall footprint,
+ // so its side faces overlapped the building body and caused z-fighting.
+ box(g,w*.89,.035,d*.88,0,.15,0,M(0x756f62),false);
  for(let f=1;f<floors;f++){
   const y=.16+f*floorStep;
   box(g,w*.91,.018,.012,0,y,frontZ,M(0xc8c0ad),false);
