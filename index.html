@@ -690,6 +690,8 @@ function makeBuilding(type,level=1,ghostMode=false){
   const y=.20+(f+.5)*floorStep;
   for(let c=0;c<cols;c++){
    const x=-w*.32+c*(w*.64/(cols-1));
+   // Keep the central ground-floor facade bay clear for the entrance.
+   if(f===0&&Math.abs(x)<winW*.85&&['house','cafe','shop','market','office','school','clinic','police'].includes(type))continue;
    box(g,winW+.025,winH+.025,.012,x,y,frontZ+.001,frame,false);
    box(g,winW,winH,.006,x,y,frontZ+.008,windowMat,false);
    if(t.style==='office')box(g,.012,winH,.008,x,y,frontZ+.012,steel,false);
@@ -787,8 +789,7 @@ function footprintCells(x,z,type,rotation=0,requireAsphalt=true){
   if(requireAsphalt&&!asphaltCells.has(roadKey(cx,cz))){valid=false;reason='Сначала уложи асфальт на всю площадь здания';}
   cells.push({x:cx,z:cz});
  }
- const roadAccess=cells.some(cell=>[{x:cell.x-1,z:cell.z},{x:cell.x+1,z:cell.z},{x:cell.x,z:cell.z-1},{x:cell.x,z:cell.z+1}].some(n=>roads.has(roadKey(n.x,n.z))));
- if(valid&&!roadAccess){valid=false;reason='Участок должен примыкать к построенной дороге';}
+ // Asphalt is the building foundation; a road connection is not required for placement.
  return{valid,reason,cells,w,d};
 }
 let rotated=0,hoverCell=null;
@@ -1969,9 +1970,11 @@ document.addEventListener('keydown',e=>{
   const tag=e.target?.tagName?.toLowerCase();
   if(tag!=='input'&&tag!=='textarea'&&tag!=='select'){cameraPanKeys.add(e.key);e.preventDefault();}
  }
- if(!e.repeat&&(e.key==='q'||e.key==='Q')&&selectedType){rotatePlacement(-1);e.preventDefault();}
- if(!e.repeat&&(e.key==='e'||e.key==='E')&&selectedType){rotatePlacement(1);e.preventDefault();}
- if((e.key==='r'||e.key==='R')&&selectedType)rotatePlacement(1);
+ const typingTarget=['input','textarea','select'].includes(e.target?.tagName?.toLowerCase())||e.target?.isContentEditable;
+ // Physical key codes make rotation independent of the active keyboard layout.
+ if(!typingTarget&&!e.repeat&&selectedType&&(e.code==='KeyQ'||e.key==='q'||e.key==='Q')){rotatePlacement(-1);e.preventDefault();}
+ if(!typingTarget&&!e.repeat&&selectedType&&(e.code==='KeyE'||e.key==='e'||e.key==='E')){rotatePlacement(1);e.preventDefault();}
+ if(!typingTarget&&!e.repeat&&selectedType&&(e.code==='KeyR'||e.key==='r'||e.key==='R')){rotatePlacement(1);e.preventDefault();}
 });
 document.addEventListener('keyup',e=>cameraPanKeys.delete(e.key));
 addEventListener('blur',()=>{cameraPanKeys.clear();musicTarget=0;backgroundMusic.pause();setYandexGameplay(false);});
