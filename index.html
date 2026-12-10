@@ -302,8 +302,8 @@ function addTrafficSignal(g,x,z,corners){
  const red=makeLamp(0xf04438),amber=makeLamp(0xffc247),green=makeLamp(0x43cf72),lamps=[];
  for(const [sx,sz] of corners){
   // Each signal head faces the approaching traffic on the nearest connected arm.
-  const facesX=Math.abs(sx)>=Math.abs(sz);
-  const axis=facesX?'horizontal':'vertical',toward=facesX?sx:sz;
+  const axis=sx*sz>0?'horizontal':'vertical';
+  const facesX=axis==='horizontal',toward=facesX?sx:sz;
   const pole=new THREE.Mesh(new THREE.CylinderGeometry(.022,.032,.62,7),poleMat);
   pole.position.set(sx*.43,.51,sz*.43);g.add(pole);
   const head=new THREE.Mesh(new THREE.BoxGeometry(.14,.39,.13),housingMat);
