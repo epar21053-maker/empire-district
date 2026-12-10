@@ -1360,7 +1360,7 @@ function syncCityLife(){
  lastLifePopulation=population();
  for(const v of vehicles){scene.remove(v.mesh);disposeTree(v.mesh);}vehicles.length=0;
  for(const a of parkingArrivals){scene.remove(a.mesh);disposeTree(a.mesh);}parkingArrivals.length=0;
- for(const p of pedestrians){scene.remove(p.mesh);disposeTree(p.mesh);}pedestrians.length=0;
+ // Pedestrians are persistent city agents: population changes must not delete and respawn the whole crowd.
  const nodes=availableRoadNodes();if(!nodes.length)return;
  const residents=population();
  const roadCapacity=Math.max(0,Math.floor(roads.size/3));
@@ -1383,7 +1383,8 @@ function syncCityLife(){
  // Keep a visible crowd proportional to residents, while road length is the hard safety cap.
  const walkers=Math.min(30,Math.ceil(residents/6),Math.max(2,Math.floor(roads.size*.85)));
  const people=['adult','adult','worker','child','adult','adult','worker'];
- for(let i=0;i<walkers;i++)spawnRoadPedestrian(people[i%people.length]);
+ // Only fill the shortfall. Existing walkers keep their route, position and identity.
+ for(let i=pedestrians.length;i<walkers;i++)spawnRoadPedestrian(people[i%people.length]);
 }
 function advanceRoadAgent(agent,dt,walker=false){
  let movementScale=1;
