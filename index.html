@@ -1961,7 +1961,7 @@ $('resume').addEventListener('click',()=>{$('pauseLayer').classList.remove('show
 $('rewardAdButton').addEventListener('click',()=>{
  if(!yandexSDKReady||adInProgress)return;
  adInProgress=true;let rewardGranted=false,finished=false;updateRewardAdUI();setYandexGameplay(false);
- const finish=()=>{if(finished)return;finished=true;adInProgress=false;updateRewardAdUI();if(rewardGranted)$('rewardAdNote').textContent='Грант получен: +₽ 5 000. Деньги уже добавлены в бюджет города.';if(gameRunning&&!$('pauseLayer').classList.contains('show'))setYandexGameplay(true);};
+ const finish=()=>{if(finished)return;finished=true;adInProgress=false;updateRewardAdUI();if(rewardGranted)$('rewardAdNote').textContent='Грант получен: +₽ 5 000. Деньги уже добавлены в бюджет города.';if(gameRunning&&!$('pauseLayer').classList.contains('show')&&!document.hidden){setYandexGameplay(true);startBackgroundMusic();}};
  try{
   yandexSDK.adv.showRewardedVideo({callbacks:{
    onOpen:()=>{setYandexGameplay(false);musicTarget=0;backgroundMusic.pause();},
