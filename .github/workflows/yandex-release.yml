@@ -1,0 +1,66 @@
+name: Yandex release package
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Validate game and package ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f index.html
+          test -s assets/urban-calm.mp3
+          test -s vendor/three.min.js
+          test -s vendor/THREE-LICENSE.txt
+
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          import unicodedata
+
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b([^>]*)>([\\s\\S]*?)</script\\s*>", html, re.I)
+          inline = [body for attrs, body in scripts if not re.search(r"\\bsrc\\s*=", attrs) and body.strip()]
+          assert len(inline) == 1, f"Expected one inline game script, found {len(inline)}"
+          Path("/tmp/empire-district-inline.js").write_text(inline[0], encoding="utf-8")
+          assert 'src="/sdk.js"' in html, "Yandex SDK must use the relative /sdk.js path"
+          assert 'src="vendor/three.min.js"' in html, "Three.js must be loaded locally"
+          assert 'assets/urban-calm.mp3' in html, "Bundled soundtrack reference is missing"
+          for path in ["index.html", "assets/urban-calm.mp3", "vendor/three.min.js", "vendor/THREE-LICENSE.txt"]:
+              assert Path(path).is_file(), f"Missing release file: {path}"
+              assert not any(ch.isspace() for ch in path), f"Whitespace in archive path: {path}"
+              assert not any("CYRILLIC" in unicodedata.name(ch, "") for ch in path), f"Cyrillic archive path: {path}"
+          total = sum(Path(p).stat().st_size for p in ["index.html", "assets/urban-calm.mp3", "vendor/three.min.js", "vendor/THREE-LICENSE.txt"])
+          assert total < 100 * 1024 * 1024, f"Uncompressed game exceeds 100 MB: {total}"
+          print(f"Validated {len(inline[0])} chars of game JavaScript; uncompressed payload: {total:,} bytes")
+          PY
+
+          node --check /tmp/empire-district-inline.js
+          zip -r "$GITHUB_WORKSPACE/Empire-District-Yandex.zip" index.html assets vendor
+          unzip -Z1 Empire-District-Yandex.zip | grep -qx 'index.html'
+          unzip -Z1 Empire-District-Yandex.zip | grep -qx 'assets/urban-calm.mp3'
+          unzip -Z1 Empire-District-Yandex.zip | grep -qx 'vendor/three.min.js'
+          echo "ZIP archive ready:"
+          ls -lh Empire-District-Yandex.zip
+
+      - name: Upload Yandex Games archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: Empire-District-Yandex
+          path: Empire-District-Yandex.zip
+          if-no-files-found: error
+          retention-days: 14
