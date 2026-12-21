@@ -1,0 +1,58 @@
+name: CALC ZERO prototype
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - calculator-rpg
+    paths:
+      - "calculator-rpg/**"
+      - ".github/workflows/calculator-rpg.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Validate game and package ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s calculator-rpg/index.html
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          html = Path("calculator-rpg/index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script\\b([^>]*)>([\\s\\S]*?)</script\\s*>", html, re.I)
+          inline = [body for attrs, body in scripts if not re.search(r"\\bsrc\\s*=", attrs) and body.strip()]
+          assert len(inline) == 1, f"Expected one inline game script, found {len(inline)}"
+          assert "CALC//ZERO" in html, "Game title is missing"
+          assert "calcZeroSave" in html, "Local save support is missing"
+          assert "data-move" in html, "Movement controls are missing"
+          Path("/tmp/calc-zero-inline.js").write_text(inline[0], encoding="utf-8")
+          print(f"Validated {len(inline[0])} chars of JavaScript and {len(html):,} chars of HTML")
+          PY
+          node --check /tmp/calc-zero-inline.js
+          zip -q -j "$GITHUB_WORKSPACE/CALC-ZERO-Prototype.zip" calculator-rpg/index.html
+          unzip -Z1 CALC-ZERO-Prototype.zip | grep -qx "index.html"
+          echo "CALC//ZERO archive ready:"
+          ls -lh CALC-ZERO-Prototype.zip
+
+      - name: Upload prototype archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: CALC-ZERO-Prototype
+          path: CALC-ZERO-Prototype.zip
+          if-no-files-found: error
+          retention-days: 14
