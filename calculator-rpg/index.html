@@ -106,7 +106,7 @@ h1{font-size:clamp(48px,8vw,104px);line-height:.86;letter-spacing:-.085em;margin
 <h1>ОШИБКА<br>СТАЛА <span>ПРИКЛЮЧЕНИЕМ.</span></h1>
 <p class="lead">Обычный калькулятор нажал не ту кнопку. Теперь внутри него живут странные числа, обиженные скобки и монстры, которые считают себя гениями.</p>
 <div class="intro-actions"><button class="action" id="startButton">ЗАПУСТИТЬ ИГРУ ↗</button><button class="action secondary hidden" id="continueButton">ПРОДОЛЖИТЬ</button></div>
-<div class="intro-note">ОДИН КАЛЬКУЛЯТОР. ДЕВЯТЬ ЖИЗНЕЙ? НЕТ, ТОЛЬКО ОДНА БАТАРЕЙКА.<br>WASD / СТРЕЛКИ — ДВИЖЕНИЕ · ENTER — ВЫБОР</div>
+<div class="intro-note">ОДИН КАЛЬКУЛЯТОР. ДЕВЯТЬ ЖИЗНЕЙ? НЕТ, ТОЛЬКО ОДНА БАТАРЕЙКА.<br>WASD / СТРЕЛКИ — ДВИЖЕНИЕ · ПОБЕДИ СБОИ И НАЙДИ ВЫХОД</div>
 </section>
 <section class="hero-stage" aria-label="Главный герой — калькулятор Кальк-8">
 <div class="spark one">✳</div><div class="spark two">÷</div><div class="float-note note-a">НЕ ОБНОВЛЯЙ МЕНЯ.</div><div class="float-note note-b">Я НЕ БУДУ СЧИТАТЬ ЧАЕВЫЕ.</div>
@@ -136,7 +136,7 @@ h1{font-size:clamp(48px,8vw,104px);line-height:.86;letter-spacing:-.085em;margin
 <div class="question"><div class="question-label">РЕШИ ПРИМЕР, ЧТОБЫ НАНЕСТИ УДАР</div><div id="problem">8 × 7 = ?</div><div class="answers" id="answers"></div></div>
 <div class="battle-note" id="battleNote">Точность — это сила. Промах — это боль.</div>
 </section>
-<footer class="footerline"><span>CALC//ZERO · ВСЕ ФОРМУЛЫ ВЫМЫШЛЕНЫ, КРОМЕ ОШИБОК.</span><span>WASD / ↑ ↓ ← → · ESC — ПАУЗА</span></footer>
+<footer class="footerline"><span>CALC//ZERO · ВСЕ ФОРМУЛЫ ВЫМЫШЛЕНЫ, КРОМЕ ОШИБОК.</span><span>WASD / ↑ ↓ ← → · АВТОСОХРАНЕНИЕ</span></footer>
 </main>
 </div>
 <div id="gameOver" class="hidden"><div class="over-card"><div class="eyebrow">СИСТЕМНЫЙ СБОЙ</div><h2 id="overTitle">БАТАРЕЙКА СЕЛА.</h2><p id="overText">Кальк-8 выключился. Но даже у самой странной формулы есть вторая попытка.</p><button class="action" id="restartButton">ПЕРЕЗАГРУЗИТЬСЯ</button></div></div>
@@ -227,7 +227,7 @@ function beginGame(useSave){
  const loaded=useSave?loadState():null;state=loaded||newState();streak=0;battleEnemy=null;
  $('intro').classList.add('hidden');$('game').style.display='block';$('gameOver').classList.add('hidden');$('battle').classList.add('hidden');
  $('log').innerHTML='';log(loaded?'С возвращением. Ничего не взорвалось. Пока.':'Кальк-8 провалился в Дробный край. Он требует объяснений.','good');
- render();saveGame(false);if(!loaded)toastQuote('«Так. Дышим. Хотя у меня нет лёгких. Плохое начало.»');
+ render();saveGame(false);if(loaded){const active=enemyAt(state.x,state.y);if(active)window.setTimeout(()=>startBattle(active),250);}if(!loaded)toastQuote('«Так. Дышим. Хотя у меня нет лёгких. Плохое начало.»');
 }
 function move(dx,dy){
  if(!state||battleEnemy||$('game').style.display==='none')return;
