@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#171525">
+<meta name="description" content="CALC//ZERO — абсурдная приключенческая RPG внутри сломанного калькулятора.">
+<title>CALC//ZERO — Ошибка стала приключением</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800;900&display=swap');
+:root{--ink:#f6f1df;--muted:#a9a5bd;--bg:#171525;--panel:#242137;--panel2:#2c2942;--line:#49445f;--lime:#d8f36a;--coral:#ff806d;--blue:#8ce4e0;--gold:#ffcf70;--shadow:0 18px 50px #09081370}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:Manrope,system-ui,sans-serif}
+body{min-height:100vh;background-image:radial-gradient(ellipse at 12% 8%,#37304f 0,transparent 34%),radial-gradient(ellipse at 90% 92%,#283a42 0,transparent 32%),linear-gradient(135deg,#171525,#1c1a2c 60%,#171c2a)}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:3px solid var(--lime);outline-offset:3px}.hidden{display:none!important}.mono{font-family:"DM Mono",monospace}
+#app{width:min(1320px,100%);margin:0 auto;padding:24px clamp(14px,3vw,38px) 28px}
+.brandline{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}.brand{display:flex;align-items:center;gap:12px}
+.brandmark{width:42px;height:42px;border-radius:13px;background:var(--lime);color:#242238;display:grid;place-items:center;font:900 20px "DM Mono",monospace;box-shadow:5px 5px 0 #8e9c47;transform:rotate(-4deg)}
+.brandname{font-size:13px;font-weight:900;letter-spacing:.18em}.brandtag{font-size:9px;color:var(--muted);letter-spacing:.14em;margin-top:3px}.buildtag{font:10px "DM Mono",monospace;color:#aaa5be;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+#intro{min-height:calc(100vh - 116px);display:grid;grid-template-columns:1.04fr .96fr;gap:clamp(22px,6vw,82px);align-items:center;padding:clamp(18px,4vw,48px) 0}
+.intro-copy{max-width:620px}.eyebrow{display:inline-flex;align-items:center;gap:9px;border:1px solid #67604b;border-radius:99px;background:#302d37;padding:8px 12px;color:var(--gold);font:10px "DM Mono",monospace;letter-spacing:.12em;text-transform:uppercase}
+.eyebrow:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 4px #ff806d20}
+h1{font-size:clamp(48px,8vw,104px);line-height:.86;letter-spacing:-.085em;margin:28px 0 22px;font-weight:900}h1 span{display:block;color:var(--lime);text-shadow:5px 5px 0 #768340;transform:rotate(-2deg);transform-origin:left}
+.lead{max-width:470px;color:#c2bdd0;font-size:15px;line-height:1.8}.intro-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:30px}
+.action{border:0;border-radius:12px;padding:14px 18px;background:var(--lime);color:#252239;font-size:12px;font-weight:900;box-shadow:0 5px 0 #8c9a45;transition:transform .15s,box-shadow .15s,filter .15s}
+.action:hover{transform:translateY(-2px);box-shadow:0 7px 0 #8c9a45;filter:brightness(1.05)}.action:active{transform:translateY(3px);box-shadow:0 2px 0 #8c9a45}
+.action.secondary{background:#37334a;color:var(--ink);box-shadow:0 5px 0 #201e30;border:1px solid #57516d}.action.secondary:hover{box-shadow:0 7px 0 #201e30}
+.intro-note{margin-top:24px;color:#89849e;font:10px "DM Mono",monospace;line-height:1.7}
+.hero-stage{position:relative;min-height:490px;display:grid;place-items:center}.hero-stage:before{content:"";position:absolute;width:min(92%,450px);aspect-ratio:1;border:1px dashed #7b748d;border-radius:50%;opacity:.48;animation:orbit 35s linear infinite}
+.hero-stage:after{content:"";position:absolute;width:min(74%,360px);aspect-ratio:1;border:1px solid #59536f;border-radius:50%;opacity:.4}
+@keyframes orbit{to{transform:rotate(360deg)}}@keyframes bob{0%,100%{translate:0 0;rotate:7deg}50%{translate:0 -12px;rotate:4deg}}
+.calc-character{position:relative;z-index:2;width:230px;height:310px;border-radius:34px 34px 39px 39px;background:linear-gradient(145deg,#f6f0dc,#c8c0a9);border:7px solid #282639;box-shadow:17px 20px 0 #0c0b1680,0 30px 60px #0007;transform:rotate(7deg);animation:bob 3s ease-in-out infinite}
+.calc-character:before{content:"";position:absolute;left:19px;right:19px;top:20px;height:100px;border-radius:13px;background:#263a3a;border:5px solid #8e9584;box-shadow:inset 0 0 0 2px #151e23}
+.calc-character:after{content:"";position:absolute;width:60px;height:13px;bottom:-19px;left:21px;border-radius:0 0 12px 12px;background:#29263a;box-shadow:112px 0 0 #29263a}
+.calc-face{position:absolute;z-index:2;top:52px;left:0;right:0;text-align:center;color:#c8f2a0;font:900 30px "DM Mono",monospace;letter-spacing:5px;text-shadow:0 0 14px #b5f38b80}
+.calc-brand{position:absolute;top:132px;width:100%;text-align:center;color:#5d5a5a;font:900 11px "DM Mono",monospace;letter-spacing:.25em}
+.calc-keys{position:absolute;left:22px;right:22px;top:161px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.calc-keys i{height:25px;border-radius:6px;background:#77758a;border-bottom:4px solid #4b495d;box-shadow:inset 0 1px #ffffff38}
+.calc-keys i:nth-child(4n){background:#e58b71;border-bottom-color:#a34f49}.calc-keys i:nth-child(7n){background:#9eaf69;border-bottom-color:#627243}
+.calc-arm{position:absolute;z-index:-1;top:150px;width:65px;height:18px;border-radius:20px;background:#e6dfc9;border:5px solid #29263a}.calc-arm.left{left:-51px;transform:rotate(28deg)}.calc-arm.right{right:-53px;transform:rotate(-30deg)}
+.float-note{position:absolute;z-index:3;padding:11px 14px;border:2px solid #242137;border-radius:10px;background:var(--gold);color:#30283b;font-weight:900;font-size:11px;box-shadow:5px 6px 0 #11101c;transform:rotate(-8deg)}
+.note-a{top:11%;right:2%}.note-b{bottom:15%;left:0;background:var(--blue);transform:rotate(7deg)}.spark{position:absolute;color:var(--lime);font:36px "DM Mono",monospace}.spark.one{top:14%;left:8%}.spark.two{bottom:12%;right:10%;color:var(--coral)}
+.panel{background:linear-gradient(145deg,#29263d,#211f32);border:1px solid #46415b;border-radius:18px;box-shadow:var(--shadow)}
+#game{display:none}.hud{display:grid;grid-template-columns:1fr auto auto auto;gap:9px;align-items:center;margin-bottom:14px}
+.hud-title{display:flex;align-items:center;gap:12px;min-width:0}.hud-title .brandmark{width:36px;height:36px;font-size:16px;border-radius:11px}
+.hud-title strong{display:block;font-size:12px;letter-spacing:.13em}.hud-title small{display:block;color:var(--muted);font:9px "DM Mono",monospace;margin-top:3px}
+.stat{min-width:105px;padding:10px 12px;border:1px solid #47425b;background:#242137;border-radius:11px}.stat label{display:block;color:#a49eb9;font:9px "DM Mono",monospace;letter-spacing:.1em}.stat b{display:block;font:15px "DM Mono",monospace;margin-top:5px}
+.stat.hp b{color:var(--coral)}.stat.scrap b{color:var(--gold)}.stat.xp b{color:var(--lime)}
+.ghost-button{border:1px solid #4d4862;background:#29263d;border-radius:10px;padding:10px 13px;font-size:10px;font-weight:800}.ghost-button:hover{background:#393550}
+.game-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(270px,.65fr);gap:14px}
+.world-panel{padding:18px;min-height:560px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 30%,#39354e 0,#29263c 60%,#242137 100%)}
+.world-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:14px}.kicker{font:9px "DM Mono",monospace;color:#a8a2bb;letter-spacing:.16em;text-transform:uppercase}
+.world-title{font-size:20px;font-weight:900;letter-spacing:-.04em;margin-top:5px}.floor-chip{padding:7px 10px;background:#343149;border:1px solid #5b5571;border-radius:8px;color:var(--lime);font:10px "DM Mono",monospace}
+.map-frame{width:min(100%,670px);margin:0 auto;padding:16px;border:1px solid #4b4661;border-radius:16px;background:#1a1928;box-shadow:inset 0 0 40px #0e0d18}
+#map{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;max-width:610px;margin:auto}
+.tile{aspect-ratio:1;border:1px solid #403c55;border-radius:7px;background:#302d43;display:grid;place-items:center;position:relative;overflow:hidden;color:#e5e0d2;font:11px "DM Mono",monospace;transition:background .15s,border .15s,transform .15s;padding:0}
+.tile.wall{background:repeating-linear-gradient(135deg,#292638,#292638 6px,#333045 6px,#333045 12px);border-color:#3a364e}
+.tile.fog{background:#1e1d2c;border-color:#29263a;color:transparent}.tile.exit{background:#455039;border-color:#819451;color:var(--lime);font-size:17px}
+.tile.enemy{background:#593b49;border-color:#a75c6b;color:#ffb4a8;font-size:16px;box-shadow:inset 0 0 14px #ff806d26}
+.tile.player{background:var(--lime);border:2px solid #f3ffc0;color:#242137;font-weight:900;box-shadow:0 0 0 3px #d8f36a2b;z-index:2}
+.map-hint{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 2px 0;color:#9791ac;font:9px "DM Mono",monospace}
+.map-legend{display:flex;flex-wrap:wrap;gap:12px}.legend-dot{display:inline-flex;align-items:center;gap:5px}.legend-dot i{width:7px;height:7px;border-radius:2px;display:inline-block;background:var(--lime)}
+.legend-dot.enemy i{background:var(--coral)}.legend-dot.exit i{background:var(--gold)}
+.world-bottom{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:16px}.objective{max-width:340px;color:#aaa4bc;font-size:10px;line-height:1.55}.objective strong{color:var(--ink)}
+.controls{display:grid;grid-template-columns:repeat(3,34px);grid-template-rows:repeat(2,32px);gap:4px}.controls button{border:1px solid #514c67;border-radius:7px;background:#353149;font:13px "DM Mono",monospace}
+.controls button:hover{background:#4a455f}.controls .up{grid-column:2}.controls .left{grid-column:1;grid-row:2}.controls .down{grid-column:2;grid-row:2}.controls .right{grid-column:3;grid-row:2}
+.side{display:flex;flex-direction:column;gap:14px}
+.character-panel{padding:16px;min-height:220px;position:relative;overflow:hidden;background:linear-gradient(145deg,#353149,#27243a)}
+.character-head{display:flex;align-items:center;gap:12px}.mini-calc{flex:0 0 74px;height:96px;border:4px solid #29263a;border-radius:15px;background:#ddd5be;position:relative;box-shadow:5px 6px 0 #171522;transform:rotate(-5deg)}
+.mini-calc:before{content:"";position:absolute;left:8px;right:8px;top:8px;height:30px;border-radius:5px;background:#263b39;border:3px solid #929889}
+.mini-calc:after{content:"••";position:absolute;left:0;right:0;top:14px;text-align:center;color:#c9f39d;font:900 12px "DM Mono",monospace;letter-spacing:4px}
+.mini-calc i{position:absolute;left:9px;right:9px;top:50px;height:7px;border-radius:3px;background:#77748a;box-shadow:0 11px #77748a,0 22px #de896f,18px 0 #77748a,18px 11px #77748a,18px 22px #77748a,36px 0 #77748a,36px 11px #de896f,36px 22px #77748a}
+.character-name{font-weight:900;font-size:15px}.character-sub{font:9px "DM Mono",monospace;color:#a9a3ba;margin-top:4px}
+.character-quote{margin:14px 0 0;padding:11px 12px;border-radius:9px;background:#201e31;color:#c6c0d2;font-size:10px;line-height:1.6;border-left:3px solid var(--lime)}.character-quote b{color:var(--lime)}
+.progress-card{padding:15px}.card-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.card-heading strong{font-size:11px}.card-heading span{font:9px "DM Mono",monospace;color:#aaa4bc}
+.bar{height:8px;border-radius:99px;background:#171624;overflow:hidden;border:1px solid #48435c}.bar i{display:block;height:100%;width:50%;background:var(--coral);border-radius:99px;transition:width .25s}.bar.xp i{background:var(--lime)}
+.progress-meta{display:flex;justify-content:space-between;color:#9e98b2;font:9px "DM Mono",monospace;margin:7px 0 13px}
+.upgrade-button{width:100%;border:1px solid #6b6549;border-radius:9px;background:#46402f;color:#ffdc91;padding:10px;font-size:10px;font-weight:800}.upgrade-button:disabled{opacity:.42;cursor:not-allowed}
+.log-panel{padding:15px;flex:1;min-height:150px}#log{display:flex;flex-direction:column;gap:8px;color:#aaa5bb;font-size:10px;line-height:1.5}
+.log-entry{display:flex;gap:9px}.log-entry time{color:#706b82;font:9px "DM Mono",monospace;flex:0 0 40px}.log-entry b{color:#eee7d6;font-weight:700}
+.log-entry.good b{color:var(--lime)}.log-entry.bad b{color:var(--coral)}
+.battle{margin-top:14px;padding:18px;border:1px solid #9a5b63;border-radius:16px;background:linear-gradient(135deg,#39283b,#27243a 70%);box-shadow:0 12px 38px #09081380;display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:center}
+.battle .kicker{color:#ffaaa0}.enemy-art{height:92px;display:flex;align-items:center;gap:12px}
+.enemy-avatar{width:76px;height:76px;display:grid;place-items:center;border:3px solid #f7a195;border-radius:23px;background:#743f53;color:#ffe4ce;font:900 24px "DM Mono",monospace;box-shadow:6px 7px 0 #1b172b;transform:rotate(-5deg)}
+.enemy-name{font-size:16px;font-weight:900}.enemy-kind{font:9px "DM Mono",monospace;color:#b5a7bc;margin-top:4px}.enemy-hp{margin-top:9px}.enemy-hp .bar i{background:var(--coral)}
+.question{border:1px solid #544b65;border-radius:12px;background:#201e31;padding:14px}.question-label{color:#a7a0b6;font:9px "DM Mono",monospace;letter-spacing:.15em}
+#problem{font:900 clamp(22px,3vw,34px) "DM Mono",monospace;color:var(--gold);margin:9px 0 13px}
+.answers{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.answer{border:1px solid #6d624e;border-radius:8px;background:#393447;padding:11px 7px;color:#fff4d6;font:700 15px "DM Mono",monospace}
+.answer:hover{background:#51465a;border-color:var(--gold)}.answer:disabled{opacity:.42;cursor:not-allowed}
+.battle-note{grid-column:1/-1;color:#b6adc0;font-size:10px;line-height:1.5;min-height:15px}.battle-note.good{color:var(--lime)}.battle-note.bad{color:#ffaaa0}
+#gameOver{position:fixed;inset:0;z-index:10;background:#100f1add;backdrop-filter:blur(10px);display:grid;place-items:center;padding:20px}
+.over-card{width:min(430px,100%);padding:30px;text-align:center;background:#29263d;border:1px solid #5d5671;border-radius:20px;box-shadow:var(--shadow)}
+.over-card h2{font-size:34px;letter-spacing:-.06em;margin:12px 0}.over-card p{color:#b4aec2;font-size:12px;line-height:1.7}
+.footerline{display:flex;justify-content:space-between;gap:12px;margin-top:18px;color:#77728a;font:9px "DM Mono",monospace}
+@media(max-width:850px){#intro{grid-template-columns:1fr;min-height:auto;padding:30px 0 60px}.hero-stage{min-height:400px}.game-grid{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}.character-panel{grid-row:span 2}.hud{grid-template-columns:1fr auto auto}.hud .stat.xp{display:none}.world-panel{min-height:auto}}
+@media(max-width:560px){#app{padding:14px 12px 22px}.brandline{margin-bottom:10px}.buildtag{font-size:8px}.hud{grid-template-columns:1fr auto auto;gap:6px}.hud-title strong{font-size:10px}.stat{min-width:0;padding:8px}.stat label{font-size:8px}.stat b{font-size:12px}.ghost-button{padding:8px;font-size:9px}.game-grid{gap:9px}.world-panel{padding:12px}.world-title{font-size:17px}.map-frame{padding:8px}#map{gap:3px}.tile{border-radius:4px;font-size:9px}.map-hint{font-size:8px;flex-direction:column;align-items:flex-start}.world-bottom{align-items:flex-end}.objective{font-size:9px}.side{display:flex}.character-panel{min-height:180px}.battle{grid-template-columns:1fr;padding:12px;gap:10px}.battle-note{grid-column:auto}.enemy-art{height:75px}.enemy-avatar{width:62px;height:62px}.answers{gap:5px}.answer{padding:10px 4px}.hero-stage{min-height:360px}.calc-character{scale:.82}.float-note{font-size:9px}.note-a{right:-1%}.note-b{left:-2%}.lead{font-size:13px}.intro-actions .action{flex:1}.footerline{flex-direction:column}.stat.scrap{display:none}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div id="app">
+<header class="brandline"><div class="brand"><div class="brandmark">C8</div><div><div class="brandname">CALC//ZERO</div><div class="brandtag">A POCKET-SIZED PROBLEM</div></div></div><div class="buildtag">PROTOTYPE 0.1.0</div></header>
+<main id="intro">
+<section class="intro-copy">
+<div class="eyebrow">НАЙДЕНА НЕИЗВЕСТНАЯ ФОРМУЛА</div>
+<h1>ОШИБКА<br>СТАЛА <span>ПРИКЛЮЧЕНИЕМ.</span></h1>
+<p class="lead">Обычный калькулятор нажал не ту кнопку. Теперь внутри него живут странные числа, обиженные скобки и монстры, которые считают себя гениями.</p>
+<div class="intro-actions"><button class="action" id="startButton">ЗАПУСТИТЬ ИГРУ ↗</button><button class="action secondary hidden" id="continueButton">ПРОДОЛЖИТЬ</button></div>
+<div class="intro-note">ОДИН КАЛЬКУЛЯТОР. ДЕВЯТЬ ЖИЗНЕЙ? НЕТ, ТОЛЬКО ОДНА БАТАРЕЙКА.<br>WASD / СТРЕЛКИ — ДВИЖЕНИЕ · ENTER — ВЫБОР</div>
+</section>
+<section class="hero-stage" aria-label="Главный герой — калькулятор Кальк-8">
+<div class="spark one">✳</div><div class="spark two">÷</div><div class="float-note note-a">НЕ ОБНОВЛЯЙ МЕНЯ.</div><div class="float-note note-b">Я НЕ БУДУ СЧИТАТЬ ЧАЕВЫЕ.</div>
+<div class="calc-character"><div class="calc-arm left"></div><div class="calc-arm right"></div><div class="calc-face">•ᴗ•</div><div class="calc-brand">CALC-8</div><div class="calc-keys"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+</section>
+</main>
+<main id="game">
+<header class="hud">
+<div class="hud-title"><div class="brandmark">C8</div><div><strong>КАЛЬК-8</strong><small id="floorName">ДРОБНЫЙ КРАЙ</small></div></div>
+<div class="stat hp"><label>ЗАРЯД</label><b id="hpValue">100 / 100</b></div><div class="stat scrap"><label>ШЕСТЕРЁНКИ</label><b id="scrapValue">0</b></div><div class="stat xp"><label>УРОВЕНЬ</label><b id="levelValue">01</b></div><button class="ghost-button" id="saveButton">СОХРАНИТЬ</button>
+</header>
+<div class="game-grid">
+<section class="world-panel panel">
+<div class="world-top"><div><div class="kicker">ТЕКУЩАЯ ЛОКАЦИЯ</div><div class="world-title" id="roomTitle">Коридор округления</div></div><div class="floor-chip" id="floorChip">ЭТАЖ 01</div></div>
+<div class="map-frame"><div id="map" aria-label="Карта подземелья"></div><div class="map-hint"><div class="map-legend"><span class="legend-dot"><i></i> ТЫ</span><span class="legend-dot enemy"><i></i> СБОЙ</span><span class="legend-dot exit"><i></i> ВЫХОД</span></div><span id="mapProgress">СБОЕВ: 3</span></div></div>
+<div class="world-bottom"><div class="objective"><strong>ЗАДАЧА:</strong> <span id="objectiveText">Найди выход. Но сначала разберись с теми, кто здесь живёт.</span></div>
+<div class="controls" aria-label="Управление перемещением"><button class="up" data-move="0,-1">↑</button><button class="left" data-move="-1,0">←</button><button class="down" data-move="0,1">↓</button><button class="right" data-move="1,0">→</button></div></div>
+</section>
+<aside class="side">
+<section class="character-panel panel"><div class="kicker">ТВОЙ НАПАРНИК</div><div class="character-head"><div class="mini-calc"><i></i></div><div><div class="character-name">КАЛЬК-8</div><div class="character-sub">МОДЕЛЬ: НЕ ПОДЛЕЖИТ РЕМОНТУ</div></div></div><div class="character-quote" id="quote">«Я вообще-то создан для налогов, а не для <b>этого</b>.»</div></section>
+<section class="progress-card panel"><div class="card-heading"><strong>ПРОГРЕСС</strong><span id="xpText">0 / 30 XP</span></div><div class="bar xp"><i id="xpBar"></i></div><div class="progress-meta"><span>ОПЫТ</span><span id="streakText">СЕРИЯ: 0</span></div><button class="upgrade-button" id="upgradeButton">УСИЛИТЬ ИМПУЛЬС · 12 ШЕСТЕРЁНОК</button></section>
+<section class="log-panel panel"><div class="card-heading"><strong>ЖУРНАЛ СОБЫТИЙ</strong><span>LIVE</span></div><div id="log"><div class="log-entry"><time>00:00</time><span>Кальк-8 проснулся. Ему уже не нравится.</span></div></div></section>
+</aside>
+</div>
+<section class="battle hidden" id="battle">
+<div><div class="kicker">ОБНАРУЖЕНА МАТЕМАТИЧЕСКАЯ УГРОЗА</div><div class="enemy-art"><div class="enemy-avatar" id="enemyAvatar">?</div><div><div class="enemy-name" id="enemyName">Плюсняк</div><div class="enemy-kind" id="enemyKind">СБОЙ УРОВНЯ 01</div><div class="enemy-hp"><div class="bar"><i id="enemyHpBar"></i></div></div></div></div></div>
+<div class="question"><div class="question-label">РЕШИ ПРИМЕР, ЧТОБЫ НАНЕСТИ УДАР</div><div id="problem">8 × 7 = ?</div><div class="answers" id="answers"></div></div>
+<div class="battle-note" id="battleNote">Точность — это сила. Промах — это боль.</div>
+</section>
+<footer class="footerline"><span>CALC//ZERO · ВСЕ ФОРМУЛЫ ВЫМЫШЛЕНЫ, КРОМЕ ОШИБОК.</span><span>WASD / ↑ ↓ ← → · ESC — ПАУЗА</span></footer>
+</main>
+</div>
+<div id="gameOver" class="hidden"><div class="over-card"><div class="eyebrow">СИСТЕМНЫЙ СБОЙ</div><h2 id="overTitle">БАТАРЕЙКА СЕЛА.</h2><p id="overText">Кальк-8 выключился. Но даже у самой странной формулы есть вторая попытка.</p><button class="action" id="restartButton">ПЕРЕЗАГРУЗИТЬСЯ</button></div></div>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const MAP=['#########','#.......#','#.#.#.#.#','#.......#','###.#.###','#.......#','#########'];
+const FLOOR_NAMES=['ДРОБНЫЙ КРАЙ','КОРИДОР СКОБОК','ПОЛЕ ОШИБОК','АРХИВ ПАМЯТИ','ПОСЛЕДНИЙ РЕЗУЛЬТАТ'];
+const ROOM_NAMES=['Коридор округления','Зал забытых скобок','Переулок отрицательных чисел','Архив сбоев','Нулевая комната'];
+const ENEMY_DEFS=[
+{name:'Плюсняк',kind:'КОММУНИКАТИВНЫЙ СБОЙ',face:'++',taunt:'«Я просто хотел прибавить друзей. Их стало слишком много.»'},
+{name:'Скобочник',kind:'НЕЗАКРЫТАЯ СКОБКА',face:'( )',taunt:'«Я тут главный. Хотя, кажется, меня не закрыли.»'},
+{name:'Минусоид',kind:'ОТРИЦАТЕЛЬНЫЙ НАСТРОЙ',face:'−1',taunt:'«Всё равно у тебя ничего не получится. Минус настроение.»'},
+{name:'Делитель',kind:'НЕПРИЯТНОЕ ДЕЛЕНИЕ',face:'÷',taunt:'«Давай разделим добычу. На ноль. Ха.»'},
+{name:'Пиксельный жук',kind:'ГРАФИЧЕСКИЙ ГЛЮК',face:'#?',taunt:'«Я не баг. Я просто квадратный.»'},
+{name:'Ноль-ноль',kind:'СТАРЫЙ СИСТЕМНЫЙ ДУХ',face:'00',taunt:'«До тебя здесь было пусто. И после тебя будет.»'}
+];
+const QUOTES=[
+'«Я вообще-то создан для налогов, а не для <b>этого</b>.»',
+'«Кто придумал пол с отрицательной температурой? Уволить.»',
+'«Я не боюсь темноты. У меня подсветка сломана.»',
+'«План отличный. Есть один нюанс: я калькулятор.»',
+'«Сейчас бы просто лежать на столе и считать сдачу...»',
+'«Не трогай кнопку AC. Я серьёзно. Я не шучу.»'
+];
+let state=null,battleEnemy=null,streak=0,question=null;
+function makeEnemies(floor){
+ const coords=[[3,1],[1,5],[7,5]],enemies=[];
+ for(let i=0;i<3;i++){
+  const def=ENEMY_DEFS[(floor+i*2-1)%ENEMY_DEFS.length],boss=floor%3===0&&i===2;
+  const hp=boss?72+floor*7:34+floor*8;
+  enemies.push({id:String(floor)+'-'+i,x:coords[i][0],y:coords[i][1],name:boss?'НУЛЕВОЙ ИНСПЕКТОР':def.name,kind:boss?'АДМИНИСТРАТОР НУЛЕВОГО ЭТАЖА':def.kind,face:boss?'0!':def.face,taunt:boss?'«Я удалю всё, что ты успел посчитать.»':def.taunt,hp:hp,maxHp:hp,attack:boss?17+floor:9+floor*2,boss:boss});
+ }
+ return enemies;
+}
+function newState(){return{floor:1,x:1,y:1,hp:100,maxHp:100,level:1,xp:0,scrap:0,weapon:0,charge:0,defeated:[],enemies:makeEnemies(1),seen:[]};}
+function loadState(){
+ try{const raw=localStorage.getItem('calcZeroSave');if(!raw)return null;const v=JSON.parse(raw);
+ if(!v||typeof v.floor!=='number'||!Array.isArray(v.enemies))return null;
+ v.seen=Array.isArray(v.seen)?v.seen:[];return v;}catch(e){return null;}
+}
+function saveGame(showMessage){
+ if(!state)return;try{localStorage.setItem('calcZeroSave',JSON.stringify(state));if(showMessage)log('Прогресс сохранён. Даже скобки на месте.','good');}
+ catch(e){if(showMessage)log('Браузер не разрешил сохранить прогресс.','bad');}
+}
+function log(message,type){
+ const row=document.createElement('div');row.className='log-entry '+(type||'');
+ const time=document.createElement('time');time.textContent=new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'});
+ const span=document.createElement('span');span.innerHTML=message;row.append(time,span);$('log').prepend(row);
+ while($('log').children.length>6)$('log').lastElementChild.remove();
+}
+function toastQuote(text){$('quote').innerHTML=text;}
+function updateSeen(){
+ for(let y=0;y<MAP.length;y++)for(let x=0;x<MAP[y].length;x++){
+  if(Math.abs(x-state.x)+Math.abs(y-state.y)<=4){const key=x+','+y;if(!state.seen.includes(key))state.seen.push(key);}
+ }
+}
+function enemyAt(x,y){return state.enemies.find(e=>e.x===x&&e.y===y&&!state.defeated.includes(e.id));}
+function allEnemiesDefeated(){return state.enemies.every(e=>state.defeated.includes(e.id));}
+function renderMap(){
+ updateSeen();const map=$('map');map.innerHTML='';
+ for(let y=0;y<MAP.length;y++)for(let x=0;x<MAP[y].length;x++){
+  const cell=document.createElement('div');cell.className='tile';const key=x+','+y,known=state.seen.includes(key),wall=MAP[y][x]==='#';
+  if(x===state.x&&y===state.y){cell.classList.add('player');cell.textContent='C8';}
+  else if(!known){cell.classList.add('fog');}
+  else if(wall){cell.classList.add('wall');}
+  else{const enemy=enemyAt(x,y);
+   if(enemy){cell.classList.add('enemy');cell.textContent=enemy.boss?'0!':'!';}
+   else if(x===7&&y===1){cell.classList.add('exit');cell.textContent=allEnemiesDefeated()?'↗':'×';}
+  }
+  cell.setAttribute('aria-label','Клетка '+(x+1)+', '+(y+1));map.append(cell);
+ }
+ const remaining=state.enemies.filter(e=>!state.defeated.includes(e.id)).length;
+ $('mapProgress').textContent='СБОЕВ: '+remaining;
+ $('objectiveText').innerHTML=remaining?'Победи оставшиеся сбои: <strong>'+remaining+'</strong>. Выход пока закрыт.':'Все сбои устранены. Найди выход на востоке.';
+}
+function renderHUD(){
+ $('hpValue').textContent=state.hp+' / '+state.maxHp;$('scrapValue').textContent=state.scrap;$('levelValue').textContent=String(state.level).padStart(2,'0');
+ $('floorName').textContent=FLOOR_NAMES[(state.floor-1)%FLOOR_NAMES.length];$('floorChip').textContent='ЭТАЖ '+String(state.floor).padStart(2,'0');
+ $('roomTitle').textContent=ROOM_NAMES[(state.floor-1)%ROOM_NAMES.length];
+ const need=state.level*30;$('xpText').textContent=state.xp+' / '+need+' XP';$('xpBar').style.width=Math.min(100,state.xp/need*100)+'%';
+ $('streakText').textContent='СЕРИЯ: '+streak;const cost=12+state.weapon*8;$('upgradeButton').disabled=state.scrap<cost;
+ $('upgradeButton').textContent='УСИЛИТЬ ИМПУЛЬС · '+cost+' ШЕСТЕРЁНОК';
+}
+function render(){renderHUD();renderMap();}
+function beginGame(useSave){
+ const loaded=useSave?loadState():null;state=loaded||newState();streak=0;battleEnemy=null;
+ $('intro').classList.add('hidden');$('game').style.display='block';$('gameOver').classList.add('hidden');$('battle').classList.add('hidden');
+ $('log').innerHTML='';log(loaded?'С возвращением. Ничего не взорвалось. Пока.':'Кальк-8 провалился в Дробный край. Он требует объяснений.','good');
+ render();saveGame(false);if(!loaded)toastQuote('«Так. Дышим. Хотя у меня нет лёгких. Плохое начало.»');
+}
+function move(dx,dy){
+ if(!state||battleEnemy||$('game').style.display==='none')return;
+ const nx=state.x+dx,ny=state.y+dy;
+ if(ny<0||ny>=MAP.length||nx<0||nx>=MAP[0].length||MAP[ny][nx]==='#')return;
+ if(nx===7&&ny===1&&!allEnemiesDefeated()){log('Выход заблокирован. Сначала убери все сбои.','bad');return;}
+ const enemy=enemyAt(nx,ny);
+ if(enemy){state.x=nx;state.y=ny;updateSeen();startBattle(enemy);render();return;}
+ state.x=nx;state.y=ny;
+ if(nx===7&&ny===1&&allEnemiesDefeated()){nextFloor();return;}
+ if(Math.random()<.12)toastQuote(QUOTES[Math.floor(Math.random()*QUOTES.length)]);
+ render();saveGame(false);
+}
+function nextFloor(){
+ state.floor++;
+ if(state.floor>5){victory();return;}
+ state.x=1;state.y=1;state.enemies=makeEnemies(state.floor);state.defeated=[];state.seen=[];
+ state.hp=Math.min(state.maxHp,state.hp+18);updateSeen();
+ log('Этаж '+state.floor+': <b>'+FLOOR_NAMES[(state.floor-1)%FLOOR_NAMES.length]+'</b>. Кальк-8 сделал вид, что всё под контролем.','good');
+ toastQuote('«Новый этаж. Старые проблемы. Прекрасно.»');render();saveGame(false);
+}
+function startBattle(enemy){
+ battleEnemy=enemy;streak=0;$('battle').classList.remove('hidden');
+ $('enemyAvatar').textContent=enemy.face;$('enemyName').textContent=enemy.name;
+ $('enemyKind').textContent=enemy.kind+' · '+(enemy.boss?'БОСС':'УРОВЕНЬ '+state.floor);
+ $('battleNote').className='battle-note';$('battleNote').textContent=enemy.taunt;
+ makeQuestion();renderEnemy();log('На пути возник <b>'+enemy.name+'</b>. Вежливость не сработала.','bad');
+ toastQuote('«Я надеялся, что это будет обычная проверка батарейки.»');
+ $('battle').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function renderEnemy(){if(battleEnemy)$('enemyHpBar').style.width=Math.max(0,battleEnemy.hp/battleEnemy.maxHp*100)+'%';}
+function makeQuestion(){
+ const ops=['+','−','×','÷'],op=ops[Math.floor(Math.random()*ops.length)];let a,b,answer;
+ if(op==='+'){a=2+Math.floor(Math.random()*38);b=2+Math.floor(Math.random()*29);answer=a+b;}
+ else if(op==='−'){a=15+Math.floor(Math.random()*45);b=2+Math.floor(Math.random()*Math.min(14,a-1));answer=a-b;}
+ else if(op==='×'){a=2+Math.floor(Math.random()*9);b=2+Math.floor(Math.random()*9);answer=a*b;}
+ else{b=2+Math.floor(Math.random()*9);answer=2+Math.floor(Math.random()*10);a=b*answer;}
+ const opts=new Set([answer]);while(opts.size<3){const delta=1+Math.floor(Math.random()*9);opts.add(answer+(Math.random()<.5?-delta:delta));}
+ question={answer:answer,options:[...opts].sort(()=>Math.random()-.5)};$('problem').textContent=a+' '+op+' '+b+' = ?';
+ const answers=$('answers');answers.innerHTML='';
+ question.options.forEach(value=>{const button=document.createElement('button');button.className='answer';button.type='button';button.textContent=value;button.addEventListener('click',()=>resolveAnswer(value));answers.append(button);});
+}
+function resolveAnswer(value){
+ if(!battleEnemy||!question)return;[...$('answers').querySelectorAll('button')].forEach(b=>b.disabled=true);
+ if(value===question.answer){
+  streak++;const damage=16+state.weapon*5+Math.min(12,streak*2);battleEnemy.hp=Math.max(0,battleEnemy.hp-damage);
+  state.charge=Math.min(3,state.charge+1);$('battleNote').className='battle-note good';
+  $('battleNote').textContent='Верно! Импульс '+damage+'. Серия: '+streak+'.';
+  log('Точный расчёт! <b>'+battleEnemy.name+'</b> получает '+damage+' урона.','good');
+  if(battleEnemy.hp<=0){winBattle();return;}
+ }else{
+  streak=0;const hit=battleEnemy.attack;state.hp=Math.max(0,state.hp-hit);
+  $('battleNote').className='battle-note bad';$('battleNote').textContent='Не-а. Ответ: '+question.answer+'. '+battleEnemy.name+' ударил на '+hit+'.';
+  log('Ошибка в вычислении. <b>'+battleEnemy.name+'</b> нанёс '+hit+' урона.','bad');
+  if(state.hp<=0){renderHUD();gameOver();return;}
+ }
+ renderEnemy();renderHUD();saveGame(false);window.setTimeout(()=>{if(battleEnemy)makeQuestion();},850);
+}
+function winBattle(){
+ const foe=battleEnemy;state.defeated.push(foe.id);state.xp+=foe.boss?30:12;state.scrap+=foe.boss?12:5;state.hp=Math.min(state.maxHp,state.hp+5);
+ battleEnemy=null;$('battle').classList.add('hidden');
+ log('<b>'+foe.name+'</b> побеждён. +'+(foe.boss?30:12)+' XP · +'+(foe.boss?12:5)+' шестерёнок.','good');
+ toastQuote(foe.boss?'«Ну вот. Администратор удалён. Теперь я здесь главный?»':'«Я победил. Запишите это в гарантийный талон.»');
+ checkLevel();render();saveGame(false);
+}
+function checkLevel(){
+ while(state.xp>=state.level*30){state.xp-=state.level*30;state.level++;state.maxHp+=12;state.hp=Math.min(state.maxHp,state.hp+25);log('Новый уровень: <b>'+state.level+'</b>. Максимальный заряд увеличен.','good');}
+}
+function useUpgrade(){
+ if(!state)return;const cost=12+state.weapon*8;if(state.scrap<cost)return;
+ state.scrap-=cost;state.weapon++;log('Импульс усилен до уровня <b>'+state.weapon+'</b>. Удары стали мощнее.','good');
+ toastQuote('«О, теперь я калькулятор с характером. И с мощностью.»');renderHUD();saveGame(false);
+}
+function gameOver(){
+ battleEnemy=null;$('battle').classList.add('hidden');
+ $('overTitle').textContent='БАТАРЕЙКА СЕЛА.';$('overText').textContent='Кальк-8 дошёл до этажа '+state.floor+', но его батарейка сказала «пока». Попробуем ещё раз?';
+ $('gameOver').classList.remove('hidden');localStorage.removeItem('calcZeroSave');
+}
+function victory(){
+ battleEnemy=null;$('battle').classList.add('hidden');
+ $('overTitle').textContent='ФОРМУЛА РЕШЕНА.';$('overText').textContent='Кальк-8 выбрался из сломанного мира. Он всё ещё не понимает, что произошло, но теперь у него есть '+state.level+' уровень и очень странная история.';
+ $('restartButton').textContent='ИГРАТЬ ЕЩЁ РАЗ';$('gameOver').classList.remove('hidden');localStorage.removeItem('calcZeroSave');
+}
+function resetGame(){state=newState();$('gameOver').classList.add('hidden');$('battle').classList.add('hidden');$('restartButton').textContent='ПЕРЕЗАГРУЗИТЬСЯ';beginGame(false);}
+function bindControls(){
+ $('startButton').addEventListener('click',()=>beginGame(false));
+ $('continueButton').addEventListener('click',()=>beginGame(true));
+ $('saveButton').addEventListener('click',()=>saveGame(true));
+ $('upgradeButton').addEventListener('click',useUpgrade);
+ $('restartButton').addEventListener('click',resetGame);
+ document.querySelectorAll('[data-move]').forEach(button=>button.addEventListener('click',()=>{
+  const parts=button.dataset.move.split(',').map(Number);move(parts[0],parts[1]);
+ }));
+ document.addEventListener('keydown',e=>{
+  if($('game').style.display==='none'||$('intro').classList.contains('hidden')===false)return;
+  const key=e.key.toLowerCase(),moves={
+   arrowup:[0,-1],w:[0,-1],arrowdown:[0,1],s:[0,1],
+   arrowleft:[-1,0],a:[-1,0],arrowright:[1,0],d:[1,0]
+  };
+  if(moves[key]){e.preventDefault();move(moves[key][0],moves[key][1]);}
+ });
+}
+function init(){
+ bindControls();if(loadState())$('continueButton').classList.remove('hidden');
+}
+init();
+})();
+</script>
+</body>
+</html>
