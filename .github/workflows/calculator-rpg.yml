@@ -34,8 +34,8 @@ jobs:
           import re
 
           html = Path("calculator-rpg/index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script\\b([^>]*)>([\\s\\S]*?)</script\\s*>", html, re.I)
-          inline = [body for attrs, body in scripts if not re.search(r"\\bsrc\\s*=", attrs) and body.strip()]
+          scripts = re.findall(r"<script\b([^>]*)>([\s\S]*?)</script\s*>", html, re.I)
+          inline = [body for attrs, body in scripts if not re.search(r"\bsrc\s*=", attrs) and body.strip()]
           assert len(inline) == 1, f"Expected one inline game script, found {len(inline)}"
           assert "CALC//ZERO" in html, "Game title is missing"
           assert "calcZeroSave" in html, "Local save support is missing"
